@@ -1,0 +1,139 @@
+{
+  "id": "lake",
+  "mechanic": "causal",
+  "title": "The Green Lake",
+  "subject": "Biology · Ecology",
+  "audience": "Grades 7–10",
+  "intro": "Every summer Lake Marlow turns green, and then the fish start dying. Three cases, one lake: find out why, and whether it can be saved.",
+  "accent": "#2f6f8f",
+  "sources": [
+    {
+      "title": "OpenStax Biology 2e, 46.3 Biogeochemical Cycles (eutrophication and dead zones)",
+      "url": "https://openstax.org/books/biology-2e/pages/46-3-biogeochemical-cycles",
+      "license": "CC BY 4.0"
+    }
+  ],
+  "variables": [
+    { "id": "fert", "label": "Fertilizer runoff", "desc": "Nitrogen and phosphorus washed from farm fields into the lake by rain." },
+    { "id": "algae", "label": "Algae", "desc": "Tiny plant-like organisms floating near the surface." },
+    { "id": "decomp", "label": "Decomposition", "desc": "Bacteria breaking down dead algae and other dead matter on the lake bottom." },
+    { "id": "oxygen", "label": "Dissolved oxygen", "desc": "Oxygen gas dissolved in the water. Fish breathe it through their gills." },
+    { "id": "fish", "label": "Fish", "desc": "The lake's fish population." },
+    { "id": "buffer", "label": "Buffer strips", "desc": "Bands of grass and trees planted between the fields and the shore." },
+    { "id": "boats", "label": "Boat traffic", "desc": "Motorboats and fishing boats on the lake." }
+  ],
+  "links": [
+    {
+      "from": "fert", "to": "algae", "sign": 1, "strength": 2,
+      "why": "Nitrogen and phosphorus are the nutrients algae are usually short of. Extra fertilizer triggers an algal bloom."
+    },
+    {
+      "from": "algae", "to": "decomp", "sign": 1, "strength": 2,
+      "why": "Algae live only days to weeks. A big bloom means a big mass of dead algae sinking to the bottom, where bacteria break it down."
+    },
+    {
+      "from": "decomp", "to": "oxygen", "sign": -1, "strength": 3,
+      "why": "Decomposing bacteria use up dissolved oxygen as they break down dead matter. A large bloom can strip the deep water of oxygen."
+    },
+    {
+      "from": "oxygen", "to": "fish", "sign": 1, "strength": 2,
+      "why": "Fish breathe oxygen dissolved in the water. When it runs low they suffocate: a fish kill."
+    },
+    {
+      "from": "algae", "to": "oxygen", "sign": 1, "strength": 1,
+      "why": "Living algae release oxygen by photosynthesis, but only in daylight and near the surface: much less than decomposition removes."
+    },
+    {
+      "from": "fish", "to": "decomp", "sign": -1, "strength": 1,
+      "why": "Dead fish decompose too, which uses up even more oxygen: a vicious circle."
+    },
+    {
+      "from": "buffer", "to": "fert", "sign": -1, "strength": 2,
+      "why": "Roots in buffer strips soak up nutrients and slow the runoff before it reaches the water."
+    }
+  ],
+  "levels": [
+    {
+      "id": "lake-1",
+      "title": "The fish kill",
+      "brief": "After a wet spring, farms around Lake Marlow used more fertilizer than ever, and rain washed much of it into the lake. In August, dead fish started washing up on the shore.",
+      "question": "Build a model that explains how more fertilizer runoff changes the fish population.",
+      "vars": ["fert", "algae", "decomp", "oxygen", "fish"],
+      "intervention": { "var": "fert", "dir": 1 },
+      "targets": [{ "var": "fish", "expect": "down" }],
+      "keyPath": ["fert", "algae", "decomp", "oxygen", "fish"],
+      "hints": [
+        "Fertilizer is made for plants. Which living thing in the lake would use it?",
+        "Algae blooms don't last long. What happens to all that algae when it dies?",
+        "Fish breathe oxygen dissolved in the water. What could use that oxygen up?"
+      ]
+    },
+    {
+      "id": "lake-2",
+      "title": "The algae paradox",
+      "brief": "On a field trip, a student objects: \"Algae make oxygen by photosynthesis. More algae should mean more oxygen, so the fish should be fine!\" She is right that algae make oxygen. Is she right about the lake?",
+      "question": "Predict what happens to dissolved oxygen and to the fish. Your model can include both effects. Which one wins?",
+      "vars": ["fert", "algae", "decomp", "oxygen", "fish", "boats"],
+      "intervention": { "var": "fert", "dir": 1 },
+      "targets": [
+        { "var": "oxygen", "expect": "down" },
+        { "var": "fish", "expect": "down" }
+      ],
+      "keyPath": ["fert", "algae", "decomp", "oxygen", "fish"],
+      "hints": [
+        "Both stories can be true at once: algae add some oxygen, and something else takes oxygen away.",
+        "Click the dots on a link to make it weak or strong. In a dying bloom, which effect on oxygen is bigger?",
+        "Decomposing a huge bloom uses far more oxygen than living algae release, especially at night and near the bottom."
+      ]
+    },
+    {
+      "id": "lake-3",
+      "title": "Saving the lake",
+      "brief": "The town pays farmers to plant buffer strips: wide bands of grass and trees between the fields and the shore. A council member asks: \"Will this actually bring the fish back, or is it a waste of money?\"",
+      "question": "Model how planting buffer strips changes the fish population.",
+      "vars": ["buffer", "fert", "algae", "decomp", "oxygen", "fish", "boats"],
+      "intervention": { "var": "buffer", "dir": 1 },
+      "targets": [{ "var": "fish", "expect": "up" }],
+      "keyPath": ["buffer", "fert", "algae", "decomp", "oxygen", "fish"],
+      "hints": [
+        "Buffer strips sit between the fields and the lake. What do their roots catch before it reaches the water?",
+        "Less of a cause means less of its effect. Follow the whole chain, one step at a time.",
+        "Two decreases in a row make an increase: less decomposition means more oxygen."
+      ]
+    }
+  ],
+  "misconceptions": [
+    {
+      "id": "fert-toxic",
+      "name": "Fertilizer poisons the fish",
+      "match": { "from": "fert", "to": "fish", "sign": -1 },
+      "when": "any",
+      "feedback": "Many people think fertilizer simply poisons fish. At the levels that wash into a lake it doesn't: farm fertilizer is not toxic to fish. They die because something they need disappears from the water.",
+      "question": "What do **Fish** need from the water to stay alive?"
+    },
+    {
+      "id": "fert-feeds-fish",
+      "name": "Fertilizer feeds the fish",
+      "match": { "from": "fert", "to": "fish", "sign": 1 },
+      "when": "any",
+      "feedback": "Fertilizer feeds plants, not fish, and feeding the lake's plant life is exactly where the trouble starts.",
+      "question": "Which living thing in the lake actually uses **Fertilizer runoff**?"
+    },
+    {
+      "id": "algae-oxygen-wins",
+      "name": "More algae means more oxygen",
+      "match": { "from": "algae", "to": "oxygen", "sign": 1 },
+      "when": "wrong",
+      "feedback": "Living algae do make oxygen, in daylight and near the surface. But a bloom dies within days, and the bacteria decomposing it use up far more oxygen than the algae ever made.",
+      "question": "Which effect on **Dissolved oxygen** is stronger? Make one link strong and the other weak."
+    },
+    {
+      "id": "decomp-adds-oxygen",
+      "name": "Decomposition releases oxygen",
+      "match": { "from": "decomp", "to": "oxygen", "sign": 1 },
+      "when": "any",
+      "feedback": "Decomposing bacteria breathe, just like we do: breaking down dead matter uses oxygen up, it doesn't release it.",
+      "question": "When bacteria break down dead algae, do they use **Dissolved oxygen** or make it?"
+    }
+  ]
+}
