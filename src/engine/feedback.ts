@@ -1,5 +1,5 @@
 import type { Diagnosis, Verdict } from './diagnose';
-import { linkId, type CausalLink, type Effect, type Level, type Pack, type Sign } from './types';
+import { linkId, type CausalLink, type Effect, type Level, type LoopKind, type Pack, type Sign } from './types';
 
 // Feedback is built from templates that only know variable labels, so every new pack gets
 // verdicts and Socratic questions for free; a pack's misconception library adds the
@@ -20,20 +20,35 @@ export const effectWord = (e: Effect): string =>
 
 const linkVerb = (sign: Sign) => (sign > 0 ? 'increases' : 'decreases');
 
+export const loopKindWord = (kind: LoopKind) => (kind === 'R' ? 'reinforcing' : 'balancing');
+
 export function buildFeedback(pack: Pack, level: Level, d: Diagnosis): Feedback {
   const label = (id: string) => pack.variables.find((v) => v.id === id)?.label ?? id;
   const b = (id: string) => `**${label(id)}**`;
   const idOf = (l: { from: string; to: string }) => linkId(l.from, l.to);
-  const notes = d.extra.map((l) => `${b(l.from)} → ${b(l.to)} is not part of the expert model for this case.`);
   const misconception = d.misconceptions[0];
+  // The first misconception gets the main message; other links outside the expert model get a note,
+  // named after the misconception they match, if any.
+  const notes = d.extra
+    .filter((l) => !misconception || idOf(l) !== idOf(misconception.match))
+    .map((l) => {
+      const m = d.misconceptions.find((x) => idOf(x.match) === idOf(l));
+      return m
+        ? `${b(l.from)} → ${b(l.to)} is another common mix-up: “${m.name}”.`
+        : `${b(l.from)} → ${b(l.to)} is not part of the expert model for this case.`;
+    });
   const intervention = level.intervention.var;
   const mainTarget = level.keyPath[level.keyPath.length - 1];
+  const loop = level.loop;
 
   if (d.verdict === 'deep') {
+    const loopText = loop
+      ? ` And you found the ${loopKindWord(loop.kind)} loop: ${[...loop.vars, loop.vars[0]].map(b).join(' → ')}.`
+      : '';
     return {
       verdict: 'deep',
       title: 'Right answer, right reason',
-      message: `Your model explains the mechanism: ${level.keyPath.map(b).join(' → ')}.`,
+      message: `Your model explains the mechanism: ${level.keyPath.map(b).join(' → ')}.${loopText}`,
       focusNodes: [],
       focusLinks: [],
       notes,
@@ -41,14 +56,29 @@ export function buildFeedback(pack: Pack, level: Level, d: Diagnosis): Feedback 
   }
 
   if (d.verdict === 'shallow') {
-    const s = d.shortcuts[0];
+    const skipped = d.keySteps.find((s) => s.status === 'shortcut') ?? d.loopSteps.find((s) => s.status === 'shortcut');
+    const s = skipped?.via;
+    if (s) {
+      return {
+        verdict: 'shallow',
+        title: 'Right answer. But what happens in between?',
+        message: `You linked ${b(s.from)} straight to ${b(s.to)}. That is true overall, but it skips the mechanism, and the mechanism is what lets you predict the next case.`,
+        question: `How exactly does ${b(s.from)} change ${b(s.to)}? What sits between them?`,
+        focusNodes: [s.from, s.to],
+        focusLinks: [idOf(s)],
+        notes,
+      };
+    }
+    // Nothing is skipped, so the case's feedback loop is what is missing.
+    const gap = d.loopSteps.find((x) => x.status === 'missing');
+    const comesBack = loop?.kind === 'B' ? 'holds itself back' : 'makes itself bigger';
     return {
       verdict: 'shallow',
-      title: 'Right answer. But what happens in between?',
-      message: `You linked ${b(s.from)} straight to ${b(s.to)}. That is true overall, but it skips the mechanism, and the mechanism is what lets you predict the next case.`,
-      question: `How exactly does ${b(s.from)} change ${b(s.to)}? What sits between them?`,
-      focusNodes: [s.from, s.to],
-      focusLinks: [idOf(s)],
+      title: "Right answer. But the story doesn't stop there",
+      message: `Your chain from ${b(intervention)} to ${b(mainTarget)} is right. But in this case the change doesn't stop: it comes back around and ${comesBack}. Find the feedback loop.`,
+      question: loop?.question ?? (gap ? `What does ${b(gap.from)} change?` : undefined),
+      focusNodes: gap ? [gap.from] : [],
+      focusLinks: [],
       notes,
     };
   }
@@ -79,6 +109,19 @@ export function buildFeedback(pack: Pack, level: Level, d: Diagnosis): Feedback 
         question: `Does more ${b(w.from)} mean more or less ${b(w.to)}?`,
         focusNodes: [],
         focusLinks: wrong.map(idOf),
+        notes,
+      };
+    }
+    const keyCovered = d.keySteps.every((s) => s.status === 'ok' || s.status === 'shortcut');
+    if (keyCovered && d.loopWrong.length > 0) {
+      const w = d.loopWrong[0];
+      return {
+        verdict: 'lucky',
+        title: 'Right answer, wrong reason',
+        message: `Your prediction is right, but in reality ${b(w.from)} does not ${linkVerb(w.sign)} ${b(w.to)}. In a feedback loop one sign decides everything: whether a change comes back bigger or dies away.`,
+        question: `Does more ${b(w.from)} mean more or less ${b(w.to)}?`,
+        focusNodes: [],
+        focusLinks: d.loopWrong.map(idOf),
         notes,
       };
     }

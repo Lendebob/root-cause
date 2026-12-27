@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { diagnose } from '../src/engine/diagnose';
 import { buildFeedback } from '../src/engine/feedback';
 import { findLoops } from '../src/engine/loops';
+import { nextReveal } from '../src/engine/reveal';
 import { simulate } from '../src/engine/simulate';
 import type { CausalLink, Pack } from '../src/engine/types';
 import { findPack } from '../src/packs';
@@ -106,5 +107,91 @@ describe('diagnose on the lake, case 1', () => {
     const d = diagnose(pack, level, []);
     expect(d.verdict).toBe('wrong');
     expect(buildFeedback(pack, level, d).title).toBe('Your model does not reach the target yet');
+  });
+});
+
+describe('climate traps', () => {
+  const pack = findPack('climate') as Pack;
+
+  it('case 1: "the ozone hole lets heat in" is the right answer for the wrong reason', () => {
+    const level = pack.levels[0];
+    const d = diagnose(pack, level, [L('fuel', 'ozone', -1), L('ozone', 'temp', -1)]);
+    expect(d.answerCorrect).toBe(true);
+    expect(d.verdict).toBe('lucky');
+    expect(d.misconceptions.map((m) => m.id).sort()).toEqual(['fuel-ozone-hole', 'ozone-hole-heat']);
+    const chain = [L('fuel', 'co2', 1), L('co2', 'escape', -1), L('escape', 'temp', -1)];
+    expect(diagnose(pack, level, chain).verdict).toBe('deep');
+  });
+
+  it('case 2: "melting sea ice raises the sea" is the right answer for the wrong reason', () => {
+    const level = pack.levels[1];
+    const d = diagnose(pack, level, [L('temp', 'seaice', -1), L('seaice', 'sea', -1)]);
+    expect(d.answerCorrect).toBe(true);
+    expect(d.verdict).toBe('lucky');
+    expect(d.misconceptions.map((m) => m.id)).toEqual(['seaice-raises-sea']);
+    expect(diagnose(pack, level, [L('temp', 'landice', -1), L('landice', 'sea', -1)]).verdict).toBe('deep');
+  });
+});
+
+describe('diagnose with a feedback loop (climate, case 3)', () => {
+  const pack = findPack('climate') as Pack;
+  const level = pack.levels[2];
+  const chain = [L('co2', 'escape', -1), L('escape', 'temp', -1), L('temp', 'seaice', -1)];
+  const loop = [L('seaice', 'reflect', 1), L('reflect', 'temp', -1)];
+
+  it('the chain and the loop together are deep', () => {
+    const d = diagnose(pack, level, [...chain, ...loop]);
+    expect(d.verdict).toBe('deep');
+    expect(d.loopStatus).toBe('ok');
+    expect(d.learnerLoop?.kind).toBe('R');
+  });
+
+  it('the chain without the loop is shallow and asks for the loop', () => {
+    const d = diagnose(pack, level, chain);
+    expect(d.verdict).toBe('shallow');
+    expect(d.loopStatus).toBe('missing');
+    const f = buildFeedback(pack, level, d);
+    expect(f.title).toBe("Right answer. But the story doesn't stop there");
+    expect(f.question).toBe(level.loop?.question);
+  });
+
+  it('a loop with a wrong sign is the right answer for the wrong reason', () => {
+    const d = diagnose(pack, level, [...chain, L('seaice', 'reflect', 1), L('reflect', 'temp', 1)]);
+    expect(d.verdict).toBe('lucky');
+    expect(d.loopStatus).toBe('wrong');
+    expect(d.learnerLoop?.kind).toBe('B');
+    expect(d.misconceptions.map((m) => m.id)).toEqual(['reflection-heats']);
+  });
+
+  it('a wrong loop sign that is no known misconception still gets loop feedback', () => {
+    const d = diagnose(pack, level, [...chain, L('seaice', 'reflect', -1), L('reflect', 'temp', -1)]);
+    expect(d.verdict).toBe('lucky');
+    expect(d.misconceptions).toEqual([]);
+    expect(buildFeedback(pack, level, d).focusLinks).toEqual(['seaice->reflect']);
+  });
+
+  it('a loop closed by a link that skips a step is shallow', () => {
+    const d = diagnose(pack, level, [...chain, L('seaice', 'temp', -1)]);
+    expect(d.verdict).toBe('shallow');
+    expect(d.loopStatus).toBe('shortcut');
+    expect(buildFeedback(pack, level, d).focusLinks).toEqual(['seaice->temp']);
+  });
+
+  it('a link that skips across the start of the loop is recognised too', () => {
+    // reflect -> seaice jumps over reflect -> temp -> seaice
+    const d = diagnose(pack, level, [...chain, L('seaice', 'reflect', 1), L('reflect', 'seaice', 1)]);
+    expect(d.loopStatus).toBe('shortcut');
+    expect(d.verdict).toBe('shallow');
+  });
+
+  it('the last-resort hint adds the missing loop links one at a time', () => {
+    let links: CausalLink[] = [...chain];
+    for (let i = 0; i < 3; i++) {
+      const r = nextReveal(pack, level, links);
+      if (!r) break;
+      expect(r.kind).toBe('add');
+      links = [...links, r.link];
+    }
+    expect(diagnose(pack, level, links).verdict).toBe('deep');
   });
 });

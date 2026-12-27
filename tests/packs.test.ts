@@ -13,4 +13,13 @@ describe('packs', () => {
       expect(validatePack(pack)).toEqual([]);
     });
   }
+
+  it('reports a loop whose signs do not match its kind', () => {
+    const climate = packs.find((p) => p.id === 'climate')!;
+    const broken = {
+      ...climate,
+      levels: climate.levels.map((l) => (l.loop ? { ...l, loop: { ...l.loop, kind: 'B' as const } } : l)),
+    };
+    expect(validatePack(broken).some((e) => e.includes(`make it "R"`))).toBe(true);
+  });
 });

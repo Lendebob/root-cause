@@ -817,6 +817,11 @@ h3 {
   color: var(--pos);
 }
 
+.loop-kind.none {
+  font-weight: 500;
+  color: var(--muted);
+}
+
 .solved {
   padding-top: 4px;
   border-top: 1px solid var(--line);

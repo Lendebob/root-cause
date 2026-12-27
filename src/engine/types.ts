@@ -40,6 +40,20 @@ export interface Target {
   expect: 'up' | 'down';
 }
 
+/** R: reinforcing, a change comes back bigger. B: balancing, a change comes back smaller. */
+export type LoopKind = 'R' | 'B';
+
+/**
+ * A feedback loop that is part of a case's mechanism, as variables in causal order:
+ * each one changes the next, and the last one changes the first again.
+ */
+export interface LevelLoop {
+  vars: string[];
+  kind: LoopKind;
+  /** Socratic question shown while the loop is still missing. */
+  question?: string;
+}
+
 export interface Level {
   id: string;
   title: string;
@@ -51,6 +65,8 @@ export interface Level {
   targets: Target[];
   /** The mechanism the learner must find, from the intervention to the main target. */
   keyPath: string[];
+  /** A feedback loop the learner must also find. Loops never change a qualitative answer, so this is checked separately. */
+  loop?: LevelLoop;
   hints: string[];
 }
 

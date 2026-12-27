@@ -50,6 +50,22 @@ export function validatePack(pack: Pack): string[] {
       if (!linkIds.has(linkId(kp[i], kp[i + 1]))) err(`${at}: key step ${linkId(kp[i], kp[i + 1])} is not an expert link`);
     }
 
+    if (level.loop) {
+      const lv = level.loop.vars;
+      if (lv.length < 2) err(`${at}: a loop needs at least 2 variables`);
+      if (new Set(lv).size !== lv.length) err(`${at}: the loop repeats a variable`);
+      for (const v of lv) if (!vars.has(v)) err(`${at}: loop variable "${v}" is not among its variables`);
+      let product = 1;
+      lv.forEach((from, i) => {
+        const to = lv[(i + 1) % lv.length];
+        const l = pack.links.find((x) => x.from === from && x.to === to);
+        if (l) product *= l.sign;
+        else err(`${at}: loop step ${linkId(from, to)} is not an expert link`);
+      });
+      const kind = product > 0 ? 'R' : 'B';
+      if (kind !== level.loop.kind) err(`${at}: the loop's signs make it "${kind}", the level says "${level.loop.kind}"`);
+    }
+
     const reality = simulate(levelExpertLinks(pack, level), level.intervention);
     for (const t of level.targets) {
       const got = reality.effects[t.var] ?? 'none';
@@ -59,6 +75,11 @@ export function validatePack(pack: Pack): string[] {
     const solution = keyPathSolution(pack, level);
     const solved = diagnose(pack, level, solution);
     if (solved.verdict !== 'deep') err(`${at}: the key path solution is judged "${solved.verdict}", not "deep"`);
+    if (level.loop) {
+      const chainOnly = solution.filter((l) => kp.some((v, i) => v === l.from && kp[i + 1] === l.to));
+      const verdict = diagnose(pack, level, chainOnly).verdict;
+      if (verdict !== 'shallow') err(`${at}: the key path without the loop is judged "${verdict}", not "shallow"`);
+    }
 
     for (const m of pack.misconceptions) {
       if (!vars.has(m.match.from) || !vars.has(m.match.to)) continue;

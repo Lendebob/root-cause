@@ -1,10 +1,10 @@
 import { normalizeLinks } from './simulate';
-import type { CausalLink } from './types';
+import type { CausalLink, LoopKind } from './types';
 
 export interface FeedbackLoop {
   nodes: string[];
   /** R: reinforcing (product of signs +), B: balancing (product of signs -). */
-  kind: 'R' | 'B';
+  kind: LoopKind;
 }
 
 /** All simple cycles, each found once from its smallest node id. Graphs here are small. */

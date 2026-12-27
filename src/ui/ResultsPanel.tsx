@@ -1,6 +1,7 @@
 import type { Verdict } from '../engine/diagnose';
+import { loopKindWord } from '../engine/feedback';
 import { findLoops } from '../engine/loops';
-import { linkId, type CausalLink, type Level, type Pack } from '../engine/types';
+import { linkId, type CausalLink, type Level, type LoopKind, type Pack } from '../engine/types';
 import type { RunState } from './flowTypes';
 import { RichText } from './RichText';
 import { EFFECT_TEXT } from './VariableNode';
@@ -85,8 +86,23 @@ export function ResultsPanel({ pack, level, run, links, stars, onNext }: Props) 
   const loops = findLoops(links);
   const expertById = new Map(pack.links.map((l) => [linkId(l.from, l.to), l]));
   const keyIds = new Set(level.keyPath.slice(0, -1).map((from, i) => linkId(from, level.keyPath[i + 1])));
+  const loopVars = level.loop?.vars ?? [];
+  const loopPairs = loopVars.map((from, i) => [from, loopVars[(i + 1) % loopVars.length]] as const);
+  const loopIds = new Set(loopPairs.map(([from, to]) => linkId(from, to)));
   const vars = new Set(level.vars);
-  const alsoTrue = pack.links.filter((l) => vars.has(l.from) && vars.has(l.to) && !keyIds.has(linkId(l.from, l.to)));
+  const alsoTrue = pack.links.filter((l) => {
+    const id = linkId(l.from, l.to);
+    return vars.has(l.from) && vars.has(l.to) && !keyIds.has(id) && !loopIds.has(id);
+  });
+  const kindText = (kind: LoopKind) => (kind === 'R' ? 'Reinforcing' : 'Balancing');
+  const linkLine = (from: string, to: string) => {
+    const l = expertById.get(linkId(from, to));
+    return (
+      <li key={linkId(from, to)}>
+        <strong>{label(from)}</strong> {l && l.sign > 0 ? 'increases' : 'decreases'} <strong>{label(to)}</strong>. {l?.why}
+      </li>
+    );
+  };
 
   return (
     <aside className="results" aria-live="polite">
@@ -107,6 +123,15 @@ export function ResultsPanel({ pack, level, run, links, stars, onNext }: Props) 
               <td className={`effect-cell ${t.expected}`}>{EFFECT_TEXT[t.expected]}</td>
             </tr>
           ))}
+          {level.loop && (
+            <tr>
+              <th scope="row">Feedback loop</th>
+              <td className={`loop-kind ${diag.learnerLoop?.kind ?? 'none'}`}>
+                {diag.learnerLoop ? kindText(diag.learnerLoop.kind) : 'none found'}
+              </td>
+              <td className={`loop-kind ${level.loop.kind}`}>{kindText(level.loop.kind)}</td>
+            </tr>
+          )}
         </tbody>
       </table>
       <p className="muted small">The right answer is free. The game is about the reason.</p>
@@ -154,18 +179,21 @@ export function ResultsPanel({ pack, level, run, links, stars, onNext }: Props) 
             <Stars n={stars} className="big" />
           </div>
           <h3>How it really works</h3>
-          <ol className="mechanism">
-            {level.keyPath.slice(0, -1).map((from, i) => {
-              const to = level.keyPath[i + 1];
-              const l = expertById.get(linkId(from, to));
-              return (
-                <li key={`${from}-${to}`}>
-                  <strong>{label(from)}</strong> {l && l.sign > 0 ? 'increases' : 'decreases'} <strong>{label(to)}</strong>.{' '}
-                  {l?.why}
-                </li>
-              );
-            })}
-          </ol>
+          <ol className="mechanism">{level.keyPath.slice(0, -1).map((from, i) => linkLine(from, level.keyPath[i + 1]))}</ol>
+          {level.loop && (
+            <>
+              <h3>The feedback loop</h3>
+              <p className="small">
+                {[...loopVars, loopVars[0]].map(label).join(' → ')}: a {loopKindWord(level.loop.kind)} loop.{' '}
+                {level.loop.kind === 'R'
+                  ? 'Each change comes back bigger, so the process speeds itself up.'
+                  : 'Each change comes back smaller, so the process holds itself back.'}
+              </p>
+              <ul className="mechanism">
+                {loopPairs.filter(([from, to]) => !keyIds.has(linkId(from, to))).map(([from, to]) => linkLine(from, to))}
+              </ul>
+            </>
+          )}
           {alsoTrue.length > 0 && (
             <>
               <h3>Also part of the picture</h3>

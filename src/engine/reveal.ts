@@ -43,5 +43,19 @@ export function nextReveal(pack: Pack, level: Level, learner: CausalLink[]): Rev
       return { kind: 'strengthen', link, text: `${label(link.from)} → ${label(link.to)} is a strong effect.` };
     }
   }
+  // The chain is right; what is left is the case's feedback loop.
+  for (const s of d.loopSteps) {
+    const link = { from: s.from, to: s.to, sign: s.sign };
+    if (s.status === 'wrong-sign') return { kind: 'flip', link, text: says(link) };
+    if (s.status === 'missing' || s.status === 'shortcut') return { kind: 'add', link, text: says(link) };
+  }
+  const badLoopLink = d.loopWrong[0];
+  if (badLoopLink) {
+    return {
+      kind: 'remove',
+      link: badLoopLink,
+      text: `${label(badLoopLink.from)} → ${label(badLoopLink.to)} is not how this loop works, so it was removed.`,
+    };
+  }
   return null;
 }
