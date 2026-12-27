@@ -18,7 +18,7 @@ import {
 } from 'firebase/firestore/lite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { emptySection, toStored, type SectionFields } from '../../src/community/section';
-import { emptyFields, type TaskFields } from '../../src/community/task';
+import { emptyFields, toStoredTask, type TaskFields } from '../../src/community/task';
 import { writeCaseRating, writeRating, writeSection, writeTask } from '../../src/community/writes';
 
 // firestore.rules against the Firestore emulator, through the same writes the site makes.
@@ -106,7 +106,7 @@ function rawCreate(db: Firestore, uid: string, id: string, data: Record<string, 
     const c = await tx.get(doc(db, 'limits', uid));
     tx.set(doc(db, 'limits', uid), { last: serverTimestamp(), count: ((c.data()?.count as number) ?? 0) + 1 });
     tx.set(doc(db, 'tasks', id), {
-      ...task(),
+      ...toStoredTask(task()),
       ownerUid: uid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -160,6 +160,34 @@ describe('tasks', () => {
     await denied(writeTask(as('e5'), 'e5', task({ keyPath: ['fert', '../x'] })));
     await denied(writeTask(as('e6'), 'e6', task({ title: 'x'.repeat(241) })));
     await denied(rawCreate(as('e7'), 'e7', 'e7_1', { admin: true }));
+  });
+
+  it('keeps materials to titles without links, each with an https address or none', async () => {
+    const id = await writeTask(as('m1'), 'm1', task({
+      materials: [
+        { title: 'Biology 2e, chapter 46', url: 'https://openstax.org/books/biology-2e/pages/46-1' },
+        { title: 'Notes from the class trip', url: '' },
+      ],
+    }));
+    expect((await getDoc(doc(guest, 'tasks', id))).data()).toMatchObject({
+      matTitles: ['Biology 2e, chapter 46', 'Notes from the class trip'],
+      matUrls: ['https://openstax.org/books/biology-2e/pages/46-1', ''],
+    });
+    await denied(writeTask(as('m2'), 'm2', task({ materials: [{ title: 'Read it at cheap-pills.shop', url: '' }] })));
+    await denied(writeTask(as('m3'), 'm3', task({ materials: [{ title: 'A page', url: 'http://example.org/page' }] })));
+    await denied(writeTask(as('m4'), 'm4', task({ materials: [{ title: 'A page', url: 'https://example.org/a page' }] })));
+    await denied(rawCreate(as('m5'), 'm5', 'm5_1', { matTitles: ['One book'], matUrls: [] }));
+    await denied(rawCreate(as('m6'), 'm6', 'm6_1', { matTitles: Array(7).fill('A book'), matUrls: Array(7).fill('') }));
+  });
+
+  it('still takes a task without materials, as the earlier site wrote them', async () => {
+    const { matTitles: _t, matUrls: _u, ...old } = toStoredTask(task());
+    const db = as('m7');
+    await runTransaction(db, async (tx) => {
+      tx.set(doc(db, 'limits', 'm7'), { last: serverTimestamp(), count: 1 });
+      tx.set(doc(db, 'tasks', 'm7_1'), { ...old, ownerUid: 'm7', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ratingSum: 0, ratingCount: 0 });
+    });
+    expect((await getDoc(doc(guest, 'tasks', 'm7_1'))).exists()).toBe(true);
   });
 
   it('refuses a task that starts with ratings, or claims someone else', async () => {

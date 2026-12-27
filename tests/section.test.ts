@@ -87,7 +87,10 @@ describe('teacher sections', () => {
   });
 
   it('opens the section editor', () => {
-    expect(parseRoute(newSectionHref)).toEqual({ page: 'model' });
+    expect(parseRoute(newSectionHref())).toEqual({ page: 'model' });
+    expect(parseRoute(newSectionHref('history'))).toEqual({ page: 'model', discipline: 'history' });
+    expect(parseRoute('#/welcome')).toEqual({ page: 'welcome' });
+    expect(parseRoute('#/profile')).toEqual({ page: 'profile' });
     expect(parseRoute(editSectionHref('tina_s1'))).toEqual({ page: 'model', sectionId: 'tina_s1' });
     expect(parseRoute('#/teach/section/../x')).toEqual({ page: 'model' });
   });

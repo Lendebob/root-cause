@@ -15,13 +15,15 @@ Learners need no account: progress stays in the browser, and a rating needs no s
 
 | Address | Page |
 |---|---|
-| `#/` | landing page and the map of cases |
+| `#/` | Home: every task by subject, the map of cases, the materials |
+| `#/welcome` | the landing page (the Root Cause name in the rail) |
 | `#/subjects` | every subject with its sections |
 | `#/section/lake` | a section: its cases and the teachers' tasks |
 | `#/play/dust/3` | a section's case, here the third |
 | `#/task/<id>` | a teacher's task |
 | `#/teach` | sign in, your sections and tasks |
-| `#/teach/section` | a new section with its own model |
+| `#/teach/section` | a new section with its own model (`/new/history` starts it in a subject) |
+| `#/profile` | progress, settings, what the browser keeps, teacher sign-in |
 
 ## Run it
 
@@ -79,10 +81,19 @@ Learners need no account. Progress, theme and language stay in the browser's loc
 - Text hints are free. When they run out, the same button shows one expert link at a time;
   using it costs one star, never the last.
 
+## Home and the landing page
+
+Home lists every task by school subject, with a filter: our cases and the teachers' tasks under
+each section, with stars and ratings, a button that continues from the first unsolved case, and
+the materials of each subject. The landing page (`#/welcome`) plays one real case per subject as a
+moving chain: the cards come in, each arrow is drawn with a pulse running along it, the next card
+shows whether it grows or falls, and the verdict closes it. It holds while pointed at, and with
+`prefers-reduced-motion` it shows the finished chain and changes only when a subject is picked.
+
 ## The map of cases
 
-The landing page draws every case as a 3D map in the subjects' colours: each subject with its
-cases, and a line between two cases whose mechanisms share a cause or an effect. Climate and the
+Home draws every case as a 3D map in the subjects' colours: one hub per school subject with the
+cases of its sections, and a line between two cases whose mechanisms share a cause or an effect. Climate and the
 ocean share CO₂, so a dashed thread joins their cases. The map is built from the packs, so a new
 case joins it by itself. Drag turns the map, hovering lights up a subject or a case with the cases
 linked to it, and a click opens the subject or the case.
@@ -135,7 +146,10 @@ that section's model:
 - the situation: a title, a brief and a question for the learner, in any of the six languages;
 - the mechanism: what changes and which way, what to predict, the chain of causes between them
   (offered from the model's own links) and up to four extra cards;
-- hints, from gentle to direct, and the name to show with the task, which may be empty.
+- hints, from gentle to direct;
+- materials: up to six books, articles or pages the task draws on, each with an optional https
+  link, listed beside the task for learners (our cases list their section's sources);
+- the name to show with the task, which may be empty.
 
 The expected answer is never typed in: the editor works it out from the section's model and shows
 it, so a task can't teach a wrong answer. A check beside the form lists what is missing in plain
@@ -160,18 +174,26 @@ In the database a section's model is stored as flat lists of strings (a link is 
 as lists of maps: Firestore rules may evaluate at most 1000 expressions per request, and checking
 24 links one by one went over it. The rules check each list in one pass with a pattern, and the
 site checks every item again when it reads a section and never shows one that fails
-(`sectionFromDoc` in `src/community/section.ts`). The AI helper is offered only on our sections,
-because it knows only their models.
+(`sectionFromDoc` in `src/community/section.ts`). With Claude the AI helper is offered only on our
+sections, because the function knows only their models; with Gemini the page sends the section's
+own model, so it works on teachers' sections too.
 
 ### AI helper
 
 In the editor, a teacher can describe an idea in a sentence or two and get a draft: words, the
 change, the prediction and extra cards. The draft fills the form and goes through the same check;
-the chain of causes and the answer still come from the model. The helper is the `draftTask` Cloud
-Function (`functions/`), which calls Claude Opus 5.5 with structured output and server-side
-refusal fallbacks (`fallbacks: "default"`). It sends the section's variable ids and labels, the
-signs of its links and the idea, and nothing else: no case texts, explanations, sources or
-anything about the teacher. Each account gets 20 drafts a day.
+the chain of causes and the answer still come from the model. Either way it sends the section's
+title, its variable ids and labels, the signs of its links and the idea, and nothing else: no case
+texts, explanations, sources or anything about the teacher (`tests/gemini.test.ts` checks this
+for every pack). Two providers, chosen by `VITE_AI_HELPER`:
+
+- `gemini`: Gemini through Firebase AI Logic and the Gemini Developer API, on the free Spark plan
+  (`src/community/gemini.ts`). The call goes from the browser with a JSON schema whose ids are the
+  section's own; the key stays in Firebase. On the free tier Google may use the requests to
+  improve its products, and the editor says so. 20 drafts a day on one device.
+- `claude`: the `draftTask` Cloud Function (`functions/`, Blaze plan), which calls Claude Opus 5.5
+  with structured output and server-side refusal fallbacks (`fallbacks: "default"`). 20 drafts a
+  day per account.
 
 ### Privacy and spam
 
@@ -199,10 +221,13 @@ faked ratings, anonymous raters, teacher sections and closed collections.
    `npx firebase deploy --only firestore:rules,firestore:indexes --project <project-id>`.
 5. Optional, recommended: App Check with reCAPTCHA v3. Put the site key in `.env.local`, then
    enforce App Check for Firestore in the console.
-6. Optional, the AI helper (needs the Blaze plan and an Anthropic API key):
+6. Optional, the AI helper. On Spark: in the console open AI Logic, choose the Gemini Developer
+   API and turn it on (this creates the Gemini API key inside Firebase), then
+   `VITE_AI_HELPER=gemini` in `.env.local`; App Check is recommended against misuse of the quota.
+   With Claude instead (Blaze plan and an Anthropic API key):
    `npx firebase functions:secrets:set ANTHROPIC_API_KEY --project <project-id>`,
    `npm --prefix functions install`, `npx firebase deploy --only functions --project <project-id>`,
-   then `VITE_AI_HELPER=on` in `.env.local`.
+   then `VITE_AI_HELPER=claude`.
 7. `npm run build`. The page's Content Security Policy then also allows the Firebase hosts.
 
 A new built-in section needs its pack id added to `SECTIONS()` and to the case pattern under
@@ -260,8 +285,9 @@ Built with Claude Code (Anthropic) as a coding assistant. Claude drafted the pac
 cited sources and translated the interface and the packs. OpenStax text was not given to the AI:
 its licence forbids that, so the lake and heat packs only cite it.
 
-In the site itself, the teachers' AI helper uses Claude Opus 5.5 through the `draftTask` Cloud
-Function, and says in the editor that its drafts must be read before publishing.
+In the site itself, the teachers' AI helper uses Gemini through Firebase AI Logic (free tier) or
+Claude Opus 5.5 through the `draftTask` Cloud Function. The editor says which one runs and what it
+is sent, and every draft goes through the same check as a task typed by hand.
 
 ## Deploy
 

@@ -3,6 +3,9 @@ import type { Auth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 import { useSyncExternalStore } from 'react';
 import { sectionFromDoc, type CloudSection, type SectionFields } from './section';
+import type { Pack } from '../engine/types';
+import type { Lang } from '../i18n';
+import { draftPrompt, draftSchema, GEMINI_MODELS, readDraft, spendDraft } from './gemini';
 import { fromDoc, type CommunityTask, type TaskFields } from './task';
 
 // Teacher sections, tasks and ratings live in Firestore. Teachers sign in with Google; anyone else
@@ -24,8 +27,14 @@ export const firebaseConfig = env.VITE_FIREBASE_API_KEY
   : null;
 
 export const cloudEnabled = firebaseConfig !== null;
-/** The AI helper needs the draftTask Cloud Function, which needs the Blaze plan and an Anthropic key. */
-export const aiEnabled = cloudEnabled && env.VITE_AI_HELPER === 'on';
+/**
+ * The AI helper for teachers. "gemini": Gemini through Firebase AI Logic, on the free Spark plan.
+ * "claude" (or the older "on"): the draftTask Cloud Function, which needs the Blaze plan and an
+ * Anthropic key. Anything else: no helper.
+ */
+const helper = env.VITE_AI_HELPER === 'gemini' ? 'gemini' : env.VITE_AI_HELPER === 'claude' || env.VITE_AI_HELPER === 'on' ? 'claude' : 'off';
+export const aiProvider: 'gemini' | 'claude' | 'off' = cloudEnabled ? helper : 'off';
+export const aiEnabled = aiProvider !== 'off';
 const region = env.VITE_FUNCTIONS_REGION || 'europe-west1';
 /** Local development against the Firebase emulators (npm run dev:emulator); never in a real build. */
 const emulator = env.VITE_FIREBASE_EMULATOR === 'on';
@@ -65,15 +74,15 @@ function auth(): Promise<Auth> {
     const { connectAuthEmulator, getAuth, onAuthStateChanged } = await import('firebase/auth');
     const au = getAuth(a);
     if (emulator) connectAuthEmulator(au, 'http://127.0.0.1:9099', { disableWarnings: true });
-    onAuthStateChanged(au, (u) => setUser(u ? { uid: u.uid, teacher: !u.isAnonymous } : null));
+    onAuthStateChanged(au, (u) => setUser(u ? { uid: u.uid, teacher: !u.isAnonymous, name: u.isAnonymous ? '' : (u.displayName ?? '') } : null));
     return au;
   });
   return authPromise;
 }
 
-// Who is signed in: a teacher (Google) or an anonymous rater. Only the account id is kept: names and
-// e-mail addresses stay with Google.
-export type User = { uid: string; teacher: boolean };
+// Who is signed in: a teacher (Google) or an anonymous rater. Only the account id is stored with what
+// they write; the Google name is shown on the profile page of this browser and never saved.
+export type User = { uid: string; teacher: boolean; name: string };
 type UserState = User | null | 'loading';
 let user: UserState = cloudEnabled ? 'loading' : null;
 const listeners = new Set<() => void>();
@@ -153,6 +162,13 @@ export async function listSection(packId: string): Promise<CommunityTask[]> {
 export async function listRated(minRatings: number): Promise<CommunityTask[]> {
   const { collection, getDocs, limit, query, where } = await fs();
   const q = query(collection(await db(), 'tasks'), where('status', '==', 'public'), where('ratingCount', '>=', minRatings), limit(200));
+  return only((await getDocs(q)).docs.map(parse));
+}
+
+/** Every public task, for the page that lists them all. */
+export async function listPublic(): Promise<CommunityTask[]> {
+  const { collection, getDocs, limit, query, where } = await fs();
+  const q = query(collection(await db(), 'tasks'), where('status', '==', 'public'), limit(300));
   return only((await getDocs(q)).docs.map(parse));
 }
 
@@ -290,17 +306,47 @@ export async function deleteSection(id: string): Promise<void> {
   await deleteDoc(doc(await db(), 'sections', id));
 }
 
-/** Asks the AI helper for a draft. The Cloud Function checks the account and its daily allowance. */
-export async function draftWithAi(input: { packId: string; lang: string; idea: string }): Promise<unknown> {
-  const { getFunctions, httpsCallable } = await import('firebase/functions');
+/** Thrown when the day's drafts are used up; the editor says so. */
+export class DailyLimit extends Error {
+  code = 'resource-exhausted';
+}
+
+/**
+ * Asks the AI helper for a draft, in the shape draft.ts reads. Gemini is called from this browser
+ * and counted on this device; the Cloud Function counts per account on the server.
+ */
+export async function draftWithAi(input: { pack: Pack; lang: Lang; idea: string }): Promise<unknown> {
   await teacherUid();
-  const call = httpsCallable(getFunctions(await app(), region), 'draftTask', { timeout: 120_000 });
-  return (await call(input)).data;
+  if (aiProvider === 'claude') {
+    const { getFunctions, httpsCallable } = await import('firebase/functions');
+    const call = httpsCallable(getFunctions(await app(), region), 'draftTask', { timeout: 120_000 });
+    return (await call({ packId: input.pack.id, lang: input.lang, idea: input.idea })).data;
+  }
+  if (!spendDraft()) throw new DailyLimit('daily-limit');
+  const { getAI, getGenerativeModel, GoogleAIBackend } = await import('firebase/ai');
+  const ai = getAI(await app(), { backend: new GoogleAIBackend() });
+  let last: unknown = null;
+  for (const model of GEMINI_MODELS) {
+    try {
+      const m = getGenerativeModel(ai, {
+        model,
+        systemInstruction: draftPrompt(input.pack, input.lang),
+        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: draftSchema(input.pack) },
+      });
+      const r = await m.generateContent(`The teacher's idea:\n${input.idea}`);
+      return readDraft(r.response.text());
+    } catch (e) {
+      last = e;
+      // A model this project can't use: try the next one. Anything else is the answer.
+      if ((e as { customErrorData?: { status?: number } }).customErrorData?.status !== 404) throw e;
+    }
+  }
+  throw last;
 }
 
 /** A short code for an error, for the message shown to the teacher. */
 export function errorCode(e: unknown): string {
   const code = (e as { code?: unknown })?.code;
-  if (typeof code === 'string') return code.replace(/^(firestore|auth|functions)\//, '');
+  if (typeof code === 'string') return code.replace(/^(firestore|auth|functions|AI)\//, '');
   return e instanceof Error ? e.message : 'unknown';
 }

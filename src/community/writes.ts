@@ -1,6 +1,6 @@
 import { doc, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore/lite';
 import { toStored, type SectionFields } from './section';
-import type { TaskFields } from './task';
+import { toStoredTask, type TaskFields } from './task';
 
 // The writes a browser makes, kept apart from cloud.ts so the rules tests run the same code
 // (tests/rules). firestore.rules accepts exactly these shapes.
@@ -12,15 +12,7 @@ import type { TaskFields } from './task';
  */
 export async function writeTask(d: Firestore, uid: string, fields: TaskFields, id?: string): Promise<string> {
   const counterRef = doc(d, 'limits', uid);
-  const data = {
-    ...fields,
-    title: fields.title.trim(),
-    brief: fields.brief.trim(),
-    question: fields.question.trim(),
-    ownerName: fields.ownerName.trim(),
-    hints: fields.hints.map((h) => h.trim()).filter(Boolean),
-    updatedAt: serverTimestamp(),
-  };
+  const data = { ...toStoredTask(fields), updatedAt: serverTimestamp() };
   return runTransaction(d, async (tx) => {
     const counter = await tx.get(counterRef);
     const count = ((counter.data()?.count as number | undefined) ?? 0) + 1;

@@ -1,16 +1,12 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { cloudEnabled, listRated } from '../community/cloud';
-import { GRAPH_MIN_RATINGS, onGraph, type CommunityTask } from '../community/task';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { Verdict } from '../engine/diagnose';
 import type { Pack, Sign } from '../engine/types';
 import { LANGS } from '../i18n';
 import { disciplinesOf, isDiscipline } from '../packs/disciplines';
-import { CaseGraph } from './CaseGraph';
-import type { GraphTask } from './graphLayout';
+import { LiveChain } from './LiveChain';
 import { SignMark, VERDICT_MARK } from './ResultsPanel';
 import { RichText } from './RichText';
-import { playHref, sectionHref, subjectsHref, teachHref } from './route';
-import { playable } from './SectionPage';
+import { homeHref, playHref, sectionHref, teachHref } from './route';
 import { useSettings } from './settings';
 
 const REPO = 'https://github.com/Lendebob/root-cause';
@@ -58,29 +54,72 @@ function StudentCard(props: {
   );
 }
 
-/** Teacher tasks that are public, rated well and still pass every check: the ones the map shows. */
-function useRatedTasks(packs: Pack[]): GraphTask[] {
-  const [tasks, setTasks] = useState<CommunityTask[]>([]);
+/** Sections of the page rise into view as they are scrolled to; with reduced motion they are simply there. */
+function useReveal(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
-    if (!cloudEnabled) return;
-    let live = true;
-    listRated(GRAPH_MIN_RATINGS)
-      .then((xs) => live && setTasks(xs.filter(onGraph)))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, []);
-  return useMemo(
-    () => packs.flatMap((p) => playable(p, tasks)).map((x) => ({ id: x.id, packId: x.packId, title: x.title, keyPath: x.keyPath })),
-    [packs, tasks],
-  );
+    const el = root.current;
+    if (!el) return;
+    const items = [...el.querySelectorAll<HTMLElement>('.rise')];
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      items.forEach((x) => x.classList.add('in'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      },
+      { rootMargin: '0px 0px -10% 0px' },
+    );
+    items.forEach((x) => io.observe(x));
+    return () => io.disconnect();
+  }, [root]);
 }
+
+/** A figure that counts up from zero the first time it is seen. */
+function CountUp({ to }: { to: number }) {
+  const ref = useRef<HTMLElement>(null);
+  const [n, setN] = useState(() => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? to : 0));
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || n === to) return;
+    let raf = 0;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e?.isIntersecting) return;
+      io.disconnect();
+      const start = performance.now();
+      const tick = (now: number) => {
+        const k = Math.min(1, (now - start) / 700);
+        setN(Math.round(to * (1 - (1 - k) ** 3)));
+        if (k < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+    // Counts once, the first time the figure is seen.
+  }, [to]);
+  return <dd ref={ref}>{n}</dd>;
+}
+
+/** In-page links scroll without touching the address, which the router owns. */
+const scrollTo = (id: string) => (e: { preventDefault: () => void }) => {
+  e.preventDefault();
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById(id)?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+};
 
 export function Landing({ packs }: { packs: Pack[] }) {
   const { t, lang } = useSettings();
-  const rated = useRatedTasks(packs);
-  const subjects = disciplinesOf(packs).length;
+  const root = useRef<HTMLDivElement>(null);
+  useReveal(root);
+  const subjects = disciplinesOf(packs);
   const lake = packs.find((p) => p.id === 'lake') ?? packs[0];
   const label = (id: string) => lake.variables.find((v) => v.id === id)?.label ?? id;
   const toxic = lake.misconceptions.find((m) => m.id === 'fert-toxic');
@@ -92,40 +131,53 @@ export function Landing({ packs }: { packs: Pack[] }) {
   );
 
   return (
-    <div className="landing accented">
+    <div className="landing accented" ref={root}>
       <main>
         <section className="hero">
           <div className="hero-text">
-            <h1>{t('land.title')}</h1>
+            <p className="eyebrow">{t('land.eyebrow')}</p>
+            <h1>
+              {t('land.title')} <span className="hero-turn">{t('land.title2')}</span>
+            </h1>
             <p className="lead">{t('land.lead')}</p>
             <div className="hero-actions">
               <a className="primary big" href={playHref()}>
                 {t('land.play')}
               </a>
-              <a className="text-link" href="#how">
+              <a className="secondary big" href={homeHref}>
+                {t('land.all')}
+              </a>
+              <a className="text-link" href="#how" onClick={scrollTo('how')}>
                 {t('land.seeHow')}
               </a>
             </div>
             <p className="muted">{t('land.free')}</p>
             <dl className="stats">
               <div>
-                <dd>{subjects}</dd>
+                <CountUp to={subjects.length} />
                 <dt>{t('land.stat.subjects')}</dt>
               </div>
               <div>
-                <dd>{cases}</dd>
+                <CountUp to={cases} />
                 <dt>{t('land.stat.cases')}</dt>
               </div>
               <div>
-                <dd>{LANGS.length}</dd>
+                <CountUp to={LANGS.length} />
                 <dt>{t('land.stat.langs')}</dt>
               </div>
             </dl>
           </div>
-
           <div className="hero-visual">
-            <h2 className="same-title">{t('land.same.title')}</h2>
-            <p className="same-lead">{t('land.same.lead')}</p>
+            <LiveChain packs={packs} />
+          </div>
+        </section>
+
+        <section className="band two-up rise">
+          <div className="same-head">
+            <h2>{t('land.same.title')}</h2>
+            <p className="band-lead">{t('land.same.lead')}</p>
+          </div>
+          <div className="same-pair">
             <StudentCard
               who={t('land.same.a')}
               verdict="lucky"
@@ -152,11 +204,11 @@ export function Landing({ packs }: { packs: Pack[] }) {
           </div>
         </section>
 
-        <section className="band" id="how">
+        <section className="band rise" id="how">
           <h2>{t('land.how.title')}</h2>
           <ol className="steps">
             {(['1', '2', '3'] as const).map((n) => (
-              <li key={n}>
+              <li key={n} className="rise" style={{ '--i': Number(n) } as CSSProperties}>
                 <span className="step-num" aria-hidden="true">
                   {n}
                 </span>
@@ -167,7 +219,7 @@ export function Landing({ packs }: { packs: Pack[] }) {
           </ol>
         </section>
 
-        <section className="band">
+        <section className="band rise">
           <h2>{t('land.verdicts.title')}</h2>
           <p className="band-lead">{t('land.verdicts.lead')}</p>
           <ul className="verdict-list">
@@ -178,8 +230,8 @@ export function Landing({ packs }: { packs: Pack[] }) {
                 ['lucky', t('fb.lucky.title'), t('land.v.luckyText')],
                 ['wrong', t('land.v.wrong'), t('land.v.wrongText')],
               ] as const
-            ).map(([v, title, text]) => (
-              <li key={v} className={`v-${v}`}>
+            ).map(([v, title, text], i) => (
+              <li key={v} className={`v-${v} rise`} style={{ '--i': i } as CSSProperties}>
                 <span className="verdict-mark" aria-hidden="true">
                   {VERDICT_MARK[v]}
                 </span>
@@ -192,41 +244,41 @@ export function Landing({ packs }: { packs: Pack[] }) {
           </ul>
         </section>
 
-        <section className="band" id="subjects">
+        <section className="band rise" id="subjects">
           <h2>{t('land.subjects.title')}</h2>
           <p className="band-lead">{t('land.subjects.lead')}</p>
-          <CaseGraph packs={packs} tasks={rated} />
+          <div className="subject-strip" role="list">
+            {subjects.flatMap((d) =>
+              d.sections.map((p, i) => (
+                <article
+                  key={p.id}
+                  role="listitem"
+                  className="strip-card accented rise"
+                  style={{ '--accent': p.accent ?? '#19699c', '--i': i } as CSSProperties}
+                >
+                  <p className="strip-subject">{isDiscipline(d.id) ? t(`discipline.${d.id}`) : p.subject}</p>
+                  <h3>
+                    <a href={sectionHref(p.id)}>{p.title}</a>
+                  </h3>
+                  <ol className="subject-cases">
+                    {p.levels.map((l, j) => (
+                      <li key={l.id}>
+                        <a href={playHref(p.id, j + 1)}>{l.title}</a>
+                      </li>
+                    ))}
+                  </ol>
+                </article>
+              )),
+            )}
+          </div>
           <p className="band-more">
-            <a className="secondary" href={subjectsHref}>
+            <a className="secondary" href={homeHref}>
               {t('land.subjects.all')}
             </a>
           </p>
-          <div className="subject-grid">
-            {packs.map((p) => (
-              <article key={p.id} className="subject accented" style={{ '--accent': p.accent ?? '#19699c' } as CSSProperties}>
-                <p className="subject-meta">
-                  {isDiscipline(p.discipline) ? t(`discipline.${p.discipline}`) : p.subject} · {p.audience}
-                </p>
-                <h3>
-                  <a href={sectionHref(p.id)}>{p.title}</a>
-                </h3>
-                <p>{p.intro}</p>
-                <ol className="subject-cases">
-                  {p.levels.map((l, i) => (
-                    <li key={l.id}>
-                      <a href={playHref(p.id, i + 1)}>{l.title}</a>
-                    </li>
-                  ))}
-                </ol>
-                <a className="secondary" href={sectionHref(p.id)}>
-                  {t('land.subjects.play')}
-                </a>
-              </article>
-            ))}
-          </div>
         </section>
 
-        <section className="band two-col" id="teachers">
+        <section className="band two-col rise" id="teachers">
           <div>
             <h2>{t('land.teachers.title')}</h2>
             <dl className="features">
@@ -254,7 +306,7 @@ export function Landing({ packs }: { packs: Pack[] }) {
           </div>
         </section>
 
-        <section className="cta">
+        <section className="cta rise">
           <p>{t('land.cta')}</p>
           <a className="primary big" href={playHref()}>
             {t('land.play')}

@@ -3,6 +3,7 @@ import { cloudEnabled, errorCode, getTask, useUser, type Totals } from '../commu
 import { checkTask, toFields, type CommunityTask } from '../community/task';
 import type { Pack } from '../engine/types';
 import { htmlLang } from '../i18n';
+import { isDiscipline } from '../packs/disciplines';
 import { EdgeMarkers } from './CausalEdge';
 import { Icon } from './Icon';
 import { LevelView } from './LevelView';
@@ -81,7 +82,7 @@ export function TaskPage({ packs, taskId }: { packs: Pack[]; taskId: string }) {
         pack={checked.pack}
         level={checked.level}
         caseNumber={1}
-        caseLabel={t('task.label', { subject: pack.title })}
+        caseLabel={t('task.label', { subject: isDiscipline(pack.discipline) ? t(`discipline.${pack.discipline}`) : pack.subject, section: pack.title })}
         textLang={htmlLang(task.lang)}
         stars={progress[key] ?? 0}
         guided={false}

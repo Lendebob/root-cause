@@ -1,5 +1,5 @@
 // One line-icon set, drawn on a 24-unit grid with a 1.6 stroke. Icons take the colour of their text.
-export type IconName = 'home' | 'try' | 'subjects' | 'teach' | 'settings' | 'plus' | 'next' | 'star' | 'back';
+export type IconName = 'home' | 'try' | 'subjects' | 'teach' | 'settings' | 'plus' | 'next' | 'star' | 'back' | 'user' | 'book';
 
 const PATHS: Record<IconName, string> = {
   home: 'M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z',
@@ -12,6 +12,8 @@ const PATHS: Record<IconName, string> = {
   next: 'M9 6l6 6-6 6',
   back: 'M15 6l-6 6 6 6',
   star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',
+  user: 'M15.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5',
+  book: 'M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5zM12 6v13.5',
 };
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {

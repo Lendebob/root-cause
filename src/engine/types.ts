@@ -68,6 +68,8 @@ export interface Level {
   /** A feedback loop the learner must also find. Loops never change a qualitative answer, so this is checked separately. */
   loop?: LevelLoop;
   hints: string[];
+  /** What a teacher's task draws on. Built-in cases use their pack's sources. */
+  materials?: Source[];
 }
 
 /**

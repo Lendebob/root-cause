@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { aiEnabled, draftWithAi, errorCode, getTask, saveTask, useUser, waitBeforeWrite } from '../community/cloud';
+import { aiEnabled, aiProvider, draftWithAi, errorCode, getTask, saveTask, useUser, waitBeforeWrite } from '../community/cloud';
+import { IDEA_MAX } from '../community/gemini';
 import { parseDraft } from '../community/draft';
-import { chainsFor, checkTask, emptyFields, fullEffect, LIMITS, targetsFor, toFields, type TaskFields } from '../community/task';
+import { chainsFor, checkTask, emptyFields, fullEffect, LIMITS, targetsFor, toFields, type Material, type TaskFields } from '../community/task';
 import type { Pack, Sign } from '../engine/types';
 import { htmlLang, isLang, LANGS, type Lang } from '../i18n';
+import { isDiscipline } from '../packs/disciplines';
 import { Icon } from './Icon';
 import { editTaskHref, sectionHref, taskHref, teachHref } from './route';
 import { useSettings } from './settings';
@@ -100,6 +102,8 @@ function Form({ pack, builtin, initial, taskId }: { pack: Pack; builtin: boolean
   const toggleExtra = (v: string) =>
     set({ extras: f.extras.includes(v) ? f.extras.filter((x) => x !== v) : f.extras.length < LIMITS.extras ? [...f.extras, v] : f.extras });
   const setHint = (i: number, text: string) => set({ hints: f.hints.map((h, j) => (j === i ? text : h)) });
+  const setMaterial = (i: number, patch: Partial<Material>) => set({ materials: f.materials.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
+  const subject = isDiscipline(pack.discipline) ? t(`discipline.${pack.discipline}`) : pack.subject;
 
   const save = async () => {
     setSaving({ kind: 'saving' });
@@ -125,17 +129,18 @@ function Form({ pack, builtin, initial, taskId }: { pack: Pack; builtin: boolean
       <PageHead
         trail={
           <>
-            <a href={teachHref}>{t('teach.title')}</a> <span aria-hidden="true">/</span> <a href={sectionHref(pack.id)}>{pack.title}</a>
+            <a href={teachHref}>{t('teach.title')}</a> <span aria-hidden="true">/</span> {subject} <span aria-hidden="true">/</span>{' '}
+            <a href={sectionHref(pack.id)}>{pack.title}</a>
           </>
         }
-        title={id ? t('editor.editTitle') : t('editor.title')}
+        title={`${id ? t('editor.editTitle') : t('editor.title')} · ${subject}`}
         lead={t('editor.lead')}
       />
 
       <div className="editor-grid">
         <div className="editor-form">
-          {/* The helper knows the built-in sections only. */}
-          {aiEnabled && builtin && <AiHelper pack={pack} lang={f.lang} onDraft={(d) => set(d)} />}
+          {/* Gemini gets the section's model from the page; the Cloud Function knows the built-in sections only. */}
+          {aiEnabled && (builtin || aiProvider === 'gemini') && <AiHelper pack={pack} lang={f.lang} onDraft={(d) => set(d)} />}
 
           <fieldset className="form-group">
             <legend>{t('editor.story')}</legend>
@@ -267,6 +272,29 @@ function Form({ pack, builtin, initial, taskId }: { pack: Pack; builtin: boolean
           </fieldset>
 
           <fieldset className="form-group">
+            <legend>{t('mat.title')}</legend>
+            <p className="muted small">{t('mat.lead', { n: LIMITS.materials })}</p>
+            {f.materials.map((m, i) => (
+              <div key={i} className="material-row">
+                <Field label={t('mat.name', { n: i + 1 })}>
+                  <input value={m.title} maxLength={LIMITS.material[1]} placeholder={t('mat.namePh')} onChange={(e) => setMaterial(i, { title: e.target.value })} />
+                </Field>
+                <Field label={t('mat.url')}>
+                  <input type="url" inputMode="url" value={m.url} maxLength={LIMITS.url} placeholder="https://" onChange={(e) => setMaterial(i, { url: e.target.value })} />
+                </Field>
+                <button type="button" className="secondary" onClick={() => set({ materials: f.materials.filter((_, j) => j !== i) })}>
+                  {t('editor.remove')}
+                </button>
+              </div>
+            ))}
+            {f.materials.length < LIMITS.materials && (
+              <button type="button" className="secondary" onClick={() => set({ materials: [...f.materials, { title: '', url: '' }] })}>
+                <Icon name="plus" size={18} /> {t('mat.add')}
+              </button>
+            )}
+          </fieldset>
+
+          <fieldset className="form-group">
             <legend>{t('editor.publish')}</legend>
             <Field label={t('editor.name')} hint={t('editor.nameHint')}>
               <input value={f.ownerName} maxLength={LIMITS.name} autoComplete="off" onChange={(e) => set({ ownerName: e.target.value })} />
@@ -320,7 +348,7 @@ function AiHelper({ pack, lang, onDraft }: { pack: Pack; lang: Lang; onDraft: (d
   const go = async () => {
     setState('busy');
     try {
-      const draft = parseDraft(await draftWithAi({ packId: pack.id, lang, idea: idea.trim() }), pack);
+      const draft = parseDraft(await draftWithAi({ pack, lang, idea: idea.trim() }), pack);
       if (!draft) throw new Error('bad-draft');
       onDraft(draft);
       setState('done');
@@ -333,8 +361,9 @@ function AiHelper({ pack, lang, onDraft }: { pack: Pack; lang: Lang; onDraft: (d
     <section className="form-group ai-box">
       <h2>{t('ai.title')}</h2>
       <p className="muted small">{t('ai.lead')}</p>
-      <Field label={t('ai.idea')} hint={`${count(idea)} / 400`}>
-        <textarea lang={htmlLang(lang)} rows={2} value={idea} maxLength={400} onChange={(e) => setIdea(e.target.value)} />
+      <p className="muted small">{aiProvider === 'gemini' ? t('ai.privacyGemini') : t('ai.privacyClaude')}</p>
+      <Field label={t('ai.idea')} hint={`${count(idea)} / ${IDEA_MAX}`}>
+        <textarea lang={htmlLang(lang)} rows={2} value={idea} maxLength={IDEA_MAX} onChange={(e) => setIdea(e.target.value)} />
       </Field>
       <button type="button" className="secondary" disabled={state === 'busy' || count(idea) < 10} onClick={() => void go()}>
         {state === 'busy' ? t('ai.busy') : t('ai.go')}

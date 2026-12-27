@@ -3,7 +3,9 @@ import { packsFor } from './packs';
 import { EditorPage } from './ui/EditorPage';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { Game } from './ui/Game';
+import { HomePage } from './ui/HomePage';
 import { Landing } from './ui/Landing';
+import { ProfilePage } from './ui/ProfilePage';
 import { useRoute, type Route } from './ui/route';
 import { SectionEditorPage } from './ui/SectionEditorPage';
 import { SectionPage } from './ui/SectionPage';
@@ -37,7 +39,7 @@ function Root() {
     document.body.classList.toggle('in-game', route.page === 'play' || route.page === 'task');
   }, [route.page]);
   useEffect(() => {
-    if (key !== 'home') window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   }, [key]);
 
   return (
@@ -62,8 +64,12 @@ function Page({ route, packs }: { route: Route; packs: ReturnType<typeof packsFo
     case 'edit':
       return <EditorPage key={`${route.packId ?? ''}/${route.taskId ?? ''}`} packs={packs} packId={route.packId} taskId={route.taskId} />;
     case 'model':
-      return <SectionEditorPage key={route.sectionId ?? 'new'} packs={packs} sectionId={route.sectionId} />;
-    default:
+      return <SectionEditorPage key={route.sectionId ?? `new/${route.discipline ?? ''}`} packs={packs} sectionId={route.sectionId} discipline={route.discipline} />;
+    case 'welcome':
       return <Landing packs={packs} />;
+    case 'profile':
+      return <ProfilePage packs={packs} />;
+    default:
+      return <HomePage packs={packs} />;
   }
 }

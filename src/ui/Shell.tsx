@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Settings } from './Header';
 import { Icon, Mark, type IconName } from './Icon';
-import { playHref, subjectsHref, teachHref, type Page } from './route';
+import { homeHref, playHref, profileHref, subjectsHref, teachHref, welcomeHref, type Page } from './route';
 import { useSettings } from './settings';
 
 /**
@@ -22,14 +22,14 @@ export function Shell({ page, children }: { page: Page; children: ReactNode }) {
 function Rail({ page, compact }: { page: Page; compact: boolean }) {
   const { t } = useSettings();
   const items: { href: string; icon: IconName; label: string; on: boolean }[] = [
-    { href: '#/', icon: 'home', label: t('nav.home'), on: page === 'home' },
+    { href: homeHref, icon: 'home', label: t('nav.home'), on: page === 'home' },
     { href: playHref(), icon: 'try', label: t('nav.play'), on: page === 'play' },
     { href: subjectsHref, icon: 'subjects', label: t('nav.subjects'), on: page === 'subjects' || page === 'section' || page === 'task' },
     { href: teachHref, icon: 'teach', label: t('nav.teach'), on: page === 'teach' || page === 'edit' || page === 'model' },
   ];
   return (
     <nav className="rail" aria-label={t('nav.main')}>
-      <a className="rail-brand" href="#/" aria-label={t('app.home')} title={compact ? 'Root Cause' : undefined}>
+      <a className={`rail-brand${page === 'welcome' ? ' on' : ''}`} href={welcomeHref} aria-label={t('app.about')} aria-current={page === 'welcome' ? 'page' : undefined} title={compact ? 'Root Cause' : undefined}>
         <Mark />
         <span className="rail-word">Root Cause</span>
       </a>
@@ -44,6 +44,10 @@ function Rail({ page, compact }: { page: Page; compact: boolean }) {
         ))}
       </ul>
       <div className="rail-foot">
+        <a className={`rail-item${page === 'profile' ? ' on' : ''}`} href={profileHref} aria-current={page === 'profile' ? 'page' : undefined} title={compact ? t('nav.profile') : undefined}>
+          <Icon name="user" />
+          <span className="rail-label">{t('nav.profile')}</span>
+        </a>
         <button type="button" className="rail-item" popoverTarget="settings-pop" title={compact ? t('nav.settings') : undefined}>
           <Icon name="settings" />
           <span className="rail-label">{t('nav.settings')}</span>

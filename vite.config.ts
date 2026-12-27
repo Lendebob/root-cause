@@ -28,7 +28,9 @@ function firebaseSources(env: Record<string, string>) {
       'https://identitytoolkit.googleapis.com',
       'https://securetoken.googleapis.com',
       ...(recaptcha.length ? ['https://content-firebaseappcheck.googleapis.com'] : []),
-      ...(env.VITE_AI_HELPER === 'on' ? [`https://${region}-${project}.cloudfunctions.net`] : []),
+      // The AI helper: Gemini through Firebase AI Logic from the browser, or Claude through our function.
+      ...(env.VITE_AI_HELPER === 'gemini' ? ['https://firebasevertexai.googleapis.com'] : []),
+      ...(env.VITE_AI_HELPER === 'on' || env.VITE_AI_HELPER === 'claude' ? [`https://${region}-${project}.cloudfunctions.net`] : []),
     ],
   };
 }

@@ -22,7 +22,28 @@ export const LIMITS = {
   extras: 4,
   keyPath: 8,
   name: 40,
+  /** Materials the task draws on: a title and, if there is one, a web address. */
+  materials: 6,
+  material: [3, 160],
+  url: 300,
 } as const;
+
+/** A book, an article or a page the task draws on. The address may be empty. */
+export interface Material {
+  title: string;
+  url: string;
+}
+
+/** An address a learner may open: https, a host with a dot, no spaces, and not too long. */
+export function goodUrl(url: string): boolean {
+  if (url.length > LIMITS.url || !/^https:\/\/[^\s]+$/.test(url)) return false;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && u.hostname.includes('.') && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+}
 
 /** A teacher task reaches the map of cases with at least this many ratings and this average. */
 export const GRAPH_MIN_RATINGS = 3;
@@ -45,6 +66,7 @@ export interface TaskFields {
   keyPath: string[];
   extras: string[];
   hints: string[];
+  materials: Material[];
 }
 
 export interface CommunityTask extends TaskFields {
@@ -67,7 +89,7 @@ export const onGraph = (t: CommunityTask) =>
   t.status === 'public' && t.ratingCount >= GRAPH_MIN_RATINGS && average(t) >= GRAPH_MIN_AVERAGE;
 
 export function emptyFields(packId: string, lang: Lang): TaskFields {
-  return { packId, lang, status: 'public', ownerName: '', title: '', brief: '', question: '', change: { var: '', dir: 1 }, target: '', keyPath: [], extras: [], hints: ['', ''] };
+  return { packId, lang, status: 'public', ownerName: '', title: '', brief: '', question: '', change: { var: '', dir: 1 }, target: '', keyPath: [], extras: [], hints: ['', ''], materials: [] };
 }
 
 /** Every chain of expert links from one variable to another, shortest first. */
@@ -126,7 +148,13 @@ export function buildLevel(pack: Pack, f: TaskFields, id: string): Level {
     targets: [{ var: f.target, expect: effect === 'down' ? 'down' : 'up' }],
     keyPath: f.keyPath,
     hints: f.hints.map((h) => h.trim()).filter(Boolean),
+    materials: cleanMaterials(f.materials).map((m) => (m.url ? { title: m.title, url: m.url } : { title: m.title })),
   };
+}
+
+/** The materials with their text trimmed, and the rows left empty dropped. */
+export function cleanMaterials(ms: Material[]): Material[] {
+  return ms.map((m) => ({ title: m.title.trim(), url: m.url.trim() })).filter((m) => m.title || m.url);
 }
 
 /** The answer the game will check: what the target does with only the task's cards on the board. */
@@ -189,6 +217,11 @@ export function checkTask(pack: Pack, f: TaskFields, id = 'draft'): Checked {
     add('check.hints', { min: LIMITS.hint[0], max: LIMITS.hint[1] });
   }
   if (len(f.ownerName) > LIMITS.name) add('check.name', { max: LIMITS.name });
+  const materials = cleanMaterials(f.materials);
+  if (materials.length > LIMITS.materials || materials.some((m) => len(m.title) < LIMITS.material[0] || len(m.title) > LIMITS.material[1])) {
+    add('check.material', { min: LIMITS.material[0], max: LIMITS.material[1], n: LIMITS.materials });
+  }
+  if (materials.some((m) => m.url && !goodUrl(m.url))) add('check.url');
 
   const changeOk = known.has(f.change.var) && (f.change.dir === 1 || f.change.dir === -1);
   if (!changeOk) add('check.change');
@@ -206,7 +239,8 @@ export function checkTask(pack: Pack, f: TaskFields, id = 'draft'): Checked {
     kp.every((v, i) => i === 0 || links.has(linkId(kp[i - 1], v)));
   if (!pathOk) add('check.path');
 
-  for (const key of spamProblems([f.title, f.brief, f.question, f.ownerName, ...f.hints])) add(key);
+  // Addresses go in their own field; the titles of materials are checked like any other text.
+  for (const key of spamProblems([f.title, f.brief, f.question, f.ownerName, ...f.hints, ...materials.map((m) => m.title)])) add(key);
 
   const level = buildLevel(pack, f, id);
   let own: Pack = { ...pack, levels: [level] };
@@ -255,6 +289,12 @@ export function fromDoc(id: string, d: Record<string, unknown>): CommunityTask |
   ) {
     return null;
   }
+  // Tasks written before materials existed have none.
+  const titles = d.matTitles ?? [];
+  const urls = d.matUrls ?? [];
+  if (!strs(titles) || !strs(urls) || titles.length !== urls.length || titles.length > LIMITS.materials || urls.some((u) => u !== '' && !goodUrl(u))) {
+    return null;
+  }
   const at = d.updatedAt as { toMillis?: () => number } | undefined;
   return {
     id,
@@ -271,6 +311,7 @@ export function fromDoc(id: string, d: Record<string, unknown>): CommunityTask |
     keyPath: d.keyPath,
     extras: d.extras,
     hints: d.hints,
+    materials: titles.map((title, i) => ({ title, url: urls[i] })),
     ratingSum: d.ratingSum,
     ratingCount: d.ratingCount,
     updatedAt: typeof at?.toMillis === 'function' ? at.toMillis() : 0,
@@ -279,6 +320,22 @@ export function fromDoc(id: string, d: Record<string, unknown>): CommunityTask |
 
 /** The editable part of a task, as stored. */
 export function toFields(t: CommunityTask): TaskFields {
-  const { packId, lang, status, ownerName, title, brief, question, change, target, keyPath, extras, hints } = t;
-  return { packId, lang, status, ownerName, title, brief, question, change, target, keyPath, extras, hints };
+  const { packId, lang, status, ownerName, title, brief, question, change, target, keyPath, extras, hints, materials } = t;
+  return { packId, lang, status, ownerName, title, brief, question, change, target, keyPath, extras, hints, materials };
+}
+
+/** A task's fields as Firestore stores them: materials as two flat lists of strings. */
+export function toStoredTask(f: TaskFields) {
+  const { materials, ...rest } = f;
+  const ms = cleanMaterials(materials);
+  return {
+    ...rest,
+    title: f.title.trim(),
+    brief: f.brief.trim(),
+    question: f.question.trim(),
+    ownerName: f.ownerName.trim(),
+    hints: f.hints.map((h) => h.trim()).filter(Boolean),
+    matTitles: ms.map((m) => m.title),
+    matUrls: ms.map((m) => m.url),
+  };
 }

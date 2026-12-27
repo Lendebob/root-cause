@@ -203,7 +203,7 @@ describe('stored tasks', () => {
     const at = (key: string) => graph.nodes.findIndex((n) => n.key === key);
     const t = at('t:t1');
     expect(graph.nodes[t]).toMatchObject({ kind: 'teacher', taskId: 't1' });
-    expect(graph.edges.some((e) => e.kind === 'member' && e.a === at('s:lake') && e.b === t)).toBe(true);
+    expect(graph.edges.some((e) => e.kind === 'member' && e.a === at('s:biology') && e.b === t)).toBe(true);
     expect(graph.edges.some((e) => e.kind === 'shared' && (e.a === t || e.b === t))).toBe(true);
   });
 });

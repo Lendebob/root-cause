@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type { Pack } from '../engine/types';
 import { buildGraph, extent, layoutGraph, type CaseGraph as Graph, type EdgeKind, type GraphTask, type NodeKind } from './graphLayout';
-import { playHref, taskHref } from './route';
+import { isDiscipline } from '../packs/disciplines';
+import { playHref, sectionHref, subjectsHref, taskHref } from './route';
 import { useSettings } from './settings';
 
 // Drawn on one canvas in the subjects' inks. Depth comes from size and fading, not glow.
@@ -40,7 +41,10 @@ interface Palette {
 
 export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphTask[] }) {
   const { t, theme, lang } = useSettings();
-  const graph = useMemo(() => buildGraph(packs, tasks), [packs, tasks]);
+  const graph = useMemo(
+    () => buildGraph(packs, tasks, (d) => (isDiscipline(d) ? t(`discipline.${d}`) : d)),
+    [packs, tasks, t],
+  );
   const positions = useMemo(() => {
     const key = shapeKey(graph);
     let p = layouts.get(key);
@@ -307,7 +311,9 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       const n = g.nodes[i];
       const pack = ps.find((p) => p.id === n.packs[0]);
       let meta = '';
-      if (n.kind === 'subject' && pack) meta = `${pack.subject} · ${tr('land.graph.cases', { n: pack.levels.length })}`;
+      // A subject names its sections; a case names its section and number.
+      const cases = ps.filter((p) => n.packs.includes(p.id)).reduce((s, p) => s + p.levels.length, 0);
+      if (n.kind === 'subject') meta = `${ps.filter((p) => n.packs.includes(p.id)).map((p) => p.title).join(', ')} · ${tr('land.graph.cases', { n: cases })}`;
       if (n.kind === 'case' && pack) meta = `${pack.title} · ${tr('nav.case', { n: n.caseNumber ?? 1 })}`;
       if (n.kind === 'teacher' && pack) meta = `${pack.title} · ${tr('land.graph.teacher')}`;
       box2.querySelector('b')!.textContent = n.title;
@@ -366,7 +372,7 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
         const { x, y } = local(e);
         const i = hit(x, y);
         const n = i >= 0 ? live.current.graph.nodes[i] : null;
-        if (n?.kind === 'subject') window.location.hash = playHref(n.packs[0]);
+        if (n?.kind === 'subject') window.location.hash = n.packs.length === 1 ? sectionHref(n.packs[0]) : subjectsHref;
         if (n?.kind === 'case') window.location.hash = playHref(n.packs[0], n.caseNumber);
         if (n?.kind === 'teacher' && n.taskId) window.location.hash = taskHref(n.taskId);
       }
@@ -457,7 +463,7 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
         <canvas
           ref={canvas}
           role="img"
-          aria-label={t('land.graph.aria', { cases, subjects: packs.length })}
+          aria-label={t('land.graph.aria', { cases, subjects: new Set(packs.map((p) => p.discipline)).size })}
         />
         <div className="graph-tip" ref={tip} aria-hidden="true">
           <b />

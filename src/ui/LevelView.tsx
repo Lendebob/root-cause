@@ -25,6 +25,7 @@ import { CausalEdgeView } from './CausalEdge';
 import type { LinkData, LinkEdge, RunState, VarNode, VarRole } from './flowTypes';
 import { LevelContext, type LevelCtx } from './levelContext';
 import { ResultsPanel } from './ResultsPanel';
+import { MaterialList, materialsOf } from './Materials';
 import { RichText } from './RichText';
 import { useSettings } from './settings';
 import { VariableNodeView } from './VariableNode';
@@ -366,6 +367,7 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
   };
 
   const hintsLeft = level.hints.length - hintsShown;
+  const materials = useMemo(() => materialsOf(level.materials, pack.sources), [level.materials, pack.sources]);
   const pendingReveal = useMemo(
     () => (hintsLeft > 0 ? null : nextReveal(pack, level, links)),
     [hintsLeft, pack, level, links],
@@ -484,6 +486,13 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
               {hintsLeft > 0 ? t('level.hint', { n: hintsLeft }) : t('level.reveal')}
             </button>
           </section>
+
+          {materials.length > 0 && (
+            <section className="materials-box">
+              <h2>{t('mat.title')}</h2>
+              <MaterialList items={materials} ugc={level.materials !== undefined} />
+            </section>
+          )}
         </aside>
 
         <div className="canvas">

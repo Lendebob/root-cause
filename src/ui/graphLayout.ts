@@ -1,9 +1,10 @@
 import type { Pack } from '../engine/types';
 
-// The landing page's map of every case: sections and their cases, and the teachers' tasks that
-// people rated well. Two cases are joined when their mechanisms share a variable, inside a section
-// and across sections (CO₂ joins climate and the ocean). Built from the packs and the rated tasks,
-// so a new case joins the map by itself. Pure data and layout; drawing lives in CaseGraph.tsx.
+// The map of every case: the school subjects, the cases of their sections, and the teachers' tasks
+// that people rated well. Two cases are joined when their mechanisms share a variable, inside a
+// subject and across subjects (CO₂ joins earth science and chemistry). Built from the packs and the
+// rated tasks, so a new case joins the map by itself. Pure data and layout; drawing lives in
+// CaseGraph.tsx.
 
 export type NodeKind = 'subject' | 'case' | 'teacher';
 /** member: subject and case. shared: two cases of one subject. bridge: cases of two subjects. */
@@ -12,7 +13,9 @@ export type EdgeKind = 'member' | 'shared' | 'bridge';
 export interface GraphNode {
   key: string;
   kind: NodeKind;
-  /** The node's pack, as a list so drawing code reads every node the same way. */
+  /** The school subject (a pack's discipline). */
+  subject: string;
+  /** The node's pack; for a subject, every section in it. The first gives the colour. */
   packs: string[];
   /** 1-based, for cases. */
   caseNumber?: number;
@@ -43,24 +46,32 @@ export interface CaseGraph {
   neighbours: number[][];
 }
 
-export function buildGraph(packs: Pack[], tasks: GraphTask[] = []): CaseGraph {
+/**
+ * One hub per school subject, named by `subjectTitle` (the page passes the translated name), with
+ * the cases of all its sections around it.
+ */
+export function buildGraph(packs: Pack[], tasks: GraphTask[] = [], subjectTitle: (subject: string) => string = (s) => s): CaseGraph {
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
   const mechanism: Set<string>[] = [];
+  const subjects = [...new Set(packs.map((p) => p.discipline))];
 
-  for (const p of packs) {
-    const hub = nodes.push({ key: `s:${p.id}`, kind: 'subject', packs: [p.id], title: p.title }) - 1;
+  for (const subject of subjects) {
+    const sections = packs.filter((p) => p.discipline === subject);
+    const hub = nodes.push({ key: `s:${subject}`, kind: 'subject', subject, packs: sections.map((p) => p.id), title: subjectTitle(subject) }) - 1;
     mechanism[hub] = new Set();
-    p.levels.forEach((l, i) => {
-      const c = nodes.push({ key: `c:${p.id}/${l.id}`, kind: 'case', packs: [p.id], caseNumber: i + 1, title: l.title }) - 1;
-      mechanism[c] = new Set(l.keyPath);
-      edges.push({ a: hub, b: c, kind: 'member', pack: p.id });
-    });
-    for (const x of tasks) {
-      if (x.packId !== p.id) continue;
-      const c = nodes.push({ key: `t:${x.id}`, kind: 'teacher', packs: [p.id], taskId: x.id, title: x.title }) - 1;
-      mechanism[c] = new Set(x.keyPath);
-      edges.push({ a: hub, b: c, kind: 'member', pack: p.id });
+    for (const p of sections) {
+      p.levels.forEach((l, i) => {
+        const c = nodes.push({ key: `c:${p.id}/${l.id}`, kind: 'case', subject, packs: [p.id], caseNumber: i + 1, title: l.title }) - 1;
+        mechanism[c] = new Set(l.keyPath);
+        edges.push({ a: hub, b: c, kind: 'member', pack: p.id });
+      });
+      for (const x of tasks) {
+        if (x.packId !== p.id) continue;
+        const c = nodes.push({ key: `t:${x.id}`, kind: 'teacher', subject, packs: [p.id], taskId: x.id, title: x.title }) - 1;
+        mechanism[c] = new Set(x.keyPath);
+        edges.push({ a: hub, b: c, kind: 'member', pack: p.id });
+      }
     }
   }
 
@@ -68,7 +79,7 @@ export function buildGraph(packs: Pack[], tasks: GraphTask[] = []): CaseGraph {
     if (nodes[a].kind === 'subject') continue;
     for (let b = a + 1; b < nodes.length; b++) {
       if (nodes[b].kind === 'subject' || ![...mechanism[a]].some((v) => mechanism[b].has(v))) continue;
-      const same = nodes[a].packs[0] === nodes[b].packs[0];
+      const same = nodes[a].subject === nodes[b].subject;
       edges.push({ a, b, kind: same ? 'shared' : 'bridge', pack: same ? nodes[a].packs[0] : '' });
     }
   }
@@ -109,11 +120,11 @@ export function layoutGraph(graph: CaseGraph, iterations = 300): Float64Array {
   const rand = mulberry32(20261227);
 
   // Subjects start on a ring; everything else starts near its subject.
-  const packIds = nodes.filter((x) => x.kind === 'subject').map((x) => x.packs[0]);
+  const hubs = nodes.filter((x) => x.kind === 'subject');
   const hub = new Map<string, number[]>();
-  packIds.forEach((id, i) => {
-    const a = (i / packIds.length) * Math.PI * 2;
-    hub.set(id, [Math.cos(a) * 0.9, (i % 2 ? 0.12 : -0.12), Math.sin(a) * 0.9]);
+  hubs.forEach((h, i) => {
+    const a = (i / hubs.length) * Math.PI * 2;
+    for (const id of h.packs) hub.set(id, [Math.cos(a) * 0.9, (i % 2 ? 0.12 : -0.12), Math.sin(a) * 0.9]);
   });
   nodes.forEach((node, i) => {
     const hs = node.packs.map((id) => hub.get(id) ?? [0, 0, 0]);

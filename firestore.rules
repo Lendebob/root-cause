@@ -98,10 +98,20 @@ service cloud.firestore {
             && get(sectionPath(packId)).data.ownerUid == request.auth.uid);
     }
 
+    // A task's materials: up to 6 titles without links, each with an https address or none.
+    // Tasks written before materials existed have neither list, and stay valid.
+    function materials(d) {
+      return (!('matTitles' in d) && !('matUrls' in d))
+        || d.matTitles is list && d.matTitles.size() <= 6
+        && d.matUrls is list && d.matUrls.size() == d.matTitles.size()
+        && text(d.matTitles.join(' '), 0, 1200)
+        && d.matUrls.join(' ').matches('(https://[^ ]{4,300})?( (https://[^ ]{4,300})?)*');
+    }
+
     function validTask(d) {
       return d.keys().hasOnly(['packId', 'lang', 'status', 'ownerUid', 'ownerName', 'title', 'brief',
           'question', 'change', 'target', 'keyPath', 'extras', 'hints', 'createdAt', 'updatedAt',
-          'ratingSum', 'ratingCount'])
+          'ratingSum', 'ratingCount', 'matTitles', 'matUrls'])
         && d.keys().hasAll(['packId', 'lang', 'status', 'ownerUid', 'ownerName', 'title', 'brief',
           'question', 'change', 'target', 'keyPath', 'extras', 'hints', 'createdAt', 'updatedAt',
           'ratingSum', 'ratingCount'])
@@ -118,6 +128,7 @@ service cloud.firestore {
         && varIds(d.keyPath, 2, 9)
         && varIds(d.extras, 0, 4)
         && hints(d.hints)
+        && materials(d)
         && d.updatedAt == request.time;
     }
 

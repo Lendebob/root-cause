@@ -33,7 +33,7 @@ const edgeTypes = { causal: CausalEdgeView };
 const L = SECTION_LIMITS;
 
 /** A new section, or one of the teacher's own, with its model drawn on the same board as the game. */
-export function SectionEditorPage(props: { packs: Pack[]; sectionId?: string }) {
+export function SectionEditorPage(props: { packs: Pack[]; sectionId?: string; discipline?: string }) {
   return (
     <TeacherGate>
       <Loader {...props} />
@@ -41,11 +41,13 @@ export function SectionEditorPage(props: { packs: Pack[]; sectionId?: string }) 
   );
 }
 
-function Loader({ packs, sectionId }: { packs: Pack[]; sectionId?: string }) {
+function Loader({ packs, sectionId, discipline }: { packs: Pack[]; sectionId?: string; discipline?: string }) {
   const { t, lang } = useSettings();
   const user = useUser();
   const uid = typeof user === 'object' && user ? user.uid : '';
-  const [loaded, setLoaded] = useState<SectionFields | 'loading' | 'missing'>(sectionId ? 'loading' : emptySection(lang));
+  const [loaded, setLoaded] = useState<SectionFields | 'loading' | 'missing'>(() =>
+    sectionId ? 'loading' : emptySection(lang, discipline && isDiscipline(discipline) ? (discipline as DisciplineId) : undefined),
+  );
 
   useEffect(() => {
     if (!sectionId) return;

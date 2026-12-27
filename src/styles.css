@@ -3364,3 +3364,793 @@ a.task-title {
     margin-left: 0;
   }
 }
+
+/* ── The rail's foot: the profile above the settings; the brand opens the landing page. ── */
+.rail-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rail-brand {
+  border-radius: 10px;
+  transition: background-color 120ms var(--ease);
+}
+
+.rail-brand:hover,
+.rail-brand.on {
+  background: var(--rail-hover);
+}
+
+/* ── Home: every task by subject, the map, the materials. ── */
+.home-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 28px 0 0;
+}
+
+.home-stats div {
+  display: flex;
+  flex-direction: column;
+}
+
+.home-stats dd {
+  order: -1;
+  margin: 0;
+  font-family: var(--serif-latin);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-stats dt {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.home-band {
+  margin-top: 48px;
+}
+
+.home-band h2 {
+  font-family: var(--serif);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.home-band .graph {
+  margin-top: 20px;
+}
+
+.home-band-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease);
+}
+
+.chip-toggle:hover {
+  border-color: var(--ink);
+}
+
+.chip-toggle.on {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.subject-block {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 4px solid var(--accent-fg);
+}
+
+.subject-name {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.section-block {
+  margin-top: 16px;
+}
+
+.section-block + .section-block {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.section-block h4 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.section-block h4 a {
+  color: var(--accent-fg);
+  text-underline-offset: 3px;
+}
+
+.section-block h4 .muted {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.task-list.compact {
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.task-list.compact .task-row {
+  padding: 8px 12px;
+  box-shadow: none;
+}
+
+.task-list.compact .task-num {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1rem;
+  border-radius: 8px;
+}
+
+/* Materials: in the game's sidebar, on Home, and in the editor. */
+.materials {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  list-style: none;
+}
+
+.materials li {
+  position: relative;
+  padding-left: 14px;
+  overflow-wrap: anywhere;
+}
+
+.materials li::before {
+  position: absolute;
+  top: 0.55em;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--line-strong);
+  border-radius: 50%;
+  content: '';
+}
+
+.materials a {
+  color: var(--ink);
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.materials a:hover {
+  color: var(--accent-fg);
+  text-decoration-color: currentColor;
+}
+
+.materials-box {
+  margin-bottom: 22px;
+}
+
+.materials-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.materials-card {
+  padding: 16px 20px 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--accent-fg);
+  border-radius: 12px;
+}
+
+.materials-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.materials-card h3 .icon {
+  color: var(--accent-fg);
+}
+
+.material-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+/* A new task: the subject first, then the section whose model it uses. */
+.subject-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.subject-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--accent-fg);
+  border-radius: 12px;
+}
+
+.subject-pick h3 {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.subject-pick ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subject-pick li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--accent-fg);
+  text-underline-offset: 3px;
+}
+
+.subject-pick .text-link {
+  margin-top: auto;
+}
+
+/* ── Profile ── */
+.profile-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 20px;
+  margin-top: 28px;
+  padding: 20px 24px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 50%;
+}
+
+.profile-who h2 {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.profile-who p {
+  max-width: 60ch;
+  margin: 4px 0 0;
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.profile-subjects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-subjects li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent-fg);
+  border-radius: 10px;
+}
+
+.profile-subjects a {
+  font-weight: 600;
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
+.profile-subjects .meter {
+  min-width: 0;
+}
+
+.profile .plain-list {
+  margin-bottom: 16px;
+}
+
+.profile .row-actions {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile .settings {
+  flex-wrap: wrap;
+  margin: 16px 0 0;
+}
+
+:root[data-theme='contrast'] :is(.profile-card, .profile-subjects li, .subject-pick, .materials-card) {
+  border: 2px solid var(--ink);
+}
+
+/* ── Landing: the hero and the moving chain. ── */
+.eyebrow {
+  margin: 0 0 16px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--accent-fg);
+}
+
+.hero {
+  align-items: center;
+}
+
+.hero-turn {
+  display: block;
+  color: var(--accent-fg);
+}
+
+.same-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 26px;
+}
+
+.subject-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 16px;
+  margin-top: 26px;
+}
+
+.strip-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--accent-fg);
+  border-radius: 12px;
+}
+
+.strip-subject {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--accent-fg);
+}
+
+.strip-card h3 {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.strip-card h3 a {
+  color: inherit;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.strip-card h3 a:hover {
+  color: var(--accent-fg);
+  text-decoration-color: currentColor;
+}
+
+.live {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+}
+
+.live-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.live-chips .chip-toggle {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+}
+
+.live-chips .chip-toggle::before {
+  width: 8px;
+  height: 8px;
+  background: var(--accent-fg);
+  border-radius: 50%;
+  content: '';
+}
+
+.live-chips .chip-toggle.on {
+  color: var(--on-accent);
+  background: var(--accent-fg);
+  border-color: var(--accent-fg);
+}
+
+.live-chips .chip-toggle.on::before {
+  background: currentColor;
+}
+
+.live-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* Tall enough for the longest chain, so the page does not jump when the next one comes in. */
+  min-height: 40rem;
+  padding: 16px 16px 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--accent-fg);
+  border-radius: 12px;
+}
+
+.live-case {
+  margin: 0 0 14px;
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  line-height: 1.25;
+}
+
+.live-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.live-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: min(62%, 17rem);
+  padding: 8px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+.live-card.right {
+  align-self: flex-end;
+}
+
+.live-card.change {
+  border-color: var(--accent-fg);
+  box-shadow: inset 4px 0 0 var(--accent-fg), var(--shadow);
+}
+
+.live-card.predict {
+  border-color: var(--accent-fg);
+  border-style: dashed;
+}
+
+.live-role {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent-fg);
+}
+
+.live-label {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.live-card .effect {
+  margin-top: 4px;
+  opacity: 0;
+}
+
+.live-card .effect.on {
+  opacity: 1;
+}
+
+.live-arrows {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.live-arrow {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.live-arrow.pos {
+  stroke: var(--pos);
+}
+
+.live-arrow.neg {
+  stroke: var(--neg);
+  stroke-dasharray: 6 4;
+}
+
+.live-head.pos {
+  fill: var(--pos);
+}
+
+.live-head.neg {
+  fill: var(--neg);
+}
+
+/* Each arrow is drawn through a mask whose stroke runs from the cause to the effect. */
+.live-reveal {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 28;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.live-reveal.on {
+  stroke-dashoffset: 0;
+}
+
+.live-pulse {
+  display: none;
+}
+
+.live-sign {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  background: var(--card);
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.live-sign.pos {
+  color: var(--pos);
+}
+
+.live-sign.neg {
+  color: var(--neg);
+}
+
+.live-sign .mini {
+  font-weight: 700;
+  line-height: 1;
+  background: none;
+}
+
+.live-sign.on {
+  opacity: 1;
+}
+
+.live-verdict {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: auto 0 0;
+  padding-top: 18px;
+  font-weight: 600;
+  color: var(--pos);
+  opacity: 0;
+}
+
+.live-verdict.on {
+  opacity: 1;
+}
+
+.live-verdict .verdict-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--card);
+  background: var(--pos);
+  border-radius: 50%;
+}
+
+/* Motion only for those who have not asked for less: the chain draws itself, the page rises in. */
+@media (prefers-reduced-motion: no-preference) {
+  .live-stage {
+    animation: live-in 360ms var(--ease);
+  }
+
+  .live-card {
+    opacity: 0;
+    transform: translateY(8px);
+    animation: live-card 420ms var(--ease) forwards;
+    animation-delay: calc(var(--i) * 90ms);
+  }
+
+  .live-card .effect {
+    transform: scale(0.9);
+    transition: opacity 240ms var(--ease), transform 240ms var(--ease);
+  }
+
+  .live-card .effect.on {
+    transform: none;
+  }
+
+  .live-reveal {
+    transition: stroke-dashoffset 700ms var(--ease);
+  }
+
+  .live-sign {
+    transition: opacity 200ms var(--ease) 450ms;
+  }
+
+  .live-verdict {
+    transform: translateY(6px);
+    transition: opacity 300ms var(--ease), transform 300ms var(--ease);
+  }
+
+  .live-verdict.on {
+    transform: none;
+  }
+
+  @supports (offset-path: path('M 0 0 L 1 1')) {
+    .live-pulse {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 2;
+      display: block;
+      width: 12px;
+      height: 12px;
+      background: var(--accent-fg);
+      border: 2px solid var(--card);
+      border-radius: 50%;
+      opacity: 0;
+      offset-rotate: 0deg;
+      pointer-events: none;
+    }
+
+    .live-pulse.run {
+      animation: live-pulse 800ms var(--ease) forwards;
+    }
+  }
+
+  .rise {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 520ms var(--ease), transform 520ms var(--ease);
+    transition-delay: calc(var(--i, 0) * 70ms);
+  }
+
+  .rise.in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes live-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes live-card {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes live-pulse {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+
+  15%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+:root[data-theme='contrast'] :is(.live-stage, .live-card, .strip-card) {
+  border-width: 2px;
+  border-color: var(--ink);
+}
+
+@media (max-width: 960px) {
+  .same-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .rail-foot {
+    flex-direction: row;
+  }
+
+  .material-row,
+  .profile-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-avatar {
+    display: none;
+  }
+
+  .live-card {
+    width: min(78%, 17rem);
+  }
+}

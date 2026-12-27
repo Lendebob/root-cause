@@ -4,12 +4,13 @@ import type { CloudSection } from '../community/section';
 import type { CommunityTask } from '../community/task';
 import type { Pack } from '../engine/types';
 import { htmlLang } from '../i18n';
-import { disciplinesOf } from '../packs/disciplines';
+import { DISCIPLINES } from '../packs/disciplines';
 import { Icon } from './Icon';
 import { editSectionHref, editTaskHref, newSectionHref, newTaskHref, sectionHref, taskHref } from './route';
 import { Rating } from './SectionPage';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
+import { accentOf } from './useSection';
 
 /** What every teacher page shows before the editor: the service off, the sign-in, or the loading state. */
 export function TeacherGate({ children }: { children: ReactNode }) {
@@ -136,16 +137,38 @@ function MyTasks({ packs }: { packs: Pack[] }) {
       <section className="task-group">
         <h2>{t('teach.new')}</h2>
         <p className="muted">{t('teach.newLead')}</p>
-        <div className="section-picks">
-          {disciplinesOf(packs).flatMap((d) =>
-            d.sections.map((p) => (
-              <a key={p.id} className="section-pick accented" style={{ '--accent': p.accent ?? '#19699c' } as CSSProperties} href={newTaskHref(p.id)}>
-                <span className="section-pick-subject">{t(`discipline.${d.id}`)}</span>
-                <span className="section-pick-title">{p.title}</span>
-                <Icon name="plus" size={18} />
-              </a>
-            )),
-          )}
+        {/* A task starts from a school subject, then the section whose model it uses. */}
+        <div className="subject-picks">
+          {DISCIPLINES.map((d) => {
+            const ours = packs.filter((p) => p.discipline === d);
+            const mine = Array.isArray(sections) ? sections.filter((x) => x.discipline === d) : [];
+            return (
+              <article key={d} className="subject-pick accented" style={{ '--accent': accentOf(packs, d) ?? '#19699c' } as CSSProperties}>
+                <h3>{t(`discipline.${d}`)}</h3>
+                <ul>
+                  {ours.map((p) => (
+                    <li key={p.id}>
+                      <a href={newTaskHref(p.id)}>
+                        <Icon name="plus" size={16} /> {p.title}
+                      </a>
+                      <span className="muted small"> · {t('home.ours')}</span>
+                    </li>
+                  ))}
+                  {mine.map((x) => (
+                    <li key={x.id} lang={htmlLang(x.lang)}>
+                      <a href={newTaskHref(x.id)}>
+                        <Icon name="plus" size={16} /> {x.title}
+                      </a>
+                      <span className="muted small"> · {t('teach.yours')}</span>
+                    </li>
+                  ))}
+                </ul>
+                <a className="text-link small" href={newSectionHref(d)}>
+                  {t('teach.newSectionIn')}
+                </a>
+              </article>
+            );
+          })}
         </div>
       </section>
 
@@ -153,7 +176,7 @@ function MyTasks({ packs }: { packs: Pack[] }) {
         <h2>{t('model.mine')}</h2>
         <p className="muted">{t('model.mineLead')}</p>
         <p>
-          <a className="primary" href={newSectionHref}>
+          <a className="primary" href={newSectionHref()}>
             <Icon name="plus" size={18} /> {t('model.new')}
           </a>
         </p>
