@@ -1,0 +1,118 @@
+{
+  "title": "L’océan qui s’acidifie",
+  "subject": "Chimie · Acides et bases",
+  "audience": "13–18 ans",
+  "intro": "La mer absorbe environ un quart du dioxyde de carbone que les humains rejettent chaque année, et cela change sa chimie. Cinq cas sur les acides, les bases et les animaux qui construisent leur coquille à partir de l’eau de mer.",
+  "variables": {
+    "co2": {
+      "label": "CO₂ dans l’air",
+      "desc": "Le dioxyde de carbone, un gaz invisible. Brûler du combustible en libère."
+    },
+    "dissolved": {
+      "label": "CO₂ dissous dans la mer",
+      "desc": "Le dioxyde de carbone que la mer a absorbé depuis l’air."
+    },
+    "acid": {
+      "label": "Acidité de l’eau de mer",
+      "desc": "Le nombre d’ions hydrogène dans l’eau. Plus il y en a, plus le pH est bas."
+    },
+    "carbonate": {
+      "label": "Ions carbonate",
+      "desc": "Un matériau de construction que les animaux prélèvent dans l’eau de mer pour fabriquer du carbonate de calcium."
+    },
+    "shells": {
+      "label": "Construction des coquilles",
+      "desc": "La facilité avec laquelle huîtres, palourdes et coraux construisent et gardent leurs coquilles et leurs squelettes."
+    },
+    "larvae": {
+      "label": "Larves d’huîtres qui survivent",
+      "desc": "Le nombre de bébés huîtres d’une écloserie qui passent leurs premiers jours."
+    },
+    "upwelling": {
+      "label": "Remontée d’eau profonde",
+      "desc": "De l’eau corrosive des profondeurs qui remonte à la surface le long de la côte."
+    },
+    "soda": {
+      "label": "Base ajoutée à l’écloserie",
+      "desc": "Du carbonate de sodium, une base que le personnel de l’écloserie mélange à l’eau de mer pompée."
+    },
+    "seatemp": {
+      "label": "Température de la mer",
+      "desc": "À quel point l’eau de mer est chaude."
+    }
+  },
+  "links": {
+    "co2->dissolved": "Plus il y a de CO₂ dans l’air, plus il s’en dissout dans la mer. L’océan absorbe environ un quart du CO₂ que les humains rejettent dans l’air chaque année, selon la NOAA.",
+    "dissolved->acid": "Le CO₂ dissous réagit avec l’eau de mer et forme de l’acide carbonique, qui se sépare en ions hydrogène et en ions bicarbonate. Plus d’ions hydrogène, c’est un pH plus bas : depuis la révolution industrielle, le pH de la surface de l’océan a baissé d’environ 0,1, soit environ 30 % d’ions hydrogène en plus, selon la NOAA.",
+    "acid->carbonate": "Les ions hydrogène réagissent avec les ions carbonate et les transforment en bicarbonate : plus l’eau est acide, moins il reste d’ions carbonate.",
+    "carbonate->shells": "Les ions carbonate sont un matériau de construction des coquillages et des squelettes de corail, explique la NOAA. Quand il y en a moins dans l’eau, construire et garder une coquille devient plus difficile.",
+    "carbonate->larvae": "Les plus jeunes huîtres sont les plus fragiles : l’eau corrosive ronge leur coquille avant qu’elle ait pu se former. Dans une eau très corrosive, a raconté un chercheur de la NOAA, les larves mouraient en deux jours.",
+    "upwelling->acid": "La remontée saisonnière d’eau profonde amène le long de la côte, depuis le fond de l’océan jusqu’à la surface, une eau corrosive au pH bas, explique la NOAA.",
+    "soda->acid": "Le carbonate de sodium est une base : il neutralise une partie de l’acide et fait remonter le pH. Les écloseries du nord-ouest des États-Unis l’ajoutent désormais à l’eau de mer qu’elles pompent pour leurs larves.",
+    "seatemp->dissolved": "L’eau froide peut retenir plus de gaz dissous que l’eau chaude, dioxyde de carbone compris. La NOAA note que les eaux froides de la région de l’Alaska absorbent plus de carbone, ce qui y rend l’acidification plus forte."
+  },
+  "levels": {
+    "ocean-1": {
+      "title": "Eau pétillante",
+      "brief": "Ouvre une bouteille d’eau pétillante et tu entends le CO₂ sortir de l’eau. Ça marche aussi dans l’autre sens : le CO₂ de l’air se dissout dans la mer. Depuis la révolution industrielle, les humains ajoutent de plus en plus de CO₂ dans l’air, et l’océan en absorbe une bonne part.",
+      "question": "Construis un modèle qui explique comment plus de CO₂ dans l’air change l’acidité de l’eau de mer.",
+      "hints": [
+        "L’océan absorbe environ un quart du CO₂ que les humains rejettent chaque année. Où ce CO₂ finit-il ?",
+        "Le CO₂ dissous réagit avec l’eau pour former de l’acide carbonique. Qu’est-ce qu’un acide libère dans l’eau ?",
+        "Plus d’ions hydrogène, c’est une eau plus acide et un pH plus bas."
+      ]
+    },
+    "ocean-2": {
+      "title": "Matériaux de construction",
+      "brief": "Huîtres, palourdes et coraux construisent leurs coquilles et leurs squelettes en carbonate de calcium, qu’ils fabriquent à partir des ions de l’eau de mer autour d’eux. Un élève raisonne : « Les coquilles sont faites de carbone. Plus de CO₂ dans la mer, c’est plus de carbone pour construire : les coquilles devraient être plus faciles à faire. »",
+      "question": "Construis un modèle qui explique comment plus de CO₂ dans l’air change la construction des coquilles. L’élève a-t-il raison ?",
+      "hints": [
+        "Pars du cas 1 : plus de CO₂ dans l’air → plus de CO₂ dissous → eau plus acide.",
+        "Les ions hydrogène en plus réagissent avec les ions carbonate. Combien d’ions carbonate reste-t-il aux bâtisseurs de coquilles ?",
+        "Le carbone du CO₂ n’arrive pas sous la forme qu’utilisent les coquilles : ce dont les bâtisseurs ont besoin, ce sont des ions carbonate."
+      ]
+    },
+    "ocean-3": {
+      "title": "L’écloserie",
+      "brief": "En 2008 et 2009, l’écloserie de coquillages Whiskey Creek, dans l’Oregon, a perdu jusqu’à 75–80 % de ses larves d’huîtres. Les chercheurs ont relié ces morts à l’eau de mer que pompait l’écloserie, et à un phénomène qui revient chaque année sur cette côte : la remontée d’eau profonde.",
+      "question": "Construis un modèle qui explique comment la remontée d’eau profonde change le nombre de larves d’huîtres qui survivent.",
+      "hints": [
+        "La remontée amène de l’eau du fond de l’océan. Qu’ont découvert les chercheurs sur le pH de cette eau ?",
+        "Une eau plus acide contient moins d’ions carbonate. À quoi servent les ions carbonate aux bébés huîtres ?",
+        "L’eau corrosive ronge les coquilles des jeunes huîtres avant qu’elles aient pu se former."
+      ]
+    },
+    "ocean-4": {
+      "title": "Une pincée de base",
+      "brief": "Les écloseries du nord-ouest des États-Unis ont riposté avec la chimie. Elles surveillent désormais l’eau de mer, la laissent entrer quand elle est moins acide et mélangent du carbonate de sodium, une base, à l’eau de leurs larves. Les ostréiculteurs ont regagné une bonne partie de leurs pertes. Un visiteur ne comprend pas : « La mer dehors est aussi acide qu’avant. Comment un peu de poudre peut-il sauver les huîtres ? »",
+      "question": "Construis un modèle qui explique comment l’ajout d’une base à l’écloserie change le nombre de larves d’huîtres qui survivent.",
+      "hints": [
+        "Une base neutralise un acide. Que fait le carbonate de sodium à l’acidité de l’eau de l’écloserie ?",
+        "Une eau moins acide contient plus d’ions carbonate. Qu’est-ce que les larves construisent avec ?",
+        "Suis la chaîne : plus de base → eau moins acide → plus d’ions carbonate → …"
+      ]
+    },
+    "ocean-5": {
+      "title": "Le Grand Nord froid",
+      "brief": "La NOAA signale une acidification plus forte dans les eaux froides autour de l’Alaska, et des études y ont trouvé des carapaces plus fines chez les crabes d’Alaska. Un élève est surpris : « L’eau tropicale chaude ne devrait-elle pas être la plus acide ? L’eau chaude dissout plus de tout, comme le thé chaud dissout plus de sucre. »",
+      "question": "Construis un modèle qui explique comment une eau de mer plus froide change la construction des coquilles. L’élève a-t-il raison à propos de l’eau chaude ?",
+      "hints": [
+        "Pense à une bouteille de soda : garde-t-elle ses bulles plus longtemps au réfrigérateur ou au soleil ? L’eau froide retient plus de gaz dissous.",
+        "Plus de CO₂ dissous rend l’eau plus acide. Que deviennent alors les ions carbonate ?",
+        "Suis la chaîne : eau plus froide → plus de CO₂ dissous → eau plus acide → moins d’ions carbonate → …"
+      ]
+    }
+  },
+  "misconceptions": {
+    "more-carbon-shells": {
+      "name": "Plus de CO₂, c’est plus de carbone pour les coquilles",
+      "feedback": "Les coquilles sont en carbonate de calcium, mais le carbone du CO₂ dissous n’arrive pas sous forme de carbonate. Il forme de l’acide carbonique, et les ions hydrogène libérés réagissent avec les ions carbonate déjà présents dans l’eau et les transforment en bicarbonate. La NOAA explique qu’il reste ainsi moins d’ions carbonate, et que construire et garder une coquille devient plus difficile.",
+      "question": "De quels ions les bâtisseurs de coquilles ont-ils besoin, et que leur font les ions hydrogène en plus ?"
+    },
+    "warm-holds-more-co2": {
+      "name": "L’eau chaude retient plus de CO₂",
+      "feedback": "Beaucoup de solides, comme le sucre, se dissolvent mieux dans l’eau chaude, mais pour les gaz, c’est l’inverse : l’eau froide retient plus de CO₂ dissous que l’eau chaude. C’est pour cela que la NOAA constate que les eaux froides de la région de l’Alaska absorbent plus de carbone et s’acidifient davantage.",
+      "question": "Si l’eau chaude retenait plus de CO₂, que deviendraient les bulles d’un soda pendant qu’il se réchauffe dans ta main ?"
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diagnose } from '../src/engine/diagnose';
+import { diagnose, needsStrength, starsFor } from '../src/engine/diagnose';
 import { buildFeedback } from '../src/engine/feedback';
 import { findLoops } from '../src/engine/loops';
 import { nextReveal } from '../src/engine/reveal';
@@ -79,6 +79,15 @@ describe('diagnose on the lake, case 1', () => {
     expect(buildFeedback(pack, level, d).focusLinks).toEqual(['algae->fish']);
   });
 
+  it('"more algae, less oxygen" is true overall, so it is a skipped step, not a wrong sign', () => {
+    const d = diagnose(pack, level, [L('fert', 'algae', 1), L('algae', 'oxygen', -1), L('oxygen', 'fish', 1)]);
+    expect(d.verdict).toBe('shallow');
+    expect(d.wrongSign).toEqual([]);
+    const f = buildFeedback(pack, level, d);
+    expect(f.title).toBe('Right answer. But what happens in between?');
+    expect(f.focusLinks).toEqual(['algae->oxygen']);
+  });
+
   it('wrong answer names the misconception "more algae, more oxygen"', () => {
     const d = diagnose(pack, level, [L('fert', 'algae', 1), L('algae', 'oxygen', 1), L('oxygen', 'fish', 1)]);
     expect(d.verdict).toBe('wrong');
@@ -101,6 +110,18 @@ describe('diagnose on the lake, case 1', () => {
 
   it('a strong but wrong photosynthesis link makes the answer wrong', () => {
     expect(verdictOf([...chain, L('algae', 'oxygen', 1, 3)])).toBe('wrong');
+  });
+
+  it('a true link that misleads only counts as a misconception when it carries the effect', () => {
+    const d = diagnose(pack, level, [L('algae', 'oxygen', 1)]);
+    expect(d.misconceptions).toEqual([]);
+    expect(buildFeedback(pack, level, d).title).toBe('Your model does not reach the target yet');
+  });
+
+  it('a jump over steps with the wrong overall sign is named as the link to check', () => {
+    const d = diagnose(pack, level, [L('fert', 'decomp', -1), L('decomp', 'oxygen', -1), L('oxygen', 'fish', 1)]);
+    expect(d.verdict).toBe('wrong');
+    expect(buildFeedback(pack, level, d).focusLinks).toEqual(['fert->decomp']);
   });
 
   it('an empty model does not reach the target', () => {
@@ -146,13 +167,22 @@ describe('diagnose with a feedback loop (climate, case 3)', () => {
     expect(d.learnerLoop?.kind).toBe('R');
   });
 
-  it('the chain without the loop is shallow and asks for the loop', () => {
+  it('the chain without the loop solves the case and leaves the loop as a bonus', () => {
     const d = diagnose(pack, level, chain);
-    expect(d.verdict).toBe('shallow');
+    expect(d.verdict).toBe('deep');
     expect(d.loopStatus).toBe('missing');
     const f = buildFeedback(pack, level, d);
-    expect(f.title).toBe("Right answer. But the story doesn't stop there");
-    expect(f.question).toBe(level.loop?.question);
+    expect(f.title).toBe('Right answer, right reason');
+    expect(f.bonus?.found).toBe(false);
+    expect(f.bonus?.question).toBe(level.loop?.question);
+  });
+
+  it('the third star is for the loop', () => {
+    expect(starsFor(level, diagnose(pack, level, chain), false)).toBe(2);
+    expect(starsFor(level, diagnose(pack, level, [...chain, ...loop]), false)).toBe(3);
+    expect(starsFor(level, diagnose(pack, level, [...chain, ...loop]), true)).toBe(2);
+    expect(starsFor(level, diagnose(pack, level, chain), true)).toBe(1);
+    expect(buildFeedback(pack, level, diagnose(pack, level, [...chain, ...loop])).bonus?.found).toBe(true);
   });
 
   it('a loop with a wrong sign is the right answer for the wrong reason', () => {
@@ -163,28 +193,40 @@ describe('diagnose with a feedback loop (climate, case 3)', () => {
     expect(d.misconceptions.map((m) => m.id)).toEqual(['reflection-heats']);
   });
 
-  it('a wrong loop sign that is no known misconception still gets loop feedback', () => {
+  it('a wrong loop sign that is no known misconception keeps the case solved but not the bonus', () => {
     const d = diagnose(pack, level, [...chain, L('seaice', 'reflect', -1), L('reflect', 'temp', -1)]);
-    expect(d.verdict).toBe('lucky');
+    expect(d.verdict).toBe('deep');
+    expect(d.loopStatus).toBe('wrong');
     expect(d.misconceptions).toEqual([]);
-    expect(buildFeedback(pack, level, d).focusLinks).toEqual(['seaice->reflect']);
+    const f = buildFeedback(pack, level, d);
+    expect(f.bonus?.found).toBe(false);
+    expect(f.focusLinks).toEqual(['seaice->reflect']);
   });
 
-  it('a loop closed by a link that skips a step is shallow', () => {
+  it('says which way the loop link really works', () => {
+    const d = diagnose(pack, level, [...chain, L('seaice', 'reflect', -1), L('reflect', 'temp', -1)]);
+    expect(buildFeedback(pack, level, d).bonus?.message).toContain(
+      'in reality **Arctic sea ice** → **Sunlight reflected to space** works the other way: more of the first means more of the second.',
+    );
+  });
+
+  it('a loop closed by a link that skips a step earns no bonus', () => {
     const d = diagnose(pack, level, [...chain, L('seaice', 'temp', -1)]);
-    expect(d.verdict).toBe('shallow');
+    expect(d.verdict).toBe('deep');
     expect(d.loopStatus).toBe('shortcut');
-    expect(buildFeedback(pack, level, d).focusLinks).toEqual(['seaice->temp']);
+    const f = buildFeedback(pack, level, d);
+    expect(f.focusLinks).toEqual(['seaice->temp']);
+    expect(f.bonus?.message).toContain('skips steps');
   });
 
   it('a link that skips across the start of the loop is recognised too', () => {
     // reflect -> seaice jumps over reflect -> temp -> seaice
     const d = diagnose(pack, level, [...chain, L('seaice', 'reflect', 1), L('reflect', 'seaice', 1)]);
     expect(d.loopStatus).toBe('shortcut');
-    expect(d.verdict).toBe('shallow');
+    expect(d.verdict).toBe('deep');
   });
 
-  it('the last-resort hint adds the missing loop links one at a time', () => {
+  it('after the chain, the last-resort hint adds the missing loop links one at a time', () => {
     let links: CausalLink[] = [...chain];
     for (let i = 0; i < 3; i++) {
       const r = nextReveal(pack, level, links);
@@ -192,6 +234,59 @@ describe('diagnose with a feedback loop (climate, case 3)', () => {
       expect(r.kind).toBe('add');
       links = [...links, r.link];
     }
-    expect(diagnose(pack, level, links).verdict).toBe('deep');
+    expect(diagnose(pack, level, links).loopStatus).toBe('ok');
+    expect(nextReveal(pack, level, links)).toBeNull();
+  });
+});
+
+describe('market traps', () => {
+  const pack = findPack('market') as Pack;
+
+  it('case 1: "sellers got greedy" is the right answer for the wrong reason', () => {
+    const level = pack.levels[0];
+    const d = diagnose(pack, level, [L('outage', 'greed', 1), L('greed', 'price', 1)]);
+    expect(d.verdict).toBe('lucky');
+    expect(d.misconceptions.map((m) => m.id)).toEqual(['greedy-sellers']);
+    const chain = [L('outage', 'supply', -1), L('supply', 'shortage', -1), L('shortage', 'price', 1)];
+    expect(diagnose(pack, level, chain).verdict).toBe('deep');
+  });
+
+  it('case 2: the price stops climbing because of a balancing loop', () => {
+    const level = pack.levels[1];
+    const chain = [L('summer', 'wanted', 1), L('wanted', 'shortage', 1), L('shortage', 'price', 1)];
+    expect(diagnose(pack, level, chain).loopStatus).toBe('missing');
+    expect(diagnose(pack, level, chain).verdict).toBe('deep');
+    const d = diagnose(pack, level, [...chain, L('price', 'wanted', -1)]);
+    expect(d.verdict).toBe('deep');
+    expect(d.learnerLoop?.kind).toBe('B');
+    expect(diagnose(pack, level, [...chain, L('price', 'wanted', 1)]).misconceptions.map((m) => m.id)).toEqual([
+      'price-attracts-buyers',
+    ]);
+  });
+
+  it('case 3: "a price cap ends the shortage" is a wrong prediction', () => {
+    const level = pack.levels[2];
+    const d = diagnose(pack, level, [L('cap', 'shortage', -1)]);
+    expect(d.verdict).toBe('wrong');
+    expect(d.misconceptions.map((m) => m.id)).toEqual(['cap-ends-shortage']);
+  });
+});
+
+describe('strength dots', () => {
+  it('appear only where two effects pull a target both ways', () => {
+    const shown = ['lake', 'climate', 'market', 'heat', 'flu'].flatMap((id) => {
+      const pack = findPack(id) as Pack;
+      return pack.levels.filter((l) => needsStrength(pack, l)).map((l) => l.id);
+    });
+    expect(shown).toEqual(['lake-1', 'lake-2', 'lake-3', 'lake-4', 'climate-5']);
+  });
+
+  it('without them, a pull both ways asks whether each path is real', () => {
+    const pack = findPack('market') as Pack;
+    const level = pack.levels[0];
+    const chain = [L('outage', 'supply', -1), L('supply', 'shortage', -1), L('shortage', 'price', 1)];
+    const d = diagnose(pack, level, [...chain, L('outage', 'price', -1)]);
+    expect(d.targets[0].got).toBe('mixed');
+    expect(buildFeedback(pack, level, d).question).toBe('Does each of these paths really happen? Check the links along both.');
   });
 });

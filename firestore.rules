@@ -1,0 +1,320 @@
+rules_version = '2';
+
+// Root Cause: teacher sections and tasks, and the ratings of every task.
+//
+// Who may do what
+//   Anyone           reads public sections and tasks, and the ratings totals. Trying a task needs
+//                    no account.
+//   A rater          is anyone signed in, also with the site's invisible anonymous sign-in, which
+//                    stores no name or e-mail address. A rater rates the built-in cases and other
+//                    people's public tasks, once each (a rating can be changed).
+//   A teacher        is signed in with Google. A teacher creates sections and tasks, edits and
+//                    deletes their own, and reads their own drafts. Tasks go into a built-in section
+//                    or into a section of the teacher's own.
+//   Nobody           reads other people's ratings or write counters, or touches aiLimits
+//                    (only the draftTask Cloud Function does, with the Admin SDK).
+//
+// Against spam
+//   Every section or task write also moves the writer's counter in limits/{uid}, in the same batch.
+//   The counter moves at most once every 20 seconds and at most 500 times per account, and a new
+//   document's id comes from the counter, so one batch can't create more than one.
+//   Text fields have length limits and may not contain web addresses.
+//
+// The lengths here are about three times the editor's (src/community/task.ts and section.ts), so
+// text in any script fits; the editor's own checks are the stricter ones. A new built-in section
+// needs its pack id added to SECTIONS and to the case pattern in caseStats below.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function teacher() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function SECTIONS() {
+      return ['lake', 'climate', 'market', 'heat', 'flu', 'dust', 'ocean'];
+    }
+
+    function DISCIPLINES() {
+      return ['biology', 'earth', 'economics', 'physics', 'health', 'history', 'chemistry'];
+    }
+
+    function LANGS() {
+      return ['en', 'es', 'fr', 'ru', 'zh', 'hi'];
+    }
+
+    function counterPath() {
+      return /databases/$(database)/documents/limits/$(request.auth.uid);
+    }
+
+    // The batch moved the writer's counter, so the write is spaced from the last one.
+    function counted() {
+      return getAfter(counterPath()).data.last == request.time;
+    }
+
+    function noLink(s) {
+      return !s.matches('(?is).*(https?:|www[.]|[a-z0-9-]+[.](com|net|org|ru|io|xyz|info|biz|top|click|shop|site|online|link|app|me|tk|ly|gg)([^a-z]|$)).*');
+    }
+
+    function text(s, lo, hi) {
+      return s is string && s.size() >= lo && s.size() <= hi && noLink(s);
+    }
+
+    function varId(s) {
+      return s is string && s.matches('[A-Za-z0-9_-]{1,40}');
+    }
+
+    function varAt(xs, i) {
+      return xs.size() <= i || varId(xs[i]);
+    }
+
+    function varIds(xs, lo, hi) {
+      return xs is list && xs.size() >= lo && xs.size() <= hi
+        && varAt(xs, 0) && varAt(xs, 1) && varAt(xs, 2) && varAt(xs, 3) && varAt(xs, 4)
+        && varAt(xs, 5) && varAt(xs, 6) && varAt(xs, 7) && varAt(xs, 8);
+    }
+
+    function hintAt(xs, i) {
+      return xs.size() <= i || text(xs[i], 2, 720);
+    }
+
+    function hints(xs) {
+      return xs is list && xs.size() >= 1 && xs.size() <= 4
+        && hintAt(xs, 0) && hintAt(xs, 1) && hintAt(xs, 2) && hintAt(xs, 3);
+    }
+
+    function sectionPath(id) {
+      return /databases/$(database)/documents/sections/$(id);
+    }
+
+    // A task goes into a built-in section or into one of the writer's own sections.
+    function sectionAllowed(packId) {
+      return packId in SECTIONS()
+        || (packId.matches('[A-Za-z0-9_-]{1,60}') && exists(sectionPath(packId))
+            && get(sectionPath(packId)).data.ownerUid == request.auth.uid);
+    }
+
+    function validTask(d) {
+      return d.keys().hasOnly(['packId', 'lang', 'status', 'ownerUid', 'ownerName', 'title', 'brief',
+          'question', 'change', 'target', 'keyPath', 'extras', 'hints', 'createdAt', 'updatedAt',
+          'ratingSum', 'ratingCount'])
+        && d.keys().hasAll(['packId', 'lang', 'status', 'ownerUid', 'ownerName', 'title', 'brief',
+          'question', 'change', 'target', 'keyPath', 'extras', 'hints', 'createdAt', 'updatedAt',
+          'ratingSum', 'ratingCount'])
+        && d.packId is string
+        && d.lang in LANGS()
+        && d.status in ['public', 'draft']
+        && d.ownerName is string && d.ownerName.size() <= 120 && noLink(d.ownerName)
+        && text(d.title, 2, 240)
+        && text(d.brief, 10, 2100)
+        && text(d.question, 3, 600)
+        && d.change is map && d.change.keys().hasOnly(['var', 'dir']) && varId(d.change.var)
+        && (d.change.dir == 1 || d.change.dir == -1)
+        && varId(d.target)
+        && varIds(d.keyPath, 2, 9)
+        && varIds(d.extras, 0, 4)
+        && hints(d.hints)
+        && d.updatedAt == request.time;
+    }
+
+    // A section's model, as flat lists of strings (src/community/section.ts, toStored): 2 to 12
+    // variables, each with an id, a label and a description, and 1 to 24 links such as "v1>v2:+2",
+    // each with an explanation. Each list is checked in one pass; the site checks every item again
+    // when it reads a section and never shows one that fails.
+    function model(d) {
+      return d.varIds is list && d.varIds.size() >= 2 && d.varIds.size() <= 12
+        && d.varIds.join(',').matches('v[0-9]{1,3}(,v[0-9]{1,3})*')
+        && d.labels is list && d.labels.size() == d.varIds.size() && text(d.labels.join(' '), 2, 2200)
+        && d.descs is list && d.descs.size() == d.varIds.size() && text(d.descs.join(' '), 0, 7300)
+        && d.links is list && d.links.size() >= 1 && d.links.size() <= 24
+        && d.links.join(' ').matches('v[0-9]{1,3}>v[0-9]{1,3}:[+-][123]( v[0-9]{1,3}>v[0-9]{1,3}:[+-][123])*')
+        && d.whys is list && d.whys.size() == d.links.size() && text(d.whys.join(' '), 0, 21700);
+    }
+
+    function validSection(d) {
+      return d.keys().hasOnly(['discipline', 'lang', 'status', 'ownerUid', 'ownerName', 'title', 'about',
+          'varIds', 'labels', 'descs', 'links', 'whys', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['discipline', 'lang', 'status', 'ownerUid', 'ownerName', 'title', 'about',
+          'varIds', 'labels', 'descs', 'links', 'whys', 'createdAt', 'updatedAt'])
+        && d.discipline in DISCIPLINES()
+        && d.lang in LANGS()
+        && d.status in ['public', 'draft']
+        && d.ownerName is string && d.ownerName.size() <= 120 && noLink(d.ownerName)
+        && text(d.title, 2, 240)
+        && text(d.about, 10, 2100)
+        && model(d)
+        && d.updatedAt == request.time;
+    }
+
+    function totals(d) {
+      return d.keys().hasOnly(['ratingSum', 'ratingCount']) && d.keys().hasAll(['ratingSum', 'ratingCount'])
+        && d.ratingSum is int && d.ratingCount is int;
+    }
+
+    function validRatingValue() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['value', 'at']) && d.keys().hasAll(['value', 'at'])
+        && d.value is int && d.value >= 1 && d.value <= 5
+        && d.at == request.time;
+    }
+
+    // A rater's write to some totals changes them by exactly the rating written beside it.
+    // `before` is the totals before the write: zero for totals that don't exist yet.
+    function totalsFollow(ratingPath, beforeSum, beforeCount) {
+      let after = request.resource.data;
+      return existsAfter(ratingPath) && (
+        (!exists(ratingPath)
+          && after.ratingCount == beforeCount + 1
+          && after.ratingSum == beforeSum + getAfter(ratingPath).data.value)
+        || (exists(ratingPath)
+          && after.ratingCount == beforeCount
+          && after.ratingSum == beforeSum - get(ratingPath).data.value + getAfter(ratingPath).data.value));
+    }
+
+    // A rating beside some totals: the totals after the write move by exactly this rating.
+    function ratingMovesTotals(statsPath, beforeSum, beforeCount) {
+      let after = getAfter(statsPath).data;
+      return (resource == null
+          && after.ratingCount == beforeCount + 1
+          && after.ratingSum == beforeSum + request.resource.data.value)
+        || (resource != null
+          && after.ratingCount == beforeCount
+          && after.ratingSum == beforeSum - resource.data.value + request.resource.data.value);
+    }
+
+    // ---- Sections written by teachers ----
+
+    match /sections/{sectionId} {
+      allow get, list: if resource.data.status == 'public'
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if teacher()
+        && sectionId == request.auth.uid + '_s' + string(getAfter(counterPath()).data.count)
+        && validSection(request.resource.data)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && counted();
+
+      allow update: if teacher()
+        && resource.data.ownerUid == request.auth.uid
+        && validSection(request.resource.data)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid', 'createdAt'])
+        && counted();
+
+      allow delete: if teacher() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // ---- Tasks written by teachers ----
+
+    function taskRatingPath(taskId) {
+      return /databases/$(database)/documents/tasks/$(taskId)/ratings/$(request.auth.uid);
+    }
+
+    match /tasks/{taskId} {
+      allow get, list: if resource.data.status == 'public'
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if teacher()
+        && taskId == request.auth.uid + '_' + string(getAfter(counterPath()).data.count)
+        && validTask(request.resource.data)
+        && sectionAllowed(request.resource.data.packId)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.ratingSum == 0
+        && request.resource.data.ratingCount == 0
+        && counted();
+
+      // The author edits the task; its author, section, creation time and ratings stay.
+      allow update: if teacher()
+        && resource.data.ownerUid == request.auth.uid
+        && validTask(request.resource.data)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['ownerUid', 'packId', 'createdAt', 'ratingSum', 'ratingCount'])
+        && counted();
+
+      // Someone else rates a public task: only the totals change, and they follow the rating.
+      allow update: if signedIn()
+        && resource.data.ownerUid != request.auth.uid
+        && resource.data.status == 'public'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratingSum', 'ratingCount'])
+        && request.resource.data.ratingSum is int && request.resource.data.ratingCount is int
+        && totalsFollow(taskRatingPath(taskId), resource.data.ratingSum, resource.data.ratingCount);
+
+      allow delete: if teacher() && resource.data.ownerUid == request.auth.uid;
+
+      match /ratings/{uid} {
+        function taskPath() {
+          return /databases/$(database)/documents/tasks/$(taskId);
+        }
+
+        function rateable() {
+          let task = get(taskPath()).data;
+          return validRatingValue() && task.status == 'public' && task.ownerUid != request.auth.uid;
+        }
+
+        // Each person sees only their own rating.
+        allow get: if signedIn() && request.auth.uid == uid;
+
+        allow create, update: if signedIn() && request.auth.uid == uid && rateable()
+          && ratingMovesTotals(taskPath(), get(taskPath()).data.ratingSum, get(taskPath()).data.ratingCount);
+      }
+    }
+
+    // ---- Ratings of the built-in cases ----
+
+    function caseRatingPath(caseId) {
+      return /databases/$(database)/documents/caseStats/$(caseId)/ratings/$(request.auth.uid);
+    }
+
+    match /caseStats/{caseId} {
+      allow get, list: if true;
+
+      allow create: if signedIn()
+        && caseId.matches('(lake|climate|market|heat|flu|dust|ocean)-[1-9]')
+        && totals(request.resource.data)
+        && totalsFollow(caseRatingPath(caseId), 0, 0);
+
+      allow update: if signedIn()
+        && totals(request.resource.data)
+        && totalsFollow(caseRatingPath(caseId), resource.data.ratingSum, resource.data.ratingCount);
+
+      match /ratings/{uid} {
+        function statsPath() {
+          return /databases/$(database)/documents/caseStats/$(caseId);
+        }
+
+        allow get: if signedIn() && request.auth.uid == uid;
+
+        allow create, update: if signedIn() && request.auth.uid == uid && validRatingValue()
+          && ratingMovesTotals(statsPath(),
+               exists(statsPath()) ? get(statsPath()).data.ratingSum : 0,
+               exists(statsPath()) ? get(statsPath()).data.ratingCount : 0);
+      }
+    }
+
+    // ---- Write counters ----
+
+    // One counter per teacher: when they last wrote a section or task, and how many times.
+    match /limits/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+
+      allow create: if teacher() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['last', 'count'])
+        && request.resource.data.last == request.time
+        && request.resource.data.count == 1;
+
+      allow update: if teacher() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['last', 'count'])
+        && request.resource.data.last == request.time
+        && request.time > resource.data.last + duration.value(20, 's')
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.count <= 500;
+    }
+
+    // Everything else, aiLimits included, is closed to clients.
+  }
+}

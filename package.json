@@ -6,14 +6,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:emulator": "firebase emulators:exec --only auth,firestore --project demo-root-cause \"vite --mode emulator --port 5180\"",
     "build": "tsc --noEmit -p . && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-root-cause \"vitest run -c vitest.rules.config.ts\"",
     "typecheck": "tsc --noEmit -p .",
     "deploy": "npm test && npm run build && gh-pages -d dist --nojekyll -m \"Deploy Root Cause\""
   },
   "dependencies": {
+    "@fontsource-variable/source-serif-4": "5.3.2",
     "@xyflow/react": "^13.1.0",
+    "firebase": "^13.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -21,6 +25,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "firebase-tools": "^16.0.1",
     "gh-pages": "^6.3.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",

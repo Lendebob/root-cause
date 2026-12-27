@@ -1,0 +1,152 @@
+{
+  "title": "El calor en movimiento",
+  "subject": "Física · Calor",
+  "audience": "11–15 años",
+  "intro": "Una taza que se enfría, un jersey de lana, un banco frío y una casa en invierno. Cinco casos sobre adónde va el calor y sobre una palabra que confunde a casi todo el mundo: frío.",
+  "variables": {
+    "air": {
+      "label": "Temperatura del aire",
+      "desc": "Lo cálido que está el aire alrededor de la taza."
+    },
+    "gap": {
+      "label": "Diferencia de temperatura",
+      "desc": "Cuánto más caliente está algo que lo que lo rodea."
+    },
+    "loss": {
+      "label": "Flujo de calor",
+      "desc": "Lo rápido que pasa el calor de lo más caliente a lo más frío."
+    },
+    "cocoa": {
+      "label": "Temperatura del chocolate",
+      "desc": "Lo caliente que está el chocolate de la taza."
+    },
+    "sweater": {
+      "label": "Jersey de lana",
+      "desc": "Una capa gruesa de lana llena de diminutas bolsas de aire atrapado."
+    },
+    "bodyheat": {
+      "label": "Calor que produce el cuerpo",
+      "desc": "Tu cuerpo convierte la comida en calor todo el día."
+    },
+    "skin": {
+      "label": "Temperatura de la piel",
+      "desc": "Lo caliente que se mantiene tu piel."
+    },
+    "conduct": {
+      "label": "Conducción de calor del banco",
+      "desc": "Lo fácil que pasa el calor a través del banco: con facilidad por el metal, despacio por la madera."
+    },
+    "bench": {
+      "label": "Temperatura del banco",
+      "desc": "Lo frío que está el propio banco."
+    },
+    "outdoor": {
+      "label": "Temperatura exterior",
+      "desc": "El frío que hace fuera."
+    },
+    "indoor": {
+      "label": "Temperatura interior",
+      "desc": "Lo cálida que está la casa por dentro."
+    },
+    "heater": {
+      "label": "Funcionamiento de la calefacción",
+      "desc": "Cuánto funciona la calefacción para mantener la casa caliente."
+    },
+    "bill": {
+      "label": "Factura de la calefacción",
+      "desc": "Cuánta energía gasta la calefacción y lo que cuesta."
+    },
+    "insul": {
+      "label": "Aislamiento del desván",
+      "desc": "Una capa gruesa de aislante en el suelo del desván, llena de aire atrapado."
+    },
+    "setting": {
+      "label": "Ajuste del termostato",
+      "desc": "La temperatura a la que está puesto el termostato."
+    }
+  },
+  "links": {
+    "air->gap": "Cuanto más cálido es el aire alrededor de la taza, menor es la diferencia entre el chocolate y lo que lo rodea.",
+    "cocoa->gap": "Cuanto más caliente está el chocolate, mayor es la diferencia entre él y el aire.",
+    "gap->loss": "El calor siempre pasa de lo más caliente a lo más frío, hasta que los dos están igual de calientes. Cuanto mayor es la diferencia de temperatura, más rápido fluye.",
+    "loss->cocoa": "El calor que sale del chocolate baja su temperatura.",
+    "sweater->loss": "La lana atrapa aire en diminutas bolsas, y el aire quieto transmite el calor muy despacio, así que el calor sale del cuerpo más despacio.",
+    "loss->skin": "Cuanto más rápido sale el calor de tu piel, más fría se queda la piel y más frío sientes.",
+    "bodyheat->skin": "El calor que produce tu cuerpo es lo que mantiene caliente tu piel.",
+    "conduct->loss": "El metal conduce el calor mucho mejor que la madera, así que un banco de metal saca el calor de tu piel mucho más rápido, incluso a la misma temperatura.",
+    "outdoor->gap": "Cuanto más frío hace fuera, mayor es la diferencia entre dentro y fuera.",
+    "indoor->gap": "Cuanto más cálida está la casa, mayor es la diferencia con el frío de fuera. Como dice el Departamento de Energía de EE. UU., en invierno, cuanto más baja es la temperatura dentro de tu casa, más despacio se pierde el calor.",
+    "loss->indoor": "El calor que se escapa por las paredes y el tejado enfría la casa.",
+    "heater->indoor": "La calefacción añade calor a la casa.",
+    "indoor->heater": "Un termostato enciende la calefacción cuando la casa se enfría por debajo de su ajuste y la vuelve a apagar cuando ya hace bastante calor.",
+    "heater->bill": "Cuanto más tiempo funciona la calefacción, más energía gasta y mayor es la factura.",
+    "insul->loss": "El aislante atrapa bolsas de aire que impiden que el calor atraviese el techo, así que se escapa menos.",
+    "setting->heater": "Un ajuste más alto mantiene la calefacción encendida hasta que la casa está más caliente. Según el Departamento de Energía de EE. UU., bajar el termostato entre 4 y 6 °C durante 8 horas al día puede ahorrar hasta un 10 % al año en calefacción."
+  },
+  "levels": {
+    "heat-1": {
+      "title": "El chocolate que se enfría",
+      "brief": "Maya prepara dos tazas del mismo chocolate caliente. Deja una en la cocina, donde hace calor, y saca la otra al balcón helado. Diez minutos después, la taza del balcón está mucho más fría. En las dos tazas, el chocolate se enfrió deprisa al principio y luego cada vez más despacio.",
+      "question": "Construye un modelo que explique cómo cambia la temperatura del chocolate cuando el aire está más frío. Después, encuentra el bucle que hace que el enfriamiento se frene.",
+      "hints": [
+        "El calor pasa de lo más caliente a lo más frío. ¿Qué cambia el aire más frío entre el chocolate y lo que lo rodea?",
+        "Cuanto mayor es la diferencia de temperatura, más rápido fluye el calor. ¿Qué le hace al chocolate un flujo de calor más rápido?",
+        "Recorre el bucle: chocolate más frío → menor diferencia → flujo de calor más lento → … ¿El cambio vuelve más grande o más pequeño?"
+      ],
+      "loopQuestion": "A medida que el chocolate se enfría, ¿qué pasa con la diferencia entre él y el aire?"
+    },
+    "heat-2": {
+      "title": "El jersey de lana",
+      "brief": "Una mañana de helada, Leo se pone un jersey de lana grueso y pronto entra en calor. Su hermana pequeña está segura de saber por qué: «El jersey es calentito, así que te calienta». Luego envuelve con su jersey de repuesto al muñeco de nieve del jardín, para que él también esté calentito.",
+      "question": "Construye un modelo que explique cómo cambia el jersey la temperatura de la piel de Leo. ¿De dónde viene de verdad el calor?",
+      "hints": [
+        "¿De dónde viene, para empezar, el calor que mantiene caliente a Leo?",
+        "El calor no deja de escaparse del cuerpo de Leo al aire frío. ¿Qué hace la lana con la rapidez con que se escapa?",
+        "Si sale menos calor del cuerpo, la piel está más caliente: el jersey frena la pérdida, no añade calor propio."
+      ]
+    },
+    "heat-3": {
+      "title": "El banco frío",
+      "brief": "Un banco de metal y uno de madera están uno al lado del otro en el parque. Tras una noche de invierno a la intemperie, los dos están exactamente igual de fríos que el aire. Y sin embargo, al sentarte, el de metal se nota mucho más frío. «El metal es más frío que la madera, sin más», dice tu amigo.",
+      "question": "Construye un modelo que explique cómo cambia la temperatura de tu piel al sentarte en un banco que conduce mejor el calor. ¿Tiene razón tu amigo?",
+      "hints": [
+        "Los dos bancos pasaron la noche fuera. ¿Está alguno de ellos de verdad más frío que el aire?",
+        "Al sentarte, ¿hacia dónde va el calor: de ti al banco o del banco a ti? El metal transmite el calor mucho más rápido que la madera.",
+        "Tu piel nota frío cuando pierde calor deprisa. El metal no te da frío: se lleva tu calor más rápido."
+      ]
+    },
+    "heat-4": {
+      "title": "El termostato",
+      "brief": "Una noche de enero, la temperatura exterior baja a −20 °C. Dentro, la casa se mantiene toda la noche a unos agradables 20 °C, porque el termostato no deja de volver a encender la calefacción. Un mes después llega la factura de la calefacción, y es la más alta del año.",
+      "question": "Construye un modelo que explique cómo cambia la factura de la calefacción con la noche helada. Después, encuentra el bucle que mantiene la casa a la misma temperatura.",
+      "hints": [
+        "El calor se escapa de una casa caliente hacia la noche fría. ¿Qué cambia una noche más fría en esa fuga?",
+        "A medida que el calor se escapa, la casa empieza a enfriarse. ¿Qué hace el termostato cuando la casa se enfría por debajo de su ajuste?",
+        "Recorre el bucle: casa más fría → calefacción encendida → casa más caliente → … ¿El cambio vuelve más grande o más pequeño?"
+      ],
+      "loopQuestion": "¿Qué le hace la calefacción a la casa cuando funciona, y qué hace entonces el termostato?"
+    },
+    "heat-5": {
+      "title": "El desván",
+      "brief": "Para pagar menos calefacción, los García extienden una capa gruesa de aislante por el suelo del desván. Su vecino no está convencido: «El aislante no calienta nada. Solo la calefacción produce calor, así que la factura no puede bajar».",
+      "question": "Construye un modelo que explique cómo cambia la factura de la calefacción con el nuevo aislante. ¿Tiene razón el vecino?",
+      "hints": [
+        "Aire caliente dentro, aire frío encima del desván: el calor no deja de escaparse hacia arriba por el techo. ¿Qué hace el aislante con esa fuga?",
+        "Si se escapa menos calor, la casa se mantiene caliente más tiempo. ¿Qué hace entonces el termostato?",
+        "Que se escape menos calor significa que la calefacción funciona menos: el aislante ahorra energía sin producir calor."
+      ]
+    }
+  },
+  "misconceptions": {
+    "sweater-makes-heat": {
+      "name": "Un jersey produce calor",
+      "feedback": "Un jersey no tiene calor propio: déjalo una noche en un suelo frío y por la mañana estará tan frío como el suelo. El calor viene de tu cuerpo. La lana atrapa aire quieto, y el aire quieto transmite el calor muy despacio, así que el calor que produces se escapa de ti más despacio.",
+      "question": "¿El jersey hará que el muñeco de nieve se derrita más rápido o más despacio?"
+    },
+    "metal-is-colder": {
+      "name": "El metal está más frío que la madera",
+      "feedback": "Tras una noche a la intemperie, los dos bancos están a la misma temperatura que el aire: un termómetro marcaría lo mismo en cada uno. El metal solo se nota más frío porque saca el calor de tu piel más rápido. Lo que nota tu piel es lo rápido que pierde calor, no la temperatura del banco.",
+      "question": "Si pusieras un termómetro en cada banco, ¿marcarían cosas distintas?"
+    }
+  }
+}

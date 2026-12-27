@@ -1,0 +1,130 @@
+{
+  "title": "Le lac vert",
+  "subject": "Biologie · Écologie",
+  "audience": "12–16 ans",
+  "intro": "Chaque été, le lac Marlow devient vert, puis les poissons commencent à mourir. Cinq cas, un lac : découvre pourquoi, et s’il peut être sauvé.",
+  "variables": {
+    "fert": {
+      "label": "Ruissellement d’engrais",
+      "desc": "L’azote et le phosphore que la pluie entraîne des champs jusqu’au lac."
+    },
+    "algae": {
+      "label": "Algues",
+      "desc": "De minuscules organismes proches des plantes qui flottent près de la surface."
+    },
+    "decomp": {
+      "label": "Décomposition",
+      "desc": "Des bactéries qui décomposent les algues mortes et les autres matières mortes au fond du lac."
+    },
+    "oxygen": {
+      "label": "Oxygène dissous",
+      "desc": "L’oxygène dissous dans l’eau. Les poissons le respirent par leurs branchies."
+    },
+    "fish": {
+      "label": "Poissons",
+      "desc": "La population de poissons du lac."
+    },
+    "buffer": {
+      "label": "Bandes enherbées",
+      "desc": "Des bandes d’herbe et d’arbres plantées entre les champs et la rive."
+    },
+    "boats": {
+      "label": "Trafic de bateaux",
+      "desc": "Les bateaux à moteur et de pêche sur le lac."
+    },
+    "watertemp": {
+      "label": "Température de l’eau",
+      "desc": "À quel point l’eau du lac est chaude."
+    }
+  },
+  "links": {
+    "fert->algae": "L’azote et le phosphore sont les nutriments qui manquent d’habitude aux algues. Un surplus d’engrais déclenche une prolifération d’algues.",
+    "algae->decomp": "Les algues ne vivent que quelques jours à quelques semaines. Une grosse prolifération, c’est une énorme masse d’algues mortes qui coule au fond, où des bactéries la décomposent.",
+    "decomp->oxygen": "Les bactéries décomposeuses consomment l’oxygène dissous en décomposant la matière morte. Une grosse prolifération peut priver d’oxygène toute l’eau profonde.",
+    "oxygen->fish": "Les poissons respirent l’oxygène dissous dans l’eau. Quand il vient à manquer, ils suffoquent : c’est une mortalité massive de poissons.",
+    "algae->oxygen": "Les algues vivantes libèrent de l’oxygène par photosynthèse, mais seulement le jour et près de la surface : bien moins que ce que la décomposition consomme.",
+    "fish->decomp": "Les poissons morts se décomposent aussi, ce qui consomme encore plus d’oxygène : un cercle vicieux.",
+    "buffer->fert": "Les racines des bandes enherbées absorbent les nutriments et freinent le ruissellement avant qu’il n’atteigne l’eau.",
+    "watertemp->oxygen": "L’eau froide peut contenir plus d’oxygène dissous que l’eau chaude. Par temps chaud et sans vent, le lac en garde moins, et c’est alors que surviennent les mortalités de poissons de l’été."
+  },
+  "levels": {
+    "lake-1": {
+      "title": "La mort des poissons",
+      "brief": "Après un printemps pluvieux, les fermes autour du lac Marlow ont utilisé plus d’engrais que jamais, et la pluie en a entraîné une grande partie dans le lac. En août, des poissons morts ont commencé à s’échouer sur la rive.",
+      "question": "Construis un modèle qui explique comment la population de poissons change quand le ruissellement d’engrais augmente.",
+      "hints": [
+        "L’engrais est fait pour les plantes. Quel être vivant du lac pourrait l’utiliser ?",
+        "Les proliférations d’algues ne durent pas longtemps. Que deviennent toutes ces algues quand elles meurent ?",
+        "Les poissons respirent l’oxygène dissous dans l’eau. Qu’est-ce qui pourrait consommer cet oxygène ?"
+      ]
+    },
+    "lake-2": {
+      "title": "Le paradoxe des algues",
+      "brief": "Pendant une sortie scolaire, une élève objecte : « Les algues fabriquent de l’oxygène par photosynthèse. Plus d’algues, ça devrait faire plus d’oxygène, donc les poissons devraient aller bien ! » Elle a raison : les algues fabriquent de l’oxygène. Mais a-t-elle raison pour le lac ?",
+      "question": "Prédis ce qui arrive à l’oxygène dissous et aux poissons. Ton modèle peut contenir les deux effets. Lequel l’emporte ?",
+      "hints": [
+        "Les deux histoires peuvent être vraies en même temps : les algues ajoutent un peu d’oxygène, et autre chose en retire.",
+        "Clique sur les points d’un lien pour le rendre faible ou fort. Quand une prolifération meurt, quel effet sur l’oxygène est le plus grand ?",
+        "Décomposer une énorme prolifération consomme bien plus d’oxygène que les algues vivantes n’en libèrent, surtout la nuit et près du fond."
+      ]
+    },
+    "lake-3": {
+      "title": "Sauver le lac",
+      "brief": "La ville paie les agriculteurs pour planter des bandes enherbées : de larges bandes d’herbe et d’arbres entre les champs et la rive. Une conseillère municipale demande : « Est-ce que ça va vraiment faire revenir les poissons, ou est-ce de l’argent jeté par les fenêtres ? »",
+      "question": "Modélise comment la population de poissons change quand on plante des bandes enherbées.",
+      "hints": [
+        "Les bandes enherbées se trouvent entre les champs et le lac. Qu’est-ce que leurs racines retiennent avant que cela n’atteigne l’eau ?",
+        "Moins de cause, c’est moins d’effet. Suis toute la chaîne, une étape à la fois.",
+        "Deux baisses à la suite donnent une hausse : moins de décomposition, c’est plus d’oxygène."
+      ]
+    },
+    "lake-4": {
+      "title": "Le cercle vicieux",
+      "brief": "Dès que les premiers poissons meurent dans le lac Marlow, l’hécatombe s’accélère. Chaque matin, des bénévoles ramassent les poissons morts sur la rive, et le lendemain matin il y en a encore plus. Les poissons morts que personne ne ramasse coulent au fond et y pourrissent.",
+      "question": "Construis un modèle qui explique comment la population de poissons change quand le ruissellement d’engrais augmente. Puis trouve la boucle de rétroaction qui fait que la mortalité s’entretient d’elle-même.",
+      "hints": [
+        "Pars de la chaîne que tu as trouvée dans le cas 1 : engrais → … → poissons.",
+        "Les poissons morts pourrissent au fond, comme les algues mortes. Qu’est-ce qui est consommé quand ils pourrissent ?",
+        "Fais le tour de la boucle : moins de poissons → plus de décomposition → moins d’oxygène → … Le changement revient-il plus grand ou plus petit ?"
+      ],
+      "loopQuestion": "Les poissons morts ne disparaissent pas. Que leur arrive-t-il au fond, et qu’est-ce que cela fait à l’oxygène ?"
+    },
+    "lake-5": {
+      "title": "La canicule",
+      "brief": "En juillet, une canicule réchauffe le lac Marlow jusqu’à des températures record. Grâce aux bandes enherbées, peu d’engrais a atteint le lac cette année, et pourtant, à l’aube, les poissons viennent happer l’air à la surface. Un élève affirme : « L’eau chaude devrait contenir plus d’oxygène, comme le thé chaud dissout plus de sucre. »",
+      "question": "Construis un modèle qui explique comment la température de l’eau change la population de poissons. L’élève a-t-il raison à propos de l’eau chaude ?",
+      "hints": [
+        "Que fait l’eau chaude au gaz qui y est dissous ? Pense à un soda oublié au soleil.",
+        "Les poissons respirent l’oxygène dissous dans l’eau. Que leur arrive-t-il quand il y en a moins ?",
+        "La chaleur seule fait baisser l’oxygène, sans aucune algue en plus."
+      ]
+    }
+  },
+  "misconceptions": {
+    "fert-toxic": {
+      "name": "L’engrais empoisonne les poissons",
+      "feedback": "Beaucoup de gens pensent que l’engrais empoisonne tout simplement les poissons. Aux doses qui arrivent dans un lac, ce n’est pas le cas : l’engrais agricole n’est pas toxique pour les poissons. Ils meurent parce que quelque chose dont ils ont besoin disparaît de l’eau.",
+      "question": "De quoi les **Poissons** ont-ils besoin dans l’eau pour rester en vie ?"
+    },
+    "fert-feeds-fish": {
+      "name": "L’engrais nourrit les poissons",
+      "feedback": "L’engrais nourrit les plantes, pas les poissons, et c’est justement en nourrissant la vie végétale du lac que les ennuis commencent.",
+      "question": "Quel être vivant du lac utilise vraiment le **Ruissellement d’engrais** ?"
+    },
+    "algae-oxygen-wins": {
+      "name": "Plus d’algues, c’est plus d’oxygène",
+      "feedback": "Les algues vivantes fabriquent bien de l’oxygène, le jour et près de la surface. Mais une prolifération meurt en quelques jours, et les bactéries qui la décomposent consomment bien plus d’oxygène que les algues n’en ont jamais produit.",
+      "question": "Quel effet sur l’**Oxygène dissous** est le plus fort ? Rends un lien fort et l’autre faible."
+    },
+    "decomp-adds-oxygen": {
+      "name": "La décomposition libère de l’oxygène",
+      "feedback": "Les bactéries décomposeuses respirent, comme nous : décomposer la matière morte consomme de l’oxygène, cela n’en libère pas.",
+      "question": "Quand des bactéries décomposent des algues mortes, consomment-elles l’**Oxygène dissous** ou en produisent-elles ?"
+    },
+    "warm-holds-more": {
+      "name": "L’eau chaude contient plus d’oxygène",
+      "feedback": "Beaucoup de solides, comme le sucre, se dissolvent mieux dans l’eau chaude, mais pour les gaz c’est l’inverse : l’eau froide peut contenir plus d’oxygène dissous que l’eau chaude. C’est pour cela que les mortalités de poissons de l’été arrivent par temps chaud et sans vent.",
+      "question": "Un soda garde-t-il ses bulles plus longtemps au réfrigérateur ou au soleil ?"
+    }
+  }
+}

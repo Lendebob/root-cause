@@ -1,0 +1,202 @@
+{
+  "id": "ocean",
+  "mechanic": "causal",
+  "title": "The Acidifying Ocean",
+  "subject": "Chemistry · Acids and bases",
+  "discipline": "chemistry",
+  "audience": "Grades 8–12",
+  "accent": "#06717a",
+  "intro": "The sea takes in about a quarter of the carbon dioxide people release each year, and that changes its chemistry. Five cases about acids, bases and the animals that build their shells from seawater.",
+  "sources": [
+    {
+      "title": "NOAA PMEL, Ocean Acidification",
+      "url": "https://www.pmel.noaa.gov/co2/story/Ocean+Acidification"
+    },
+    {
+      "title": "NOAA PMEL, A primer on pH",
+      "url": "https://pmel.noaa.gov/co2/story/A+primer+on+pH"
+    },
+    {
+      "title": "NOAA Ocean Acidification Program, What is Ocean Acidification?",
+      "url": "https://oceanacidification.noaa.gov/what-is-ocean-acidification/"
+    },
+    {
+      "title": "NOAA Ocean Service, What is Ocean Acidification?",
+      "url": "https://oceanservice.noaa.gov/facts/acidification.html"
+    },
+    {
+      "title": "NOAA Ocean Acidification Program, From Response to Resilience: 15 Years of NOAA's Ocean Acidification Program",
+      "url": "https://oceanacidification.noaa.gov/oap-15th-anniversary/"
+    },
+    {
+      "title": "NOAA PMEL, Ocean Acidification's impact on oysters and other shellfish (PBS NewsHour report)",
+      "url": "https://www.pmel.noaa.gov/co2/story/Ocean+Acidification's+impact+on+oysters+and+other+shellfish"
+    },
+    {
+      "title": "NOAA Ocean Acidification Program, Alaska",
+      "url": "https://oceanacidification.noaa.gov/regions/alaska/"
+    }
+  ],
+  "variables": [
+    { "id": "co2", "label": "CO₂ in the air", "desc": "Carbon dioxide, an invisible gas. Burning fuel releases it." },
+    { "id": "dissolved", "label": "CO₂ dissolved in seawater", "desc": "Carbon dioxide that the sea has taken in from the air." },
+    { "id": "acid", "label": "Seawater acidity", "desc": "How many hydrogen ions the water holds. More of them means a lower pH." },
+    { "id": "carbonate", "label": "Carbonate ions", "desc": "A building block that shell builders take from seawater to make calcium carbonate." },
+    { "id": "shells", "label": "Shell building", "desc": "How easily oysters, clams and corals build and keep their shells and skeletons." },
+    { "id": "larvae", "label": "Oyster larvae surviving", "desc": "How many baby oysters at a hatchery live through their first days." },
+    { "id": "upwelling", "label": "Upwelling", "desc": "Deep, corrosive water rising to the surface along the coast." },
+    { "id": "soda", "label": "Base added at the hatchery", "desc": "Sodium carbonate, a base that hatchery staff mix into the seawater they pump in." },
+    { "id": "seatemp", "label": "Sea temperature", "desc": "How warm the seawater is." }
+  ],
+  "links": [
+    {
+      "from": "co2",
+      "to": "dissolved",
+      "sign": 1,
+      "strength": 2,
+      "why": "The more CO₂ there is in the air, the more of it dissolves into the sea. The ocean absorbs about a quarter of the CO₂ that people release into the air every year, says NOAA."
+    },
+    {
+      "from": "dissolved",
+      "to": "acid",
+      "sign": 1,
+      "strength": 2,
+      "why": "Dissolved CO₂ reacts with seawater to form carbonic acid, which breaks apart into hydrogen ions and bicarbonate ions. More hydrogen ions means a lower pH: since the Industrial Revolution the surface ocean's pH has dropped by about 0.1, which is about 30% more hydrogen ions, according to NOAA."
+    },
+    {
+      "from": "acid",
+      "to": "carbonate",
+      "sign": -1,
+      "strength": 2,
+      "why": "Hydrogen ions react with carbonate ions and turn them into bicarbonate, so the more acidic the water, the fewer carbonate ions are left."
+    },
+    {
+      "from": "carbonate",
+      "to": "shells",
+      "sign": 1,
+      "strength": 2,
+      "why": "Carbonate ions are a building block of seashells and coral skeletons, NOAA explains. With fewer of them in the water, building and keeping a shell gets harder."
+    },
+    {
+      "from": "carbonate",
+      "to": "larvae",
+      "sign": 1,
+      "strength": 2,
+      "why": "The youngest oysters are the most vulnerable: corrosive water eats away their shells before the shells can form. In highly corrosive water, a NOAA scientist reported, the larvae died within two days."
+    },
+    {
+      "from": "upwelling",
+      "to": "acid",
+      "sign": 1,
+      "strength": 2,
+      "why": "Seasonal upwelling brings low-pH, corrosive water up from the deep ocean to the surface along the coast, NOAA explains."
+    },
+    {
+      "from": "soda",
+      "to": "acid",
+      "sign": -1,
+      "strength": 2,
+      "why": "Sodium carbonate is a base: it neutralizes some of the acid and brings the pH back up. Hatcheries in the Pacific Northwest now add it to the seawater they pump in for their larvae."
+    },
+    {
+      "from": "seatemp",
+      "to": "dissolved",
+      "sign": -1,
+      "strength": 2,
+      "why": "Cold water can hold more dissolved gas than warm water, carbon dioxide included. NOAA notes that the cold waters of the Alaska region absorb more carbon, which makes acidification there higher."
+    }
+  ],
+  "levels": [
+    {
+      "id": "ocean-1",
+      "title": "Fizzy water",
+      "brief": "Open a bottle of sparkling water and you can hear CO₂ leaving the water. It works the other way too: CO₂ from the air dissolves into the sea. Since the Industrial Revolution, people have been adding more and more CO₂ to the air, and the ocean has been taking in a large share of it.",
+      "question": "Build a model that explains how more CO₂ in the air changes the acidity of seawater.",
+      "vars": ["co2", "dissolved", "acid", "seatemp"],
+      "intervention": { "var": "co2", "dir": 1 },
+      "targets": [{ "var": "acid", "expect": "up" }],
+      "keyPath": ["co2", "dissolved", "acid"],
+      "hints": [
+        "The ocean takes in about a quarter of the CO₂ people release each year. Where does that CO₂ end up?",
+        "Dissolved CO₂ reacts with water to make carbonic acid. What does an acid release into the water?",
+        "More hydrogen ions means more acidic water, and a lower pH."
+      ]
+    },
+    {
+      "id": "ocean-2",
+      "title": "Building blocks",
+      "brief": "Oysters, clams and corals build their shells and skeletons from calcium carbonate, which they make from ions in the seawater around them. A student reasons: \"Shells are made of carbon. More CO₂ in the sea means more carbon to build with, so shells should get easier to make.\"",
+      "question": "Build a model that explains how more CO₂ in the air changes shell building. Is the student right?",
+      "vars": ["co2", "dissolved", "acid", "carbonate", "shells"],
+      "intervention": { "var": "co2", "dir": 1 },
+      "targets": [{ "var": "shells", "expect": "down" }],
+      "keyPath": ["co2", "dissolved", "acid", "carbonate", "shells"],
+      "hints": [
+        "Start from case 1: more CO₂ in the air → more CO₂ dissolved → more acidic water.",
+        "The extra hydrogen ions react with carbonate ions. How many carbonate ions are left for the shell builders?",
+        "The carbon in CO₂ is not in the form shells use: what shell builders need is carbonate ions."
+      ]
+    },
+    {
+      "id": "ocean-3",
+      "title": "The hatchery",
+      "brief": "In 2008 and 2009, the Whiskey Creek Shellfish Hatchery in Oregon lost up to 75–80% of its oyster larvae. Scientists traced the deaths to the seawater the hatchery pumped in, and to something that happens along that coast every year: upwelling.",
+      "question": "Build a model that explains how upwelling changes the number of oyster larvae that survive.",
+      "vars": ["upwelling", "acid", "carbonate", "larvae", "shells"],
+      "intervention": { "var": "upwelling", "dir": 1 },
+      "targets": [{ "var": "larvae", "expect": "down" }],
+      "keyPath": ["upwelling", "acid", "carbonate", "larvae"],
+      "hints": [
+        "Upwelling brings water up from the deep ocean. What did scientists find about that water's pH?",
+        "More acidic water holds fewer carbonate ions. What do baby oysters need carbonate ions for?",
+        "Corrosive water eats away young oyster shells before they can form."
+      ]
+    },
+    {
+      "id": "ocean-4",
+      "title": "A pinch of base",
+      "brief": "Hatcheries in the Pacific Northwest fought back with chemistry. They now monitor the seawater, let it in when it is less acidic, and mix sodium carbonate, a base, into the water for their larvae. Growers have won back much of what they lost. A visitor is puzzled: \"The sea outside is just as acidic as before. How can a bit of powder save the oysters?\"",
+      "question": "Build a model that explains how adding a base at the hatchery changes the number of oyster larvae that survive.",
+      "vars": ["soda", "acid", "carbonate", "larvae", "upwelling"],
+      "intervention": { "var": "soda", "dir": 1 },
+      "targets": [{ "var": "larvae", "expect": "up" }],
+      "keyPath": ["soda", "acid", "carbonate", "larvae"],
+      "hints": [
+        "A base neutralizes acid. What does sodium carbonate do to the acidity of the hatchery's water?",
+        "Less acidic water holds more carbonate ions. What do the larvae build with them?",
+        "Follow the chain: more base → less acidic water → more carbonate ions → …"
+      ]
+    },
+    {
+      "id": "ocean-5",
+      "title": "The cold north",
+      "brief": "NOAA reports a higher amount of ocean acidification in the cold waters around Alaska, and studies there have found thinner shells on Alaskan crabs. A student is surprised: \"Shouldn't warm tropical water be the most acidic? Warm water dissolves more of everything, the way hot tea dissolves more sugar.\"",
+      "question": "Build a model that explains how colder seawater changes shell building. Is the student right about warm water?",
+      "vars": ["seatemp", "dissolved", "acid", "carbonate", "shells", "co2"],
+      "intervention": { "var": "seatemp", "dir": -1 },
+      "targets": [{ "var": "shells", "expect": "down" }],
+      "keyPath": ["seatemp", "dissolved", "acid", "carbonate", "shells"],
+      "hints": [
+        "Think of a bottle of soda: does it keep its fizz longer in the fridge or in the sun? Cold water holds more dissolved gas.",
+        "More dissolved CO₂ makes the water more acidic. What happens to the carbonate ions then?",
+        "Follow the chain: colder water → more CO₂ dissolved → more acidic water → fewer carbonate ions → …"
+      ]
+    }
+  ],
+  "misconceptions": [
+    {
+      "id": "more-carbon-shells",
+      "name": "More CO₂ means more carbon for shells",
+      "match": { "from": "dissolved", "to": "shells", "sign": 1 },
+      "feedback": "Shells are made of calcium carbonate, but the carbon in dissolved CO₂ does not arrive as carbonate. It forms carbonic acid, and the hydrogen ions it releases react with the carbonate ions already in the water, turning them into bicarbonate. NOAA explains that this leaves fewer carbonate ions, so building and keeping a shell gets harder.",
+      "question": "Which ions do shell builders need, and what do the extra hydrogen ions do to them?"
+    },
+    {
+      "id": "warm-holds-more-co2",
+      "name": "Warm water holds more CO₂",
+      "match": { "from": "seatemp", "to": "dissolved", "sign": 1 },
+      "feedback": "Many solids, like sugar, dissolve better in hot water, but gases do the opposite: cold water holds more dissolved CO₂ than warm water. That is why NOAA finds that the cold waters of the Alaska region absorb more carbon, and acidify more.",
+      "question": "If warm water held more CO₂, what would happen to the fizz of a soda as it warms up in your hand?"
+    }
+  ]
+}

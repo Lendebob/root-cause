@@ -3,9 +3,10 @@
   "mechanic": "causal",
   "title": "The Warming Planet",
   "subject": "Earth Science · Climate",
+  "discipline": "earth",
   "audience": "Grades 7–10",
-  "intro": "Three cases about heat, ice and the sea. Each comes with a popular explanation that sounds right. Find out which ones really are.",
-  "accent": "#4a4f9a",
+  "intro": "Five cases about heat, ice, the sea and the sky. Each comes with a popular explanation that sounds right. Find out which ones really are.",
+  "accent": "#485fa2",
   "sources": [
     {
       "title": "NASA Science, The Causes of Climate Change",
@@ -26,56 +27,185 @@
     {
       "title": "NSIDC, Ice Sheet Quick Facts",
       "url": "https://nsidc.org/learn/parts-cryosphere/ice-sheets/ice-sheet-quick-facts"
+    },
+    {
+      "title": "NASA Science, Steamy Relationships: How Atmospheric Water Vapor Amplifies Earth's Greenhouse Effect",
+      "url": "https://science.nasa.gov/earth/climate-change/steamy-relationships-how-atmospheric-water-vapor-amplifies-earths-greenhouse-effect/"
+    },
+    {
+      "title": "USGS Volcano Hazards Program, Volcanoes Can Affect Climate",
+      "url": "https://www.usgs.gov/programs/VHP/volcanoes-can-affect-climate"
+    },
+    {
+      "title": "USGS, Volcano Watch: Which produces more CO2, volcanic or human activity?",
+      "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-which-produces-more-co2-volcanic-or-human-activity"
     }
   ],
   "variables": [
-    { "id": "fuel", "label": "Burning fossil fuels", "desc": "Coal, oil and gas burned in power plants, cars and factories." },
-    { "id": "co2", "label": "CO₂ in the air", "desc": "Carbon dioxide, an invisible gas. Burning fuel releases it." },
-    { "id": "escape", "label": "Heat escaping to space", "desc": "The warm ground and oceans give off invisible heat (infrared). Some of it escapes to space." },
-    { "id": "temp", "label": "Global temperature", "desc": "The average temperature of the air and oceans near Earth's surface." },
-    { "id": "sun", "label": "Sunlight reaching the ground", "desc": "Sunlight that passes through the air and warms the land and sea." },
-    { "id": "ozone", "label": "Ozone layer", "desc": "A thin layer of ozone gas high in the sky. It blocks most of the Sun's harmful ultraviolet (UV) light." },
-    { "id": "seaice", "label": "Arctic sea ice", "desc": "Frozen seawater floating on the Arctic Ocean." },
-    { "id": "landice", "label": "Glaciers and ice sheets", "desc": "Ice on land, like the huge ice sheet on Greenland." },
-    { "id": "sea", "label": "Sea level", "desc": "The average height of the ocean's surface." },
-    { "id": "reflect", "label": "Sunlight reflected to space", "desc": "Sunlight that bounces off bright surfaces like ice and snow and goes straight back out to space." }
+    {
+      "id": "fuel",
+      "label": "Burning fossil fuels",
+      "desc": "Coal, oil and gas burned in power plants, cars and factories."
+    },
+    {
+      "id": "co2",
+      "label": "CO₂ in the air",
+      "desc": "Carbon dioxide, an invisible gas. Burning fuel releases it."
+    },
+    {
+      "id": "escape",
+      "label": "Heat escaping to space",
+      "desc": "The warm ground and oceans give off invisible heat (infrared). Some of it escapes to space."
+    },
+    {
+      "id": "temp",
+      "label": "Global temperature",
+      "desc": "The average temperature of the air and oceans near Earth's surface."
+    },
+    {
+      "id": "sun",
+      "label": "Sunlight reaching the ground",
+      "desc": "Sunlight that passes through the air and warms the land and sea."
+    },
+    {
+      "id": "ozone",
+      "label": "Ozone layer",
+      "desc": "A thin layer of ozone gas high in the sky. It blocks most of the Sun's harmful ultraviolet (UV) light."
+    },
+    {
+      "id": "seaice",
+      "label": "Arctic sea ice",
+      "desc": "Frozen seawater floating on the Arctic Ocean."
+    },
+    {
+      "id": "landice",
+      "label": "Glaciers and ice sheets",
+      "desc": "Ice on land, like the huge ice sheet on Greenland."
+    },
+    {
+      "id": "sea",
+      "label": "Sea level",
+      "desc": "The average height of the ocean's surface."
+    },
+    {
+      "id": "reflect",
+      "label": "Sunlight reflected to space",
+      "desc": "Sunlight that bounces off bright surfaces like ice and snow and goes straight back out to space."
+    },
+    {
+      "id": "vapor",
+      "label": "Water vapor in the air",
+      "desc": "Water as an invisible gas in the air. Warmer air can hold more of it."
+    },
+    {
+      "id": "volcano",
+      "label": "Big volcanic eruption",
+      "desc": "An explosive eruption that blasts gas and ash high into the sky."
+    },
+    {
+      "id": "haze",
+      "label": "Sulfur haze in the stratosphere",
+      "desc": "Tiny droplets of sulfuric acid that form from volcanic gas high above the clouds."
+    }
   ],
   "links": [
     {
-      "from": "fuel", "to": "co2", "sign": 1, "strength": 2,
+      "from": "fuel",
+      "to": "co2",
+      "sign": 1,
+      "strength": 2,
       "why": "Burning coal, oil and gas joins their carbon with oxygen from the air, making CO₂. People have raised the CO₂ in the air by nearly half since 1750."
     },
     {
-      "from": "co2", "to": "escape", "sign": -1, "strength": 2,
+      "from": "co2",
+      "to": "escape",
+      "sign": -1,
+      "strength": 2,
       "why": "Sunlight passes through the air and warms the ground, and the warm ground gives off invisible heat. CO₂ absorbs much of that heat and sends part of it back down, so less of it escapes to space."
     },
     {
-      "from": "escape", "to": "temp", "sign": -1, "strength": 2,
+      "from": "escape",
+      "to": "temp",
+      "sign": -1,
+      "strength": 2,
       "why": "Sunlight keeps arriving as before. If less heat leaves, the extra energy builds up, and the air and oceans warm."
     },
     {
-      "from": "sun", "to": "temp", "sign": 1, "strength": 2,
+      "from": "sun",
+      "to": "temp",
+      "sign": 1,
+      "strength": 2,
       "why": "Sunlight is what warms Earth in the first place. But the energy arriving from the Sun has not risen overall since 1880, so the Sun cannot explain today's warming."
     },
     {
-      "from": "temp", "to": "seaice", "sign": -1, "strength": 2,
+      "from": "temp",
+      "to": "seaice",
+      "sign": -1,
+      "strength": 2,
       "why": "Warmer air and ocean water melt more sea ice, and less new ice forms."
     },
     {
-      "from": "temp", "to": "landice", "sign": -1, "strength": 2,
+      "from": "temp",
+      "to": "landice",
+      "sign": -1,
+      "strength": 2,
       "why": "In a warmer climate, glaciers and ice sheets melt faster than snowfall can rebuild them."
     },
     {
-      "from": "landice", "to": "sea", "sign": -1, "strength": 2,
+      "from": "landice",
+      "to": "sea",
+      "sign": -1,
+      "strength": 2,
       "why": "Ice on land holds water that is not in the ocean. When it melts, the water runs into the sea and raises it. If all of Greenland's ice sheet melted, the sea would rise about 7 metres."
     },
     {
-      "from": "seaice", "to": "reflect", "sign": 1, "strength": 2,
+      "from": "seaice",
+      "to": "reflect",
+      "sign": 1,
+      "strength": 2,
       "why": "Bright sea ice bounces 50 to 70% of sunlight back to space, and snow on top of it up to 90%. Dark open water reflects only about 6% and absorbs the rest."
     },
     {
-      "from": "reflect", "to": "temp", "sign": -1, "strength": 2,
+      "from": "reflect",
+      "to": "temp",
+      "sign": -1,
+      "strength": 2,
       "why": "Sunlight that bounces back to space cannot heat anything. When less is reflected, the dark ocean absorbs more and warms up, and so does the air above it."
+    },
+    {
+      "from": "temp",
+      "to": "vapor",
+      "sign": 1,
+      "strength": 2,
+      "why": "Warmer air holds more water vapor: about 7% more for every degree Celsius of warming, according to NASA."
+    },
+    {
+      "from": "vapor",
+      "to": "escape",
+      "sign": -1,
+      "strength": 2,
+      "why": "Water vapor is a greenhouse gas too: it absorbs heat leaving the ground and sends part of it back down, so less heat escapes to space. NASA calls more water vapor a consequence of warming, not its cause, and estimates that this feedback more than doubles the warming from CO₂ alone."
+    },
+    {
+      "from": "volcano",
+      "to": "haze",
+      "sign": 1,
+      "strength": 2,
+      "why": "A big eruption injects sulfur dioxide into the stratosphere, where it turns into droplets of sulfuric acid. Mount Pinatubo's 1991 cloud held about 20 million tonnes of sulfur dioxide."
+    },
+    {
+      "from": "haze",
+      "to": "sun",
+      "sign": -1,
+      "strength": 2,
+      "why": "The haze reflects part of the sunlight back to space before it reaches the ground."
+    },
+    {
+      "from": "volcano",
+      "to": "co2",
+      "sign": 1,
+      "strength": 1,
+      "why": "Volcanoes do release CO₂, but all the world's volcanoes together emit less than 1% of what human activity does, according to the USGS. The CO₂ from modern eruptions has never caused detectable global warming."
     }
   ],
   "levels": [
@@ -84,10 +214,30 @@
       "title": "The warming planet",
       "brief": "Since the late 1800s, Earth's average temperature has been climbing. Your classmate is sure why: \"It's the hole in the ozone layer. It lets the sun's heat in.\" Scientists point to something else: burning coal, oil and gas.",
       "question": "Build a model that explains how burning fossil fuels changes the global temperature. Is your classmate right about the ozone hole?",
-      "vars": ["fuel", "co2", "escape", "temp", "ozone", "sun"],
-      "intervention": { "var": "fuel", "dir": 1 },
-      "targets": [{ "var": "temp", "expect": "up" }],
-      "keyPath": ["fuel", "co2", "escape", "temp"],
+      "vars": [
+        "fuel",
+        "co2",
+        "escape",
+        "temp",
+        "ozone",
+        "sun"
+      ],
+      "intervention": {
+        "var": "fuel",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "temp",
+          "expect": "up"
+        }
+      ],
+      "keyPath": [
+        "fuel",
+        "co2",
+        "escape",
+        "temp"
+      ],
       "hints": [
         "Burning fuel releases a gas into the air. Which one?",
         "Sunlight comes in, and the warm ground sends heat back out. Which of the two could a gas in the air change?",
@@ -99,10 +249,27 @@
       "title": "Rising seas",
       "brief": "Sea level is rising, and part of the reason is melting ice. A headline blames \"the melting Arctic\". But the Arctic has two kinds of ice: sea ice floating on the ocean, and glaciers and ice sheets on land, like the ice sheet on Greenland.",
       "question": "Build a model that explains how a warmer planet changes the sea level. Which melting ice actually raises the sea?",
-      "vars": ["temp", "seaice", "landice", "sea"],
-      "intervention": { "var": "temp", "dir": 1 },
-      "targets": [{ "var": "sea", "expect": "up" }],
-      "keyPath": ["temp", "landice", "sea"],
+      "vars": [
+        "temp",
+        "seaice",
+        "landice",
+        "sea"
+      ],
+      "intervention": {
+        "var": "temp",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "sea",
+          "expect": "up"
+        }
+      ],
+      "keyPath": [
+        "temp",
+        "landice",
+        "sea"
+      ],
       "hints": [
         "Drop ice cubes into a glass filled to the brim with water. When they melt, does the glass overflow?",
         "Ice on land is water that is not in the ocean yet. Where does it go when it melts?",
@@ -114,12 +281,36 @@
       "title": "The dark ocean",
       "brief": "Satellites have watched the Arctic since the late 1970s, and its summer sea ice keeps shrinking. Scientists warn that the melting speeds itself up. The clue is in the colours: white ice, dark water.",
       "question": "Build a model that explains how more CO₂ in the air changes Arctic sea ice. Then find the feedback loop that makes the melting speed itself up.",
-      "vars": ["co2", "escape", "temp", "seaice", "reflect", "landice"],
-      "intervention": { "var": "co2", "dir": 1 },
-      "targets": [{ "var": "seaice", "expect": "down" }],
-      "keyPath": ["co2", "escape", "temp", "seaice"],
+      "vars": [
+        "co2",
+        "escape",
+        "temp",
+        "seaice",
+        "reflect",
+        "landice"
+      ],
+      "intervention": {
+        "var": "co2",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "seaice",
+          "expect": "down"
+        }
+      ],
+      "keyPath": [
+        "co2",
+        "escape",
+        "temp",
+        "seaice"
+      ],
       "loop": {
-        "vars": ["temp", "seaice", "reflect"],
+        "vars": [
+          "temp",
+          "seaice",
+          "reflect"
+        ],
         "kind": "R",
         "question": "What happens to sunlight that hits white ice, and to sunlight that hits dark water?"
       },
@@ -128,13 +319,95 @@
         "White ice and dark water treat sunlight very differently. Which one sends more of it back to space?",
         "Follow the loop around: warmer → less ice → less sunlight reflected → … Does the change come back bigger or smaller?"
       ]
+    },
+    {
+      "id": "climate-4",
+      "title": "The steamy loop",
+      "brief": "A guest on a TV show says: “Water vapor traps far more heat than CO₂ does, so CO₂ can't be what's warming the planet.” Water vapor really does trap a lot of heat. But how much water vapor the air holds depends on something else: its temperature.",
+      "question": "Build a model that explains how more CO₂ changes the global temperature. Then find the loop through water vapor: which one starts the warming, and which one amplifies it?",
+      "vars": [
+        "co2",
+        "escape",
+        "temp",
+        "vapor",
+        "sun",
+        "ozone"
+      ],
+      "intervention": {
+        "var": "co2",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "temp",
+          "expect": "up"
+        }
+      ],
+      "keyPath": [
+        "co2",
+        "escape",
+        "temp"
+      ],
+      "loop": {
+        "vars": [
+          "temp",
+          "vapor",
+          "escape"
+        ],
+        "kind": "R",
+        "question": "What does warmer air do to the amount of water vapor it can hold?"
+      },
+      "hints": [
+        "Start with what you found in case 1: CO₂ → heat escaping to space → temperature.",
+        "Warm air holds more water vapor. And water vapor, like CO₂, catches heat on its way out.",
+        "Follow the loop around: warmer → more vapor → less heat escapes → … Does the change come back bigger or smaller?"
+      ]
+    },
+    {
+      "id": "climate-5",
+      "title": "The volcano's shadow",
+      "brief": "In June 1991 Mount Pinatubo in the Philippines erupted, one of the largest eruptions of the 20th century. For the next three years the Earth's surface was cooler, by as much as 0.7 °C (1.3 °F) at the peak. A classmate is puzzled: “Volcanoes pour out CO₂. Shouldn't the planet have warmed up?”",
+      "question": "Build a model that explains how a big eruption changes the global temperature. Two effects pull in opposite directions: which one wins?",
+      "vars": [
+        "volcano",
+        "haze",
+        "sun",
+        "temp",
+        "co2",
+        "escape"
+      ],
+      "intervention": {
+        "var": "volcano",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "temp",
+          "expect": "down"
+        }
+      ],
+      "keyPath": [
+        "volcano",
+        "haze",
+        "sun",
+        "temp"
+      ],
+      "hints": [
+        "An eruption throws gas high into the sky, far above the clouds. What can a haze up there do to sunlight?",
+        "Less sunlight reaching the ground means … what for the temperature?",
+        "The eruption's CO₂ is real but small: if you use that link, make it weak by clicking its dots."
+      ]
     }
   ],
   "misconceptions": [
     {
       "id": "ozone-hole-heat",
       "name": "The ozone hole lets heat in",
-      "match": { "from": "ozone", "to": "temp", "sign": -1 },
+      "match": {
+        "from": "ozone",
+        "to": "temp",
+        "sign": -1
+      },
       "when": "any",
       "feedback": "Many people think the ozone hole lets extra heat in. It doesn't: the ozone layer blocks ultraviolet light, the kind that causes sunburn. Scientists find that its thinning has, if anything, cooled the surface a little. The ozone hole is a real problem, but it is not what is warming the planet.",
       "question": "If no extra heat is getting in, what could stop heat from getting out?"
@@ -142,7 +415,11 @@
     {
       "id": "fuel-ozone-hole",
       "name": "Burning fuel made the ozone hole",
-      "match": { "from": "fuel", "to": "ozone", "sign": -1 },
+      "match": {
+        "from": "fuel",
+        "to": "ozone",
+        "sign": -1
+      },
       "when": "any",
       "feedback": "Burning fuel is not what thinned the ozone layer. The ozone hole was caused by other gases made by people, mostly CFCs, once used in spray cans and fridges. Ozone and climate are two different problems that often get mixed up.",
       "question": "Burning fuel releases **CO₂ in the air**. What does CO₂ do to the heat leaving Earth?"
@@ -150,7 +427,11 @@
     {
       "id": "co2-ozone-hole",
       "name": "CO₂ made the ozone hole",
-      "match": { "from": "co2", "to": "ozone", "sign": -1 },
+      "match": {
+        "from": "co2",
+        "to": "ozone",
+        "sign": -1
+      },
       "when": "any",
       "feedback": "CO₂ is not what made the ozone hole. The hole was caused by other gases made by people, mostly CFCs, once used in spray cans and fridges. Ozone and climate are two different problems that often get mixed up.",
       "question": "What does **CO₂ in the air** do to the heat the warm ground gives off?"
@@ -158,7 +439,11 @@
     {
       "id": "co2-traps-sunlight",
       "name": "CO₂ traps incoming sunlight",
-      "match": { "from": "co2", "to": "sun", "sign": 1 },
+      "match": {
+        "from": "co2",
+        "to": "sun",
+        "sign": 1
+      },
       "when": "any",
       "feedback": "CO₂ doesn't change how much sunlight reaches the ground: sunlight passes through it. What CO₂ catches is the invisible heat the warm ground gives off afterwards, on its way out.",
       "question": "Sunlight comes in, heat goes out. Which of the two does CO₂ change?"
@@ -166,7 +451,11 @@
     {
       "id": "co2-blocks-sunlight",
       "name": "CO₂ blocks sunlight like smoke",
-      "match": { "from": "co2", "to": "sun", "sign": -1 },
+      "match": {
+        "from": "co2",
+        "to": "sun",
+        "sign": -1
+      },
       "when": "any",
       "feedback": "CO₂ is an invisible gas: it doesn't dim the sunlight. Its effect is on the heat going out, not on the light coming in.",
       "question": "Sunlight comes in, heat goes out. Which of the two does CO₂ change?"
@@ -174,7 +463,11 @@
     {
       "id": "seaice-raises-sea",
       "name": "Melting sea ice raises the sea",
-      "match": { "from": "seaice", "to": "sea", "sign": -1 },
+      "match": {
+        "from": "seaice",
+        "to": "sea",
+        "sign": -1
+      },
       "when": "any",
       "feedback": "Many people think melting sea ice floods the coasts. It doesn't: sea ice already floats, so it already pushes aside its own weight of water. When it melts, the sea does not rise, just as a glass of ice water doesn't overflow when the ice cubes melt.",
       "question": "Which ice is not in the ocean yet?"
@@ -182,10 +475,25 @@
     {
       "id": "reflection-heats",
       "name": "Reflected sunlight heats the Arctic",
-      "match": { "from": "reflect", "to": "temp", "sign": 1 },
+      "match": {
+        "from": "reflect",
+        "to": "temp",
+        "sign": 1
+      },
       "when": "any",
       "feedback": "Light that bounces back to space can't heat anything; only the light that gets absorbed does. Bright ice sends most sunlight away, dark water soaks most of it up. So less reflection means more heating, not less.",
       "question": "On a sunny day, why does a black T-shirt feel hotter than a white one?"
+    },
+    {
+      "id": "volcano-heats",
+      "name": "Volcanoes warm the planet",
+      "match": {
+        "from": "volcano",
+        "to": "temp",
+        "sign": 1
+      },
+      "feedback": "An eruption does release CO₂, but all the world's volcanoes together emit less than 1% of the CO₂ that human activity does, says the USGS, and no modern eruption has caused detectable global warming. A big eruption's strongest effect on climate is the opposite: its sulfur haze cools the planet for one to three years.",
+      "question": "What does the haze from a big eruption do to the sunlight on its way down?"
     }
   ]
 }

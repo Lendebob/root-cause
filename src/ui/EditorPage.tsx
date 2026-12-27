@@ -1,0 +1,354 @@
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { aiEnabled, draftWithAi, errorCode, getTask, saveTask, useUser, waitBeforeWrite } from '../community/cloud';
+import { parseDraft } from '../community/draft';
+import { chainsFor, checkTask, emptyFields, fullEffect, LIMITS, targetsFor, toFields, type TaskFields } from '../community/task';
+import type { Pack, Sign } from '../engine/types';
+import { htmlLang, isLang, LANGS, type Lang } from '../i18n';
+import { Icon } from './Icon';
+import { editTaskHref, sectionHref, taskHref, teachHref } from './route';
+import { useSettings } from './settings';
+import { PageHead } from './Shell';
+import { TeacherGate } from './TeachPage';
+import { useSection } from './useSection';
+
+export function EditorPage(props: { packs: Pack[]; packId?: string; taskId?: string }) {
+  return (
+    <TeacherGate>
+      <Loader {...props} />
+    </TeacherGate>
+  );
+}
+
+function Loader({ packs, packId, taskId }: { packs: Pack[]; packId?: string; taskId?: string }) {
+  const { t, lang } = useSettings();
+  const user = useUser();
+  const uid = typeof user === 'object' && user ? user.uid : '';
+  const [loaded, setLoaded] = useState<TaskFields | 'loading' | 'missing'>(taskId ? 'loading' : packId ? emptyFields(packId, lang) : 'missing');
+
+  useEffect(() => {
+    if (!taskId) return;
+    let live = true;
+    getTask(taskId)
+      .then((x) => live && setLoaded(x && x.ownerUid === uid ? toFields(x) : 'missing'))
+      .catch(() => live && setLoaded('missing'));
+    return () => {
+      live = false;
+    };
+  }, [taskId, uid]);
+
+  const found = useSection(packs, typeof loaded === 'object' ? loaded.packId : undefined);
+  // Tasks go into a built-in section or into a section of the teacher's own.
+  const pack = found.kind === 'builtin' || (found.kind === 'cloud' && found.section.ownerUid === uid) ? found.pack : null;
+
+  if (typeof loaded === 'string' || !pack) {
+    const waiting = loaded === 'loading' || found.kind === 'loading';
+    return (
+      <main className="page">
+        <PageHead title={t('editor.title')} lead={waiting ? t('section.loading') : t('editor.missing')}>
+          <a className="secondary" href={teachHref}>
+            {t('editor.back')}
+          </a>
+        </PageHead>
+      </main>
+    );
+  }
+  return <Form key={taskId ?? packId} pack={pack} builtin={found.kind === 'builtin'} initial={loaded} taskId={taskId} />;
+}
+
+export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <label className="form-field">
+      <span className="form-label">{label}</span>
+      {children}
+      {hint && <span className="form-hint">{hint}</span>}
+    </label>
+  );
+}
+
+export const count = (s: string) => [...s.trim()].length;
+
+type Saving = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; id: string } | { kind: 'error'; text: string };
+
+function Form({ pack, builtin, initial, taskId }: { pack: Pack; builtin: boolean; initial: TaskFields; taskId?: string }) {
+  const { t } = useSettings();
+  const [f, setF] = useState<TaskFields>(initial);
+  const [id, setId] = useState(taskId);
+  const [saving, setSaving] = useState<Saving>({ kind: 'idle' });
+  const checked = useMemo(() => checkTask(pack, f), [pack, f]);
+  const label = (v: string) => pack.variables.find((x) => x.id === v)?.label ?? v;
+  const set = (patch: Partial<TaskFields>) => {
+    setF((x) => ({ ...x, ...patch }));
+    setSaving({ kind: 'idle' });
+  };
+
+  const targetIds = useMemo(() => (f.change.var ? targetsFor(pack, f.change.var) : []), [pack, f.change.var]);
+  const targets = pack.variables.filter((v) => targetIds.includes(v.id));
+  const paths = useMemo(() => chainsFor(pack, f.change.var, f.target), [pack, f.change.var, f.target]);
+  // The true answer, from the section's whole model; the check says if the chosen cards disagree.
+  const effect = f.keyPath.length >= 2 ? fullEffect(pack, f.change, f.target) : null;
+  const others = pack.variables.filter((v) => !f.keyPath.includes(v.id) && v.id !== f.change.var);
+
+  const setChange = (v: string) => {
+    const target = targetsFor(pack, v).includes(f.target) ? f.target : '';
+    const keyPath = target ? (chainsFor(pack, v, target)[0] ?? []) : [];
+    set({ change: { ...f.change, var: v }, target, keyPath, extras: f.extras.filter((x) => !keyPath.includes(x) && x !== v) });
+  };
+  const setTarget = (v: string) => {
+    const keyPath = chainsFor(pack, f.change.var, v)[0] ?? [];
+    set({ target: v, keyPath, extras: f.extras.filter((x) => !keyPath.includes(x)) });
+  };
+  const toggleExtra = (v: string) =>
+    set({ extras: f.extras.includes(v) ? f.extras.filter((x) => x !== v) : f.extras.length < LIMITS.extras ? [...f.extras, v] : f.extras });
+  const setHint = (i: number, text: string) => set({ hints: f.hints.map((h, j) => (j === i ? text : h)) });
+
+  const save = async () => {
+    setSaving({ kind: 'saving' });
+    try {
+      const wait = await waitBeforeWrite();
+      if (wait > 0) {
+        setSaving({ kind: 'error', text: t('editor.wait', { s: wait }) });
+        return;
+      }
+      const saved = await saveTask(f, id);
+      setId(saved);
+      window.history.replaceState(null, '', editTaskHref(saved));
+      setSaving({ kind: 'saved', id: saved });
+    } catch (e) {
+      setSaving({ kind: 'error', text: t('editor.saveFailed', { code: errorCode(e) }) });
+    }
+  };
+
+  const ready = checked.problems.length === 0;
+
+  return (
+    <main className="page editor accented" style={{ '--accent': pack.accent ?? '#19699c' } as CSSProperties}>
+      <PageHead
+        trail={
+          <>
+            <a href={teachHref}>{t('teach.title')}</a> <span aria-hidden="true">/</span> <a href={sectionHref(pack.id)}>{pack.title}</a>
+          </>
+        }
+        title={id ? t('editor.editTitle') : t('editor.title')}
+        lead={t('editor.lead')}
+      />
+
+      <div className="editor-grid">
+        <div className="editor-form">
+          {/* The helper knows the built-in sections only. */}
+          {aiEnabled && builtin && <AiHelper pack={pack} lang={f.lang} onDraft={(d) => set(d)} />}
+
+          <fieldset className="form-group">
+            <legend>{t('editor.story')}</legend>
+            <Field label={t('editor.lang')}>
+              <select value={f.lang} onChange={(e) => isLang(e.target.value) && set({ lang: e.target.value as Lang })}>
+                {LANGS.map((l) => (
+                  <option key={l.id} value={l.id} lang={l.html}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t('editor.taskTitle')} hint={`${count(f.title)} / ${LIMITS.title[1]}`}>
+              <input lang={htmlLang(f.lang)} value={f.title} maxLength={LIMITS.title[1]} onChange={(e) => set({ title: e.target.value })} />
+            </Field>
+            <Field label={t('editor.brief')} hint={<>{t('editor.briefHint')} {count(f.brief)} / {LIMITS.brief[1]}</>}>
+              <textarea lang={htmlLang(f.lang)} rows={5} value={f.brief} maxLength={LIMITS.brief[1]} onChange={(e) => set({ brief: e.target.value })} />
+            </Field>
+            <Field label={t('editor.question')} hint={t('editor.questionHint')}>
+              <input lang={htmlLang(f.lang)} value={f.question} maxLength={LIMITS.question[1]} onChange={(e) => set({ question: e.target.value })} />
+            </Field>
+          </fieldset>
+
+          <fieldset className="form-group">
+            <legend>{t('editor.mechanism')}</legend>
+            <p className="muted small">{t('editor.mechanismLead')}</p>
+            <div className="form-row">
+              <Field label={t('editor.change')}>
+                <select value={f.change.var} onChange={(e) => setChange(e.target.value)}>
+                  <option value="">{t('editor.choose')}</option>
+                  {pack.variables.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <fieldset className="form-field dir">
+                <legend className="form-label">{t('editor.dir')}</legend>
+                <div className="segmented">
+                  {([1, -1] as Sign[]).map((d) => (
+                    <label key={d} className={f.change.dir === d ? 'on' : ''}>
+                      <input type="radio" name="dir" checked={f.change.dir === d} onChange={() => set({ change: { ...f.change, dir: d } })} />
+                      {d > 0 ? t('editor.more') : t('editor.less')}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <Field label={t('editor.target')}>
+                <select value={f.target} disabled={!f.change.var} onChange={(e) => setTarget(e.target.value)}>
+                  <option value="">{t('editor.choose')}</option>
+                  {targets.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+
+            {paths.length > 1 && (
+              <fieldset className="form-field">
+                <legend className="form-label">{t('editor.path')}</legend>
+                <ul className="choice-list">
+                  {paths.map((p) => {
+                    const on = p.join() === f.keyPath.join();
+                    return (
+                      <li key={p.join()}>
+                        <label className={on ? 'on' : ''}>
+                          <input type="radio" name="path" checked={on} onChange={() => set({ keyPath: p, extras: f.extras.filter((x) => !p.includes(x)) })} />
+                          {p.map(label).join(' → ')}
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </fieldset>
+            )}
+            {paths.length === 1 && (
+              <p className="chain">
+                <span className="form-label">{t('editor.path')}</span> {f.keyPath.map(label).join(' → ')}
+              </p>
+            )}
+            {effect && f.target && (
+              <p className={`answer effect-${effect}`}>
+                {effect === 'up' || effect === 'down'
+                  ? t('editor.answer', { target: label(f.target), effect: t(effect === 'up' ? 'effect.up' : 'effect.down') })
+                  : t('check.flat', { target: label(f.target) })}
+              </p>
+            )}
+
+            {f.keyPath.length >= 2 && (
+              <fieldset className="form-field">
+                <legend className="form-label">{t('editor.extras', { max: LIMITS.extras })}</legend>
+                <ul className="check-list">
+                  {others.map((v) => (
+                    <li key={v.id}>
+                      <label>
+                        <input type="checkbox" checked={f.extras.includes(v.id)} disabled={!f.extras.includes(v.id) && f.extras.length >= LIMITS.extras} onChange={() => toggleExtra(v.id)} />
+                        {v.label}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
+            )}
+          </fieldset>
+
+          <fieldset className="form-group">
+            <legend>{t('editor.hints')}</legend>
+            <p className="muted small">{t('editor.hintsLead')}</p>
+            {f.hints.map((h, i) => (
+              <div key={i} className="hint-row">
+                <Field label={t('editor.hint', { n: i + 1 })}>
+                  <input lang={htmlLang(f.lang)} value={h} maxLength={LIMITS.hint[1]} onChange={(e) => setHint(i, e.target.value)} />
+                </Field>
+                {f.hints.length > 1 && (
+                  <button type="button" className="secondary" onClick={() => set({ hints: f.hints.filter((_, j) => j !== i) })}>
+                    {t('editor.remove')}
+                  </button>
+                )}
+              </div>
+            ))}
+            {f.hints.length < LIMITS.hints && (
+              <button type="button" className="secondary" onClick={() => set({ hints: [...f.hints, ''] })}>
+                <Icon name="plus" size={18} /> {t('editor.addHint')}
+              </button>
+            )}
+          </fieldset>
+
+          <fieldset className="form-group">
+            <legend>{t('editor.publish')}</legend>
+            <Field label={t('editor.name')} hint={t('editor.nameHint')}>
+              <input value={f.ownerName} maxLength={LIMITS.name} autoComplete="off" onChange={(e) => set({ ownerName: e.target.value })} />
+            </Field>
+            <div className="segmented wide" role="radiogroup" aria-label={t('editor.publish')}>
+              {(['public', 'draft'] as const).map((s) => (
+                <label key={s} className={f.status === s ? 'on' : ''}>
+                  <input type="radio" name="status" checked={f.status === s} onChange={() => set({ status: s })} />
+                  {s === 'public' ? t('editor.public') : t('editor.draft')}
+                </label>
+              ))}
+            </div>
+            <p className="muted small">{f.status === 'public' ? t('editor.publicHint') : t('editor.draftHint')}</p>
+          </fieldset>
+        </div>
+
+        <aside className="editor-check" aria-live="polite">
+          <h2>{t('editor.check')}</h2>
+          {ready ? (
+            <p className="check-ok">{t('editor.ready')}</p>
+          ) : (
+            <ul className="check-problems">
+              {checked.problems.map((p, i) => (
+                <li key={i}>{t(p.key, p.params)}</li>
+              ))}
+            </ul>
+          )}
+          <button type="button" className="primary wide big" disabled={!ready || saving.kind === 'saving'} onClick={() => void save()}>
+            {saving.kind === 'saving' ? t('editor.saving') : f.status === 'public' ? t('editor.savePublic') : t('editor.saveDraft')}
+          </button>
+          {saving.kind === 'saved' && (
+            <p className="check-ok" role="status">
+              {t('editor.saved')} <a href={taskHref(saving.id)}>{t('editor.open')}</a>
+            </p>
+          )}
+          {saving.kind === 'error' && (
+            <p className="form-error" role="alert">
+              {saving.text}
+            </p>
+          )}
+        </aside>
+      </div>
+    </main>
+  );
+}
+
+function AiHelper({ pack, lang, onDraft }: { pack: Pack; lang: Lang; onDraft: (d: Partial<TaskFields>) => void }) {
+  const { t } = useSettings();
+  const [idea, setIdea] = useState('');
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | { error: string }>('idle');
+  const go = async () => {
+    setState('busy');
+    try {
+      const draft = parseDraft(await draftWithAi({ packId: pack.id, lang, idea: idea.trim() }), pack);
+      if (!draft) throw new Error('bad-draft');
+      onDraft(draft);
+      setState('done');
+    } catch (e) {
+      const code = errorCode(e);
+      setState({ error: code === 'resource-exhausted' ? t('ai.limit') : t('ai.failed', { code }) });
+    }
+  };
+  return (
+    <section className="form-group ai-box">
+      <h2>{t('ai.title')}</h2>
+      <p className="muted small">{t('ai.lead')}</p>
+      <Field label={t('ai.idea')} hint={`${count(idea)} / 400`}>
+        <textarea lang={htmlLang(lang)} rows={2} value={idea} maxLength={400} onChange={(e) => setIdea(e.target.value)} />
+      </Field>
+      <button type="button" className="secondary" disabled={state === 'busy' || count(idea) < 10} onClick={() => void go()}>
+        {state === 'busy' ? t('ai.busy') : t('ai.go')}
+      </button>
+      {state === 'done' && (
+        <p className="check-ok" role="status">
+          {t('ai.done')}
+        </p>
+      )}
+      {typeof state === 'object' && (
+        <p className="form-error" role="alert">
+          {state.error}
+        </p>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,430 @@
+{
+  "id": "heat",
+  "mechanic": "causal",
+  "title": "Heat on the Move",
+  "subject": "Physics · Heat",
+  "discipline": "physics",
+  "audience": "Grades 6–9",
+  "intro": "A cooling mug, a wool sweater, a cold bench and a house in winter. Five cases about where heat goes, and about a word that tricks almost everyone: cold.",
+  "accent": "#954c28",
+  "sources": [
+    {
+      "title": "OpenStax University Physics Volume 2, 1.6 Mechanisms of Heat Transfer",
+      "url": "https://openstax.org/books/university-physics-volume-2/pages/1-6-mechanisms-of-heat-transfer"
+    },
+    {
+      "title": "U.S. Department of Energy, Building Science Education: Heat Flow",
+      "url": "https://bsesc.energy.gov/energy-basics/heat-flow"
+    },
+    {
+      "title": "U.S. Department of Energy, Six Simple Steps To Save Energy and Money This Winter",
+      "url": "https://www.energy.gov/indianenergy/articles/six-simple-steps-save-energy-and-money-winter"
+    }
+  ],
+  "variables": [
+    {
+      "id": "air",
+      "label": "Air temperature",
+      "desc": "How warm the air around the mug is."
+    },
+    {
+      "id": "gap",
+      "label": "Temperature difference",
+      "desc": "How much warmer something is than what surrounds it."
+    },
+    {
+      "id": "loss",
+      "label": "Heat flow",
+      "desc": "How fast heat moves out of the warmer thing into the cooler one."
+    },
+    {
+      "id": "cocoa",
+      "label": "Cocoa temperature",
+      "desc": "How hot the cocoa in the mug is."
+    },
+    {
+      "id": "sweater",
+      "label": "Wool sweater",
+      "desc": "A thick layer of wool, full of tiny pockets of trapped air."
+    },
+    {
+      "id": "bodyheat",
+      "label": "Heat the body makes",
+      "desc": "Your body turns food into heat all day long."
+    },
+    {
+      "id": "skin",
+      "label": "Skin temperature",
+      "desc": "How warm your skin stays."
+    },
+    {
+      "id": "conduct",
+      "label": "Heat conduction of the bench",
+      "desc": "How easily heat passes through the bench: easily through metal, slowly through wood."
+    },
+    {
+      "id": "bench",
+      "label": "Bench temperature",
+      "desc": "How cold the bench itself is."
+    },
+    {
+      "id": "outdoor",
+      "label": "Outdoor temperature",
+      "desc": "How cold it is outside."
+    },
+    {
+      "id": "indoor",
+      "label": "Indoor temperature",
+      "desc": "How warm it is inside the house."
+    },
+    {
+      "id": "heater",
+      "label": "Heater running",
+      "desc": "How much the heater runs to keep the house warm."
+    },
+    {
+      "id": "bill",
+      "label": "Heating bill",
+      "desc": "How much energy the heating uses, and what it costs."
+    },
+    {
+      "id": "insul",
+      "label": "Attic insulation",
+      "desc": "A thick layer of insulation on the attic floor, full of trapped air."
+    },
+    {
+      "id": "setting",
+      "label": "Thermostat setting",
+      "desc": "The temperature the thermostat is set to."
+    }
+  ],
+  "links": [
+    {
+      "from": "air",
+      "to": "gap",
+      "sign": -1,
+      "strength": 2,
+      "why": "The warmer the air around the mug, the smaller the difference between the cocoa and its surroundings."
+    },
+    {
+      "from": "cocoa",
+      "to": "gap",
+      "sign": 1,
+      "strength": 2,
+      "why": "The hotter the cocoa, the bigger the difference between it and the air."
+    },
+    {
+      "from": "gap",
+      "to": "loss",
+      "sign": 1,
+      "strength": 2,
+      "why": "Heat always flows from a warmer thing to a cooler one, until both are equally warm. The bigger the temperature difference, the faster it flows."
+    },
+    {
+      "from": "loss",
+      "to": "cocoa",
+      "sign": -1,
+      "strength": 2,
+      "why": "Heat leaving the cocoa lowers its temperature."
+    },
+    {
+      "from": "sweater",
+      "to": "loss",
+      "sign": -1,
+      "strength": 2,
+      "why": "Wool traps air in tiny pockets, and still air passes heat along very slowly, so heat leaves the body more slowly."
+    },
+    {
+      "from": "loss",
+      "to": "skin",
+      "sign": -1,
+      "strength": 2,
+      "why": "The faster heat leaves your skin, the colder your skin gets, and the colder you feel."
+    },
+    {
+      "from": "bodyheat",
+      "to": "skin",
+      "sign": 1,
+      "strength": 2,
+      "why": "The heat your body makes is what keeps your skin warm."
+    },
+    {
+      "from": "conduct",
+      "to": "loss",
+      "sign": 1,
+      "strength": 2,
+      "why": "Metal conducts heat far better than wood, so a metal bench pulls heat out of your skin much faster, even at the same temperature."
+    },
+    {
+      "from": "outdoor",
+      "to": "gap",
+      "sign": -1,
+      "strength": 2,
+      "why": "The colder it is outside, the bigger the difference between inside and outside."
+    },
+    {
+      "from": "indoor",
+      "to": "gap",
+      "sign": 1,
+      "strength": 2,
+      "why": "The warmer the house, the bigger the difference with the cold outside. As the Department of Energy puts it, the lower the temperature inside your home, the slower the loss of heat."
+    },
+    {
+      "from": "loss",
+      "to": "indoor",
+      "sign": -1,
+      "strength": 2,
+      "why": "Heat leaking out through the walls and the roof cools the house down."
+    },
+    {
+      "from": "heater",
+      "to": "indoor",
+      "sign": 1,
+      "strength": 2,
+      "why": "The heater adds heat to the house."
+    },
+    {
+      "from": "indoor",
+      "to": "heater",
+      "sign": -1,
+      "strength": 2,
+      "why": "A thermostat switches the heater on when the house gets colder than its setting, and off again when it is warm enough."
+    },
+    {
+      "from": "heater",
+      "to": "bill",
+      "sign": 1,
+      "strength": 2,
+      "why": "The longer the heater runs, the more energy it uses, and the bigger the bill."
+    },
+    {
+      "from": "insul",
+      "to": "loss",
+      "sign": -1,
+      "strength": 2,
+      "why": "Insulation traps pockets of air that keep heat from passing through the ceiling, so less of it leaks out."
+    },
+    {
+      "from": "setting",
+      "to": "heater",
+      "sign": 1,
+      "strength": 2,
+      "why": "A higher setting keeps the heater running until the house is warmer. The Department of Energy says that lowering the thermostat by 7–10 °F (about 4–6 °C) for 8 hours a day can save up to 10% a year on heating."
+    }
+  ],
+  "levels": [
+    {
+      "id": "heat-1",
+      "title": "The cooling cocoa",
+      "brief": "Maya makes two mugs of the same hot cocoa. She leaves one in the warm kitchen and carries the other out onto the freezing balcony. Ten minutes later, the balcony mug is much cooler. In both mugs, the cocoa cooled quickly at first, then more and more slowly.",
+      "question": "Build a model that explains how colder air changes the cocoa's temperature. Then find the loop that makes the cooling slow down.",
+      "vars": [
+        "air",
+        "gap",
+        "loss",
+        "cocoa"
+      ],
+      "intervention": {
+        "var": "air",
+        "dir": -1
+      },
+      "targets": [
+        {
+          "var": "cocoa",
+          "expect": "down"
+        }
+      ],
+      "keyPath": [
+        "air",
+        "gap",
+        "loss",
+        "cocoa"
+      ],
+      "loop": {
+        "vars": [
+          "cocoa",
+          "gap",
+          "loss"
+        ],
+        "kind": "B",
+        "question": "As the cocoa cools down, what happens to the difference between it and the air?"
+      },
+      "hints": [
+        "Heat flows from a warmer thing to a cooler one. What does colder air change between the cocoa and its surroundings?",
+        "The bigger the temperature difference, the faster heat flows. What does faster heat flow do to the cocoa?",
+        "Follow the loop around: cooler cocoa → smaller difference → slower heat flow → … Does the change come back bigger or smaller?"
+      ]
+    },
+    {
+      "id": "heat-2",
+      "title": "The wool sweater",
+      "brief": "On a frosty morning, Leo pulls on a thick wool sweater and soon feels warm. His little sister is sure why: “The sweater is warm, so it makes you warm.” Then she wraps her spare sweater around the snowman in the yard, to keep him cosy too.",
+      "question": "Build a model that explains how the sweater changes Leo's skin temperature. Where does the warmth really come from?",
+      "vars": [
+        "sweater",
+        "loss",
+        "skin",
+        "bodyheat"
+      ],
+      "intervention": {
+        "var": "sweater",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "skin",
+          "expect": "up"
+        }
+      ],
+      "keyPath": [
+        "sweater",
+        "loss",
+        "skin"
+      ],
+      "hints": [
+        "Where does the heat that keeps Leo warm come from in the first place?",
+        "Heat keeps leaking from Leo's body into the cold air. What does wool do to how fast it leaks?",
+        "Less heat leaving the body means warmer skin: the sweater slows the loss, it adds no heat of its own."
+      ]
+    },
+    {
+      "id": "heat-3",
+      "title": "The cold bench",
+      "brief": "A metal bench and a wooden bench stand side by side in the park. After a winter night outdoors, both are exactly as cold as the air. Yet when you sit down, the metal one feels much colder. “Metal is just colder than wood,” says your friend.",
+      "question": "Build a model that explains how a bench that conducts heat better changes your skin temperature when you sit on it. Is your friend right?",
+      "vars": [
+        "conduct",
+        "loss",
+        "skin",
+        "bench",
+        "bodyheat"
+      ],
+      "intervention": {
+        "var": "conduct",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "skin",
+          "expect": "down"
+        }
+      ],
+      "keyPath": [
+        "conduct",
+        "loss",
+        "skin"
+      ],
+      "hints": [
+        "Both benches spent the night outside. Is either of them really colder than the air?",
+        "When you sit down, which way does heat flow: from you into the bench, or from the bench into you? Metal passes heat along far faster than wood.",
+        "Your skin feels cold when it loses heat fast. The metal doesn't give you cold: it takes your heat away faster."
+      ]
+    },
+    {
+      "id": "heat-4",
+      "title": "The thermostat",
+      "brief": "One January night the temperature outside drops to −20 °C (−4 °F). Inside, the house stays at a cosy 20 °C (68 °F) all night, because the thermostat keeps switching the heater back on. A month later the heating bill arrives, and it is the biggest of the year.",
+      "question": "Build a model that explains how the cold night changes the heating bill. Then find the loop that keeps the house at the same temperature.",
+      "vars": [
+        "outdoor",
+        "gap",
+        "loss",
+        "indoor",
+        "heater",
+        "bill",
+        "setting"
+      ],
+      "intervention": {
+        "var": "outdoor",
+        "dir": -1
+      },
+      "targets": [
+        {
+          "var": "bill",
+          "expect": "up"
+        }
+      ],
+      "keyPath": [
+        "outdoor",
+        "gap",
+        "loss",
+        "indoor",
+        "heater",
+        "bill"
+      ],
+      "loop": {
+        "vars": [
+          "indoor",
+          "heater"
+        ],
+        "kind": "B",
+        "question": "What does the heater do to the house when it runs, and what does the thermostat do then?"
+      },
+      "hints": [
+        "Heat leaks out of a warm house into the cold night. What does a colder night change about that leak?",
+        "As heat leaks out, the house starts to cool. What does the thermostat do when the house gets colder than its setting?",
+        "Follow the loop: colder house → heater on → warmer house → … Does the change come back bigger or smaller?"
+      ]
+    },
+    {
+      "id": "heat-5",
+      "title": "The attic",
+      "brief": "To lower their heating bill, the Garcias spread a thick layer of insulation across the attic floor. Their neighbour isn't convinced: “Insulation doesn't heat anything. Only the heater makes heat, so the bill can't go down.”",
+      "question": "Build a model that explains how the new insulation changes the heating bill. Is the neighbour right?",
+      "vars": [
+        "insul",
+        "loss",
+        "indoor",
+        "heater",
+        "bill",
+        "setting"
+      ],
+      "intervention": {
+        "var": "insul",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "bill",
+          "expect": "down"
+        }
+      ],
+      "keyPath": [
+        "insul",
+        "loss",
+        "indoor",
+        "heater",
+        "bill"
+      ],
+      "hints": [
+        "Warm air inside, cold air above the attic: heat keeps leaking up through the ceiling. What does insulation do to that leak?",
+        "If less heat leaks out, the house stays warm for longer. What does the thermostat do then?",
+        "Less heat leaking out means the heater runs less: insulation saves energy without making any heat."
+      ]
+    }
+  ],
+  "misconceptions": [
+    {
+      "id": "sweater-makes-heat",
+      "name": "A sweater makes heat",
+      "match": {
+        "from": "sweater",
+        "to": "bodyheat",
+        "sign": 1
+      },
+      "feedback": "A sweater has no heat of its own: leave one on a cold floor overnight and in the morning it is as cold as the floor. The heat comes from your body. Wool traps still air, and still air passes heat along very slowly, so the heat you make leaves you more slowly.",
+      "question": "Will the sweater make the snowman melt faster or slower?"
+    },
+    {
+      "id": "metal-is-colder",
+      "name": "Metal is colder than wood",
+      "match": {
+        "from": "conduct",
+        "to": "bench",
+        "sign": -1
+      },
+      "feedback": "After a night outside, both benches are at the same temperature as the air: a thermometer would read the same on each. Metal only feels colder because it draws heat out of your skin faster. What your skin senses is how fast it is losing heat, not the bench's temperature.",
+      "question": "If you laid a thermometer on each bench, would the readings differ?"
+    }
+  ]
+}

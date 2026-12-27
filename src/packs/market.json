@@ -1,0 +1,410 @@
+{
+  "id": "market",
+  "mechanic": "causal",
+  "title": "The Price at the Pump",
+  "subject": "Economics · Supply and demand",
+  "discipline": "economics",
+  "audience": "Grades 8–12",
+  "intro": "Why does gasoline cost more after a hurricane, or in August? Five cases about prices, shortages and a popular explanation: greed.",
+  "accent": "#934563",
+  "sources": [
+    {
+      "title": "U.S. Energy Information Administration, Gasoline price fluctuations",
+      "url": "https://www.eia.gov/energyexplained/gasoline/price-fluctuations.php"
+    },
+    {
+      "title": "U.S. Energy Information Administration, Factors affecting gasoline prices",
+      "url": "https://www.eia.gov/energyexplained/gasoline/factors-affecting-gasoline-prices.php"
+    },
+    {
+      "title": "Federal Trade Commission, Investigation of Gasoline Price Manipulation and Post-Katrina Gasoline Price Increases (2006)",
+      "url": "https://www.ftc.gov/news-events/news/press-releases/2006/05/ftc-releases-report-its-investigation-gasoline-price-manipulation-post-katrina-gasoline-price"
+    },
+    {
+      "title": "EIA Energy Kids, Oil (petroleum) timeline",
+      "url": "https://www.eia.gov/kids/history-of-energy/timelines/oil-petroleum.php"
+    },
+    {
+      "title": "U.S. Energy Information Administration, U.S. average gasoline prices and vehicle travel fell to multiyear lows in 2020",
+      "url": "https://www.eia.gov/todayinenergy/detail.php?id=46356"
+    }
+  ],
+  "variables": [
+    {
+      "id": "outage",
+      "label": "Refinery shutdowns",
+      "desc": "Refineries turn crude oil into gasoline. A hurricane can shut them down for weeks."
+    },
+    {
+      "id": "supply",
+      "label": "Gasoline for sale",
+      "desc": "How much gasoline reaches the region's stations: from local refineries, other regions and imports."
+    },
+    {
+      "id": "shortage",
+      "label": "Shortage at the pumps",
+      "desc": "How much more gasoline drivers want to buy than there is to sell. You see it as empty pumps and long lines."
+    },
+    {
+      "id": "price",
+      "label": "Gasoline price",
+      "desc": "The price per gallon at the pump."
+    },
+    {
+      "id": "wanted",
+      "label": "Gasoline drivers want",
+      "desc": "How much gasoline drivers want to buy at today's price."
+    },
+    {
+      "id": "summer",
+      "label": "Summer driving",
+      "desc": "In summer people drive more: holidays, visits, road trips."
+    },
+    {
+      "id": "greed",
+      "label": "Sellers' greed",
+      "desc": "How much sellers want to make money."
+    },
+    {
+      "id": "cap",
+      "label": "Price cap",
+      "desc": "A law that forbids selling gasoline above a set price."
+    },
+    {
+      "id": "crude",
+      "label": "Crude oil price",
+      "desc": "What refiners pay for the crude oil they turn into gasoline."
+    },
+    {
+      "id": "lockdown",
+      "label": "Stay-at-home orders",
+      "desc": "Rules that closed offices and schools and kept people at home, as in spring 2020."
+    }
+  ],
+  "links": [
+    {
+      "from": "outage",
+      "to": "supply",
+      "sign": -1,
+      "strength": 2,
+      "why": "Refineries make the gasoline that stations sell. When a hurricane shuts them down, less gasoline reaches the pumps."
+    },
+    {
+      "from": "supply",
+      "to": "shortage",
+      "sign": -1,
+      "strength": 2,
+      "why": "If less gasoline arrives while drivers need as much as before, there is not enough to go around at the old price. Stocks run down and some pumps run dry."
+    },
+    {
+      "from": "wanted",
+      "to": "shortage",
+      "sign": 1,
+      "strength": 2,
+      "why": "If drivers want more gasoline than arrives, stocks run down and pumps can run dry."
+    },
+    {
+      "from": "shortage",
+      "to": "price",
+      "sign": 1,
+      "strength": 2,
+      "why": "When gasoline gets scarce, buyers compete for what is left and the price climbs. Prices tend to rise whenever there is less gasoline than people want to buy."
+    },
+    {
+      "from": "price",
+      "to": "supply",
+      "sign": 1,
+      "strength": 2,
+      "why": "A higher price draws gasoline in. After Hurricanes Katrina and Rita in 2005, companies moved gasoline from lower-priced areas to higher-priced ones, refineries the storms had missed made more, and imports rose."
+    },
+    {
+      "from": "price",
+      "to": "wanted",
+      "sign": -1,
+      "strength": 1,
+      "why": "At a higher price, drivers buy a little less: they skip some trips or share rides. Only a little, though: people still have to get to work, so in the short run demand hardly moves."
+    },
+    {
+      "from": "summer",
+      "to": "wanted",
+      "sign": 1,
+      "strength": 2,
+      "why": "People drive more in summer, so they want more gasoline. Demand for gasoline usually rises every summer, and so does the price."
+    },
+    {
+      "from": "cap",
+      "to": "price",
+      "sign": -1,
+      "strength": 2,
+      "why": "A price cap forbids prices above a set level, so it holds the price down."
+    },
+    {
+      "from": "crude",
+      "to": "supply",
+      "sign": -1,
+      "strength": 2,
+      "why": "Crude oil is the largest part of the price of gasoline, says the EIA. When it costs more, refiners and importers offer less gasoline at the old price."
+    },
+    {
+      "from": "lockdown",
+      "to": "wanted",
+      "sign": -1,
+      "strength": 2,
+      "why": "With offices and schools closed, people drove far less. In April 2020, U.S. vehicle travel fell to its lowest monthly level in records going back to 2000."
+    }
+  ],
+  "levels": [
+    {
+      "id": "market-1",
+      "title": "After the storm",
+      "brief": "A hurricane hits the coast and shuts down several big refineries. Within days, the price at the pump jumps. Your neighbour is sure why: \"The stations are just using the storm to get greedy.\"",
+      "question": "Build a model that explains how the refinery shutdowns change the gasoline price. Is your neighbour right?",
+      "vars": [
+        "outage",
+        "supply",
+        "shortage",
+        "price",
+        "greed"
+      ],
+      "intervention": {
+        "var": "outage",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "price",
+          "expect": "up"
+        }
+      ],
+      "keyPath": [
+        "outage",
+        "supply",
+        "shortage",
+        "price"
+      ],
+      "hints": [
+        "Refineries make gasoline. What happens to the gasoline arriving at the stations when they shut down?",
+        "Drivers still need as much gasoline as before. What happens when there is less of it than people want to buy?",
+        "When gasoline runs short, buyers compete for what is left, and the price climbs."
+      ]
+    },
+    {
+      "id": "market-2",
+      "title": "Summer prices",
+      "brief": "Every year, gasoline prices creep up in spring and peak in late summer, when people drive the most. On average, a gallon costs about 40 cents more in August than in January. Still, the price doesn't climb without limit.",
+      "question": "Build a model that explains how summer driving changes the gasoline price. Then find the feedback loop that keeps the price from climbing forever.",
+      "vars": [
+        "summer",
+        "wanted",
+        "shortage",
+        "price",
+        "greed"
+      ],
+      "intervention": {
+        "var": "summer",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "price",
+          "expect": "up"
+        }
+      ],
+      "keyPath": [
+        "summer",
+        "wanted",
+        "shortage",
+        "price"
+      ],
+      "loop": {
+        "vars": [
+          "shortage",
+          "price",
+          "wanted"
+        ],
+        "kind": "B",
+        "question": "What does a higher price do to the gasoline drivers want to buy?"
+      },
+      "hints": [
+        "In summer people drive more. What does that change first?",
+        "If drivers want more gasoline than arrives, what happens at the pumps, and then to the price?",
+        "Follow the loop around: shortage → higher price → … Does the change come back bigger or smaller?"
+      ]
+    },
+    {
+      "id": "market-3",
+      "title": "The price cap",
+      "brief": "After the next hurricane, the state passes an emergency law: no one may sell gasoline above the price it had before the storm. Supporters say: \"Now everyone can afford to fill up.\"",
+      "question": "Build a model that explains how the price cap changes the shortage at the pumps. Will there be more gasoline to go around, or less?",
+      "vars": [
+        "cap",
+        "price",
+        "supply",
+        "shortage",
+        "outage",
+        "greed"
+      ],
+      "intervention": {
+        "var": "cap",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "shortage",
+          "expect": "up"
+        }
+      ],
+      "keyPath": [
+        "cap",
+        "price",
+        "supply",
+        "shortage"
+      ],
+      "hints": [
+        "Start with what the law does directly. What does a cap hold down?",
+        "After a storm, gasoline can be shipped in from other regions and from abroad. What makes companies send it here rather than somewhere else?",
+        "A price that can't rise draws no extra gasoline in, so the shortage stays."
+      ]
+    },
+    {
+      "id": "market-4",
+      "title": "Expensive oil",
+      "brief": "Crude oil prices jump on world markets, and a few weeks later the price at the pump follows. A friend shrugs: “Stations put whatever price they like on the sign. Oil has nothing to do with it.”",
+      "question": "Build a model that explains how a higher crude oil price changes the gasoline price. Is your friend right?",
+      "vars": [
+        "crude",
+        "supply",
+        "shortage",
+        "price",
+        "greed",
+        "wanted"
+      ],
+      "intervention": {
+        "var": "crude",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "price",
+          "expect": "up"
+        }
+      ],
+      "keyPath": [
+        "crude",
+        "supply",
+        "shortage",
+        "price"
+      ],
+      "hints": [
+        "Crude oil is what gasoline is made from. If it costs more, how much gasoline will companies offer at the old price?",
+        "Less gasoline for sale than drivers want to buy means … at the pumps?",
+        "It is the same chain as after the hurricane: less gasoline for sale → shortage → higher price."
+      ]
+    },
+    {
+      "id": "market-5",
+      "title": "Empty roads",
+      "brief": "In spring 2020, stay-at-home orders emptied the roads. In April, Americans drove less than in any month since records began in 2000, and by April 27 a gallon of regular cost $1.77 on average, the lowest since early 2016. A neighbour had expected the opposite: “With so few customers, stations will raise prices to stay afloat.”",
+      "question": "Build a model that explains how the stay-at-home orders changed the gasoline price. Then find the loop that kept the price from falling forever.",
+      "vars": [
+        "lockdown",
+        "wanted",
+        "shortage",
+        "price",
+        "supply",
+        "greed"
+      ],
+      "intervention": {
+        "var": "lockdown",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "price",
+          "expect": "down"
+        }
+      ],
+      "keyPath": [
+        "lockdown",
+        "wanted",
+        "shortage",
+        "price"
+      ],
+      "loop": {
+        "vars": [
+          "shortage",
+          "price",
+          "supply"
+        ],
+        "kind": "B",
+        "question": "What did refiners do when gasoline sold for so little?"
+      },
+      "hints": [
+        "With people staying at home, what happens to the gasoline drivers want to buy?",
+        "When there is more gasoline than drivers want, sellers compete for the few customers. What happens to the price?",
+        "Follow the loop: lower price → refiners make less gasoline → … Does the change come back bigger or smaller?"
+      ]
+    }
+  ],
+  "misconceptions": [
+    {
+      "id": "greedy-sellers",
+      "name": "Prices rise because sellers get greedy",
+      "match": {
+        "from": "greed",
+        "to": "price",
+        "sign": 1
+      },
+      "when": "any",
+      "feedback": "Sellers want high prices all year round, so greed can't explain why the price jumps at one moment and not another: something that doesn't change can't explain a change. When the US Federal Trade Commission investigated the price jumps after Hurricanes Katrina and Rita in 2005, it found no illegal market manipulation, and only a few cases of what the law would call price gouging. The rise was about what supply and demand predict after so many refineries and pipelines were knocked out.",
+      "question": "Sellers were just as greedy before the price went up. So what changed?"
+    },
+    {
+      "id": "price-attracts-buyers",
+      "name": "Higher prices make people buy more",
+      "match": {
+        "from": "price",
+        "to": "wanted",
+        "sign": 1
+      },
+      "when": "any",
+      "feedback": "When the price rises, drivers buy a bit less, not more: they skip some trips or share rides. People do rush to fill up before a storm, but that is fear of running out, not the price.",
+      "question": "If gasoline cost twice as much tomorrow, would you drive more or less?"
+    },
+    {
+      "id": "cap-ends-shortage",
+      "name": "A price cap ends the shortage",
+      "match": {
+        "from": "cap",
+        "to": "shortage",
+        "sign": -1
+      },
+      "when": "any",
+      "feedback": "Many people think holding the price down makes gasoline easier to get. But a cap doesn't make any extra gasoline appear, and gasoline from other regions goes where it can sell for more. The US Federal Trade Commission has warned that when price controls distort price signals, gasoline shortages could result. In the 1970s, while the US controlled gasoline prices during an oil crisis, some stations ran out and drivers waited in long lines.",
+      "question": "If the price can't rise, where does the gasoline from other regions go?"
+    },
+    {
+      "id": "high-price-shortage",
+      "name": "High prices cause the shortage",
+      "match": {
+        "from": "price",
+        "to": "shortage",
+        "sign": 1
+      },
+      "when": "any",
+      "feedback": "It works the other way round: a shortage pushes the price up. The high price then helps end the shortage, because it draws more gasoline in from elsewhere.",
+      "question": "Which comes first after a storm: less gasoline, or a higher price?"
+    },
+    {
+      "id": "sellers-raise-prices",
+      "name": "With fewer customers, sellers raise prices",
+      "match": {
+        "from": "wanted",
+        "to": "price",
+        "sign": -1
+      },
+      "feedback": "It sounds logical that stations would raise prices to keep their income when sales drop. But a station that raises its price while the one down the street doesn't loses even more customers. When drivers want less gasoline than there is, sellers compete for buyers, and prices fall.",
+      "question": "If the station across the road keeps its old price and yours goes up, where will drivers fill up?"
+    }
+  ]
+}

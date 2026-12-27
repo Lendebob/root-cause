@@ -1,0 +1,35 @@
+// One line-icon set, drawn on a 24-unit grid with a 1.6 stroke. Icons take the colour of their text.
+export type IconName = 'home' | 'try' | 'subjects' | 'teach' | 'settings' | 'plus' | 'next' | 'star' | 'back';
+
+const PATHS: Record<IconName, string> = {
+  home: 'M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z',
+  // The game's own sign: a cause, an arrow, an effect.
+  try: 'M7.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM21.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM8.5 12h6.5M12.5 9l3 3-3 3',
+  subjects: 'M4.5 4h6v6h-6zM13.5 4h6v6h-6zM4.5 14h6v6h-6zM13.5 14h6v6h-6z',
+  teach: 'M4 20l1.2-4.4L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.4 18.8zM14 7l3 3',
+  settings: 'M4 7h8M16 7h4M4 17h3M11 17h9M14 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  plus: 'M12 5v14M5 12h14',
+  next: 'M9 6l6 6-6 6',
+  back: 'M15 6l-6 6 6 6',
+  star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',
+};
+
+export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d={PATHS[name]} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** The brand mark, the same drawing as the favicon. */
+export function Mark() {
+  return (
+    <svg className="mark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <rect width="32" height="32" rx="8" fill="var(--rail-tile)" />
+      <circle cx="9" cy="16" r="3.5" fill="var(--rail-fg)" />
+      <path d="M13.5 16h6.5M17.5 12.5 21 16l-3.5 3.5" fill="none" stroke="var(--rail-fg)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="24.5" cy="16" r="3.5" fill="var(--rail-mark)" />
+    </svg>
+  );
+}

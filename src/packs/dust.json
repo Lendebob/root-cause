@@ -1,0 +1,225 @@
+{
+  "id": "dust",
+  "mechanic": "causal",
+  "title": "The Dust Bowl",
+  "subject": "History · The 1930s",
+  "discipline": "history",
+  "audience": "Grades 7–12",
+  "accent": "#7c5d34",
+  "intro": "In the 1930s, storms of blowing soil darkened the skies of the southern Great Plains, and many farm families gave up and left. Five cases about what caused the Dust Bowl, what made it worse, and what people did about it.",
+  "sources": [
+    {
+      "title": "National Weather Service Dodge City, Black Sunday, April 14, 1935",
+      "url": "https://www.weather.gov/ddc/BlackSunday1935"
+    },
+    {
+      "title": "National Weather Service Norman, The Black Sunday Dust Storm of April 14, 1935",
+      "url": "https://www.weather.gov/oun/events-19350414"
+    },
+    {
+      "title": "USDA Natural Resources Conservation Service, NRCS History",
+      "url": "https://www.nrcs.usda.gov/about/history/brief-history-nrcs"
+    },
+    {
+      "title": "NASA GISS, Modeling the Dust Bowl Climate Forcings",
+      "url": "https://www.giss.nasa.gov/research/briefs/2008_cook_01/"
+    },
+    {
+      "title": "NASA GISS, Cook et al. 2009: Amplification of the North American \"Dust Bowl\" drought through human-induced land degradation",
+      "url": "https://www.giss.nasa.gov/pubs/abs/co05300q.html"
+    },
+    {
+      "title": "National Park Service, James A. Garfield and \"Rain Follows the Plow\"",
+      "url": "https://www.nps.gov/articles/000/james-a-garfield-and-rain-follows-the-plow.htm"
+    },
+    {
+      "title": "National Park Service, R. Marcell, World War I and the Homestead Act of 1862",
+      "url": "https://www.nps.gov/articles/upload/World-War-I-and-the-Homestead-Act-of-1862.pdf"
+    }
+  ],
+  "variables": [
+    { "id": "wheatprice", "label": "Wheat price", "desc": "What farmers were paid for a bushel of wheat." },
+    { "id": "plowing", "label": "Prairie plowed up", "desc": "How much of the native grassland was plowed up to plant wheat." },
+    { "id": "roots", "label": "Prairie grass roots", "desc": "The deep, tangled roots of the native grasses, which stay in the ground all year." },
+    { "id": "rain", "label": "Rainfall", "desc": "How much rain falls on the Plains." },
+    { "id": "erosion", "label": "Soil blown away", "desc": "How much topsoil the wind lifts off the land." },
+    { "id": "storms", "label": "Dust storms", "desc": "How often the storms of blowing soil come, and how big they are." },
+    { "id": "harvest", "label": "Wheat harvest", "desc": "How much wheat the farms bring in." },
+    { "id": "leaving", "label": "Families leaving", "desc": "How many farm families give up and leave the Plains." },
+    {
+      "id": "conservation",
+      "label": "Soil conservation",
+      "desc": "Ways of farming that keep the soil covered and slow the wind: plant cover, crop stubble left on the fields, rows of trees as windbreaks."
+    }
+  ],
+  "links": [
+    {
+      "from": "wheatprice",
+      "to": "plowing",
+      "sign": 1,
+      "strength": 2,
+      "why": "A better price makes it worth planting more. In 1910 wheat sold for 80 cents a bushel; during World War I the government urged Plains farmers to plant more wheat and guaranteed two dollars a bushel. A National Park Service history describes the \"Great Plow-Up\" of the 1920s that followed, which led in part to the Dust Bowl."
+    },
+    {
+      "from": "plowing",
+      "to": "roots",
+      "sign": -1,
+      "strength": 2,
+      "why": "A plow turns the sod over and tears out the native grasses. As the National Weather Service puts it, with the natural grasses gone there was nothing left to anchor the soil."
+    },
+    {
+      "from": "roots",
+      "to": "erosion",
+      "sign": -1,
+      "strength": 2,
+      "why": "Roots bind the soil together, and the grass above them shields it from the wind. The fewer roots, the more soil the wind can carry off."
+    },
+    {
+      "from": "rain",
+      "to": "erosion",
+      "sign": -1,
+      "strength": 2,
+      "why": "Damp soil clings together and lets plants grow. In a drought it dries to loose dust that the wind lifts easily. The National Weather Service blames the dust storms on both the drought of the 1930s and the way the land was plowed."
+    },
+    {
+      "from": "erosion",
+      "to": "storms",
+      "sign": 1,
+      "strength": 2,
+      "why": "A dust storm is soil in the air: the more soil the wind lifts, the bigger the storms. On Black Sunday, April 14, 1935, a storm that began in Nebraska raced about 800 miles south, to near the Mexican border."
+    },
+    {
+      "from": "storms",
+      "to": "rain",
+      "sign": -1,
+      "strength": 2,
+      "why": "Dust high in the air reflects sunlight back to space, so the ground heats less and less water evaporates to fall again as rain. NASA climate models suggest that the dust from bare, failed fields made the 1930s drought worse."
+    },
+    {
+      "from": "storms",
+      "to": "harvest",
+      "sign": -1,
+      "strength": 2,
+      "why": "Blowing soil scoured the fields, buried young plants and carried off the topsoil that crops grow in."
+    },
+    {
+      "from": "rain",
+      "to": "harvest",
+      "sign": 1,
+      "strength": 2,
+      "why": "Wheat needs water. The drought that began in 1932 caused widespread crop failures across the Great Plains, the USDA's conservation service records."
+    },
+    {
+      "from": "harvest",
+      "to": "leaving",
+      "sign": -1,
+      "strength": 2,
+      "why": "A farm family lives on what its fields grow. After failed harvest upon failed harvest, many families could no longer make a living, and they packed up and left."
+    },
+    {
+      "from": "conservation",
+      "to": "erosion",
+      "sign": -1,
+      "strength": 2,
+      "why": "Roots and crop stubble hold the soil, and windbreaks slow the wind at the ground. The Soil Conservation Service, created on April 27, 1935, spread demonstration projects across the country to show farmers how to protect their land."
+    }
+  ],
+  "levels": [
+    {
+      "id": "dust-1",
+      "title": "Breaking the sod",
+      "brief": "For thousands of years, grass covered the southern Great Plains. Settlers came with plows, and with a popular promise: \"rain follows the plow\". In the 1920s the plowing sped up. In the 1930s the dust storms came: on Black Sunday, April 14, 1935, a wall of dust raced south from Nebraska to Texas.",
+      "question": "Build a model that explains how plowing up the prairie changed the dust storms.",
+      "vars": ["plowing", "roots", "erosion", "storms", "rain"],
+      "intervention": { "var": "plowing", "dir": 1 },
+      "targets": [{ "var": "storms", "expect": "up" }],
+      "keyPath": ["plowing", "roots", "erosion", "storms"],
+      "hints": [
+        "What held the prairie soil in place before the plow came?",
+        "With the grass and its roots gone, what can a strong wind do to dry, bare soil?",
+        "Soil lifted by the wind is what a dust storm is made of."
+      ]
+    },
+    {
+      "id": "dust-2",
+      "title": "Two dollars a bushel",
+      "brief": "In 1910 a bushel of wheat sold for 80 cents. During World War I, with Russian grain cut off, the US government urged Plains farmers to plant more wheat and guaranteed them two dollars a bushel. Wheat farming boomed, and the plowing went on through the 1920s. One farmer isn't worried: \"Wheat is a grass too. A wheat field holds the soil just as well as the prairie did.\"",
+      "question": "Build a model that explains how the high price of wheat changed how much soil the wind blew away. Is the farmer right about wheat?",
+      "vars": ["wheatprice", "plowing", "roots", "erosion", "rain", "harvest"],
+      "intervention": { "var": "wheatprice", "dir": 1 },
+      "targets": [{ "var": "erosion", "expect": "up" }],
+      "keyPath": ["wheatprice", "plowing", "roots", "erosion"],
+      "hints": [
+        "A high price makes it worth growing more wheat. Where does the land for the new wheat fields come from?",
+        "Prairie grass keeps its roots in the ground all year. A wheat field is plowed, planted and harvested, and when the crop fails in a drought the field lies bare. Which holds the soil better?",
+        "Follow the chain: higher price → more prairie plowed up → fewer grass roots → …"
+      ]
+    },
+    {
+      "id": "dust-3",
+      "title": "Dust makes drought",
+      "brief": "Beginning in 1932, a long drought gripped the Great Plains. Crops failed, and the bare soil began to blow: on May 11, 1934, a dust storm carried Plains soil over Washington, D.C. and far out over the Atlantic. Decades later, NASA scientists used climate models to ask a strange question: did the dust change the weather too?",
+      "question": "Build a model that explains how the drought changed the dust storms. Then find the loop that made the drought itself worse.",
+      "vars": ["rain", "erosion", "storms", "roots", "harvest"],
+      "intervention": { "var": "rain", "dir": -1 },
+      "targets": [{ "var": "storms", "expect": "up" }],
+      "keyPath": ["rain", "erosion", "storms"],
+      "loop": {
+        "vars": ["rain", "erosion", "storms"],
+        "kind": "R",
+        "question": "What does a sky full of dust do to the sunlight, and so to the next rain?"
+      },
+      "hints": [
+        "Rain keeps soil damp and heavy. What happens to dry, loose soil in a strong wind?",
+        "Dust high in the air reflects sunlight back to space. With less sun warming the ground, less water evaporates. What does that mean for rain?",
+        "Follow the loop around: less rain → more soil blown away → more dust storms → … Does the change come back bigger or smaller?"
+      ]
+    },
+    {
+      "id": "dust-4",
+      "title": "Saving the soil",
+      "brief": "In March 1935, as Congress began hearings on a soil conservation law, dust clouds from the Plains darkened the sky over Washington. The soil scientist Hugh Hammond Bennett pointed out the window: this was what he had been talking about. On April 27, 1935, the Soil Conservation Service was created, and its demonstration projects spread across the country. A neighbor shrugs: \"Only rain can save a wheat crop. Nothing a farmer does makes any difference.\"",
+      "question": "Build a model that explains how soil conservation changed the wheat harvest. Is the neighbor right that only rain matters?",
+      "vars": ["conservation", "erosion", "storms", "harvest", "rain"],
+      "intervention": { "var": "conservation", "dir": 1 },
+      "targets": [{ "var": "harvest", "expect": "up" }],
+      "keyPath": ["conservation", "erosion", "storms", "harvest"],
+      "hints": [
+        "Plant cover and crop stubble hold the soil, and windbreaks slow the wind at the ground. What does that do to the soil blown away?",
+        "Less soil in the air means fewer and smaller dust storms. What had the storms been doing to the fields?",
+        "Rain matters too, but it is not the only way to the harvest: conservation → less soil blown away → fewer dust storms → …"
+      ]
+    },
+    {
+      "id": "dust-5",
+      "title": "Leaving the Plains",
+      "brief": "By the end of the 1930s, many farm families from the southern Plains had loaded what they owned into cars and trucks and headed west, many of them to California to look for work. A newspaper reader asks: \"Was it just bad weather that drove them out, or did the way the land was farmed play a part?\"",
+      "question": "Build a model that explains how plowing up the prairie changed the number of families leaving the Plains.",
+      "vars": ["plowing", "roots", "erosion", "storms", "harvest", "leaving", "rain"],
+      "intervention": { "var": "plowing", "dir": 1 },
+      "targets": [{ "var": "leaving", "expect": "up" }],
+      "keyPath": ["plowing", "roots", "erosion", "storms", "harvest", "leaving"],
+      "hints": [
+        "Start from the chain you built in case 1: prairie plowed up → … → dust storms.",
+        "What did year after year of dust storms do to the wheat harvest?",
+        "A farm family lives on what its fields grow. What happens when the harvest fails again and again?"
+      ]
+    }
+  ],
+  "misconceptions": [
+    {
+      "id": "rain-follows-plow",
+      "name": "Rain follows the plow",
+      "match": { "from": "plowing", "to": "rain", "sign": 1 },
+      "feedback": "In 1880, during an unusually wet spell, Samuel Aughey of the University of Nebraska claimed that breaking the prairie sod was bringing more rain. In 1881 Charles Dana Wilber called it \"rain follows the plow\", and railroads used the idea to draw settlers west. The droughts of the 1890s proved it wrong, says the National Park Service. Rain comes with the weather; the plow only left the soil bare.",
+      "question": "The 1880s happened to be wet years. Did the plow cause the extra rain, or did the two just come at the same time?"
+    },
+    {
+      "id": "wheat-holds-soil",
+      "name": "A wheat field holds the soil like prairie",
+      "match": { "from": "plowing", "to": "roots", "sign": 1 },
+      "feedback": "Wheat is a grass, but a wheat field is not a prairie. The native grasses kept a deep mat of roots in the ground year after year. A wheat field is plowed and replanted, and when the crop failed in the drought, the field lay bare. With the natural grasses gone, says the National Weather Service, there was nothing left to anchor the soil.",
+      "question": "In a year when the wheat crop failed, what was holding the soil of the field in place?"
+    }
+  ]
+}

@@ -4,3 +4,13 @@ dist/
 .DS_Store
 .vite/
 coverage/
+*.tsbuildinfo
+# Firebase: the web config is public, but each copy of the site keeps its own.
+.env.local
+.env.*.local
+.firebase/
+functions/lib/
+functions/src/packs/
+
+# Firebase emulator logs
+*-debug.log

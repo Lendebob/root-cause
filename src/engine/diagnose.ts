@@ -3,10 +3,11 @@ import { linksReaching, normalizeLinks, simulate, type SimResult } from './simul
 import { linkId, type CausalLink, type Effect, type ExpertLink, type Level, type Misconception, type Pack, type Sign } from './types';
 
 /**
- * deep    right answer, right mechanism (and the case's feedback loop, if it has one)
- * shallow right answer, but a step of the mechanism is skipped (A->C instead of A->B->C) or the loop is missing
- * lucky   right answer, wrong reason (another route, cancelling sign errors, a known misconception, a loop with a wrong sign)
+ * deep    right answer, right mechanism
+ * shallow right answer, but a step of the mechanism is skipped (A->C instead of A->B->C)
+ * lucky   right answer, wrong reason (another route, cancelling sign errors, a known misconception)
  * wrong   wrong answer
+ * A case's feedback loop is a bonus on top of the verdict: see `loopStatus`.
  */
 export type Verdict = 'deep' | 'shallow' | 'lucky' | 'wrong';
 
@@ -76,6 +77,7 @@ function checkChain(
   vars: string[],
   cyclic: boolean,
   expertById: Map<string, ExpertLink>,
+  expertNet: (from: string, to: string) => Effect,
   learner: CausalLink[],
   learnerById: Map<string, CausalLink>,
 ): ChainCheck {
@@ -98,8 +100,14 @@ function checkChain(
     if (a === undefined || b === undefined) continue;
     const steps = jumped(a, b);
     if (steps.length === 0) continue;
-    if (expertById.has(linkId(l.from, l.to))) continue; // a real link, not a compression
     const sign = steps.reduce<number>((p, i) => p * signs[i], 1) > 0 ? 1 : -1;
+    // A link along a real expert link is that link, not a compression. Unless its sign is the
+    // opposite one and sums up the whole chain: "more algae, less oxygen" is true overall,
+    // because decomposition outweighs photosynthesis.
+    const direct = expertById.get(linkId(l.from, l.to));
+    if (direct && (direct.sign === l.sign || l.sign !== sign || expertNet(l.from, l.to) !== (sign > 0 ? 'up' : 'down'))) {
+      continue;
+    }
     if (l.sign === sign) shortcuts.push({ link: l, steps });
     else badShortcuts.push(l);
   }
@@ -120,6 +128,26 @@ export function levelExpertLinks(pack: Pack, level: Level): ExpertLink[] {
   return pack.links.filter((l) => vars.has(l.from) && vars.has(l.to));
 }
 
+/**
+ * Whether a case needs the strength dots: only when its expert model pushes a target both ways, so
+ * that which effect is stronger decides the answer. Elsewhere every arrow keeps the normal strength.
+ */
+export function needsStrength(pack: Pack, level: Level): boolean {
+  const sim = simulate(levelExpertLinks(pack, level), level.intervention);
+  return level.targets.some((t) => {
+    const paths = sim.paths[t.var] ?? [];
+    return paths.some((p) => p.value > 0) && paths.some((p) => p.value < 0);
+  });
+}
+
+/** Stars for a run: 3 for the full solution, where a case with a feedback loop keeps its third star
+ *  for the loop; one less after a revealed link; 1 for a right answer with the wrong reason. */
+export function starsFor(level: Level, d: Diagnosis, revealed: boolean): number {
+  if (d.verdict !== 'deep') return d.answerCorrect ? 1 : 0;
+  const full = !level.loop || d.loopStatus === 'ok' ? 3 : 2;
+  return Math.max(1, full - (revealed ? 1 : 0));
+}
+
 export function diagnose(pack: Pack, level: Level, learnerInput: CausalLink[]): Diagnosis {
   const expert = levelExpertLinks(pack, level);
   const expertById = new Map(expert.map((l) => [linkId(l.from, l.to), l]));
@@ -135,19 +163,30 @@ export function diagnose(pack: Pack, level: Level, learnerInput: CausalLink[]): 
   });
   const answerCorrect = targets.every((t) => t.correct);
 
-  const key = checkChain(level.keyPath, false, expertById, learner, learnerById);
+  // The expert model's net effect of one variable on another, for links that sum up a chain.
+  const simFrom = new Map<string, SimResult>();
+  const expertNet = (from: string, to: string): Effect => {
+    let sim = simFrom.get(from);
+    if (!sim) {
+      sim = simulate(expert, { var: from, dir: 1 });
+      simFrom.set(from, sim);
+    }
+    return sim.effects[to] ?? 'none';
+  };
+
+  const key = checkChain(level.keyPath, false, expertById, expertNet, learner, learnerById);
   const loop = level.loop
-    ? checkChain(level.loop.vars, true, expertById, learner, learnerById)
+    ? checkChain(level.loop.vars, true, expertById, expertNet, learner, learnerById)
     : { steps: [], shortcuts: [], badShortcuts: [] };
 
   const carrying = linksReaching(learnerSim, level.targets.map((t) => t.var));
   const isCarrying = (l: CausalLink) => carrying.has(linkId(l.from, l.to));
 
+  const compressions = new Set([...key.shortcuts, ...key.badShortcuts, ...loop.shortcuts, ...loop.badShortcuts]);
   const wrongSign = learner.filter((l) => {
     const e = expertById.get(linkId(l.from, l.to));
-    return e !== undefined && e.sign !== l.sign;
+    return e !== undefined && e.sign !== l.sign && !compressions.has(l);
   });
-  const compressions = new Set([...key.shortcuts, ...key.badShortcuts, ...loop.shortcuts, ...loop.badShortcuts]);
   const extra = learner.filter((l) => !expertById.has(linkId(l.from, l.to)) && isCarrying(l) && !compressions.has(l));
 
   const levelVars = new Set(level.vars);
@@ -155,7 +194,8 @@ export function diagnose(pack: Pack, level: Level, learnerInput: CausalLink[]): 
     if (!levelVars.has(m.match.from) || !levelVars.has(m.match.to)) return false;
     const mine = learnerById.get(linkId(m.match.from, m.match.to));
     if (!mine || mine.sign !== m.match.sign) return false;
-    return (m.when ?? 'any') === 'any' || !answerCorrect;
+    // A 'wrong' misconception is a true link that only misleads when it leads to the wrong answer.
+    return (m.when ?? 'any') === 'any' || (!answerCorrect && isCarrying(mine));
   });
 
   // Loops never change a qualitative answer (a simple path cannot come back to where it started),
@@ -190,9 +230,9 @@ export function diagnose(pack: Pack, level: Level, learnerInput: CausalLink[]): 
     const keyComplete = key.steps.every((s) => s.status === 'ok');
     const keyCovered = key.steps.every((s) => s.status === 'ok' || s.status === 'shortcut');
     const wrongReasonCarried = wrongSign.some(isCarrying) || key.badShortcuts.some(isCarrying);
-    const loopDone = loopStatus === null || loopStatus === 'ok';
-    if (misconceptions.length > 0 || wrongReasonCarried || !keyCovered || loopStatus === 'wrong') verdict = 'lucky';
-    else if (keyComplete && loopDone) verdict = 'deep';
+    // The loop never decides the verdict: a right chain solves the case, and the loop earns a bonus star.
+    if (misconceptions.length > 0 || wrongReasonCarried || !keyCovered) verdict = 'lucky';
+    else if (keyComplete) verdict = 'deep';
     else verdict = 'shallow';
   }
 

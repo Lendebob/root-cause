@@ -1,0 +1,202 @@
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { caseTotals, cloudEnabled, listSection, useUser, type Totals } from '../community/cloud';
+import { average, checkTask, toFields, type CommunityTask } from '../community/task';
+import type { Pack } from '../engine/types';
+import { htmlLang, LANGS } from '../i18n';
+import { isDiscipline } from '../packs/disciplines';
+import { Icon } from './Icon';
+import { loadProgress } from './progress';
+import { Stars } from './ResultsPanel';
+import { editSectionHref, newTaskHref, playHref, subjectsHref, taskHref } from './route';
+import { useSettings } from './settings';
+import { PageHead } from './Shell';
+import { Meter, starsIn } from './SubjectsPage';
+import { useSection } from './useSection';
+
+/** Tasks people liked first: the average pulled towards 3 until a task has a few ratings. */
+const score = (t: CommunityTask) => (t.ratingSum + 3 * 2) / (t.ratingCount + 2);
+
+/** Only tasks that still pass every check are listed; a task stored by going around the site is skipped. */
+export function playable(pack: Pack, tasks: CommunityTask[]): CommunityTask[] {
+  return tasks
+    .filter((x) => x.packId === pack.id && checkTask(pack, toFields(x), x.id).problems.length === 0)
+    .sort((a, b) => score(b) - score(a) || b.updatedAt - a.updatedAt);
+}
+
+export function Rating({ task }: { task: Pick<CommunityTask, 'ratingSum' | 'ratingCount'> }) {
+  const { t } = useSettings();
+  if (task.ratingCount === 0) return <span className="rating none">{t('rating.none')}</span>;
+  const avg = average(task).toFixed(1);
+  return (
+    <span className="rating" role="img" aria-label={t('rating.summary', { avg, n: task.ratingCount })}>
+      <Icon name="star" size={16} />
+      <span aria-hidden="true">
+        {avg} <span className="muted">· {task.ratingCount}</span>
+      </span>
+    </span>
+  );
+}
+
+const langCode = (id: string) => LANGS.find((l) => l.id === id)?.id.toUpperCase() ?? id;
+
+type Loaded = CommunityTask[] | 'loading' | 'error' | 'off';
+
+/** A section, built in or a teacher's: its cases, and the tasks teachers wrote on its model. */
+export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }) {
+  const { t } = useSettings();
+  const found = useSection(packs, packId);
+  const user = useUser();
+  const progress = useMemo(loadProgress, []);
+  const [loaded, setLoaded] = useState<Loaded>(cloudEnabled ? 'loading' : 'off');
+  const [caseRatings, setCaseRatings] = useState<Record<string, Totals>>({});
+  const builtin = found.kind === 'builtin' ? found.pack : null;
+
+  useEffect(() => {
+    if (!cloudEnabled) return;
+    let live = true;
+    listSection(packId)
+      .then((xs) => live && setLoaded(xs))
+      .catch(() => live && setLoaded('error'));
+    return () => {
+      live = false;
+    };
+  }, [packId]);
+
+  useEffect(() => {
+    if (!builtin) return;
+    let live = true;
+    caseTotals(builtin.levels.map((l) => l.id))
+      .then((x) => live && setCaseRatings(x))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [builtin]);
+
+  if (found.kind === 'loading' || found.kind === 'missing') {
+    return (
+      <main className="page">
+        <PageHead
+          title={found.kind === 'loading' ? t('section.loadingTitle') : t('section.missing')}
+          lead={found.kind === 'loading' ? t('section.loading') : <a href={subjectsHref}>{t('section.allSubjects')}</a>}
+        />
+      </main>
+    );
+  }
+
+  const pack = found.pack;
+  const cloud = found.kind === 'cloud' ? found.section : null;
+  const own = !!cloud && typeof user === 'object' && user !== null && user.uid === cloud.ownerUid;
+  const canWrite = !cloud || own;
+  const next = pack.levels.findIndex((l) => (progress[l.id] ?? 0) === 0);
+  const tasks = Array.isArray(loaded) ? playable(pack, loaded) : [];
+
+  return (
+    <main className="page accented" style={{ '--accent': pack.accent ?? '#19699c' } as CSSProperties}>
+      <PageHead
+        trail={
+          <>
+            <a href={subjectsHref}>{t('nav.subjects')}</a> <span aria-hidden="true">/</span>{' '}
+            {isDiscipline(pack.discipline) ? t(`discipline.${pack.discipline}`) : pack.subject}
+          </>
+        }
+        title={pack.title}
+        lead={
+          <>
+            <p lang={cloud ? htmlLang(cloud.lang) : undefined}>{pack.intro}</p>
+            <p className="muted">{cloud ? t('model.by', { name: cloud.ownerName || t('section.teacher') }) : pack.audience}</p>
+          </>
+        }
+      >
+        {builtin && (
+          <a className="primary big" href={playHref(pack.id, next >= 0 ? next + 1 : 1)}>
+            {next > 0 ? t('section.continue', { n: next + 1 }) : t('section.start')}
+          </a>
+        )}
+        {cloud && tasks.length > 0 && (
+          <a className="primary big" href={taskHref(tasks[0].id)}>
+            {t('model.start')}
+          </a>
+        )}
+        {canWrite && (
+          <a className="secondary big" href={newTaskHref(pack.id)}>
+            <Icon name="plus" size={18} /> {t('section.write')}
+          </a>
+        )}
+        {own && cloud && (
+          <a className="secondary big" href={editSectionHref(cloud.id)}>
+            {t('model.edit')}
+          </a>
+        )}
+        {builtin && <Meter value={starsIn(progress, builtin)} max={builtin.levels.length * 3} />}
+      </PageHead>
+
+      {builtin && (
+        <section className="task-group">
+          <h2>{t('section.cases.title')}</h2>
+          <ol className="task-list">
+            {builtin.levels.map((l, i) => (
+              <li key={l.id}>
+                <a className="task-row" href={playHref(pack.id, i + 1)}>
+                  <span className="task-num">{i + 1}</span>
+                  <span className="task-main">
+                    <span className="task-title">{l.title}</span>
+                    <span className="task-sub">{l.brief}</span>
+                  </span>
+                  {caseRatings[l.id] && <Rating task={caseRatings[l.id]} />}
+                  <Stars n={progress[l.id] ?? 0} />
+                  <Icon name="next" />
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <section className="task-group">
+        <h2>{cloud ? t('model.tasks') : t('section.teachers.title')}</h2>
+        {!cloud && <p className="muted">{t('section.teachers.lead')}</p>}
+        {loaded === 'off' && <p className="empty">{t('section.teachers.off')}</p>}
+        {loaded === 'loading' && <p className="empty">{t('section.loading')}</p>}
+        {loaded === 'error' && <p className="empty">{t('section.error')}</p>}
+        {Array.isArray(loaded) && tasks.length === 0 && (
+          <p className="empty">
+            {canWrite ? (
+              <>
+                {t('section.teachers.none')} <a href={newTaskHref(pack.id)}>{t('section.teachers.first')}</a>
+              </>
+            ) : (
+              t('model.noTasks')
+            )}
+          </p>
+        )}
+        {tasks.length > 0 && (
+          <ul className="task-list">
+            {tasks.map((x) => (
+              <li key={x.id}>
+                <a className="task-row" href={taskHref(x.id)}>
+                  <span className="task-num teacher" aria-hidden="true">
+                    <Icon name="teach" size={18} />
+                  </span>
+                  <span className="task-main" lang={htmlLang(x.lang)}>
+                    <span className="task-title">{x.title}</span>
+                    <span className="task-sub">{x.brief}</span>
+                  </span>
+                  <span className="task-meta">
+                    <span>{x.ownerName || t('section.teacher')}</span>
+                    <span className="lang-code" title={LANGS.find((l) => l.id === x.lang)?.name}>
+                      {langCode(x.lang)}
+                    </span>
+                  </span>
+                  <Rating task={x} />
+                  <Stars n={progress[`c-${x.id}`] ?? 0} />
+                  <Icon name="next" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  );
+}

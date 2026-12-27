@@ -1,0 +1,385 @@
+{
+  "id": "flu",
+  "mechanic": "causal",
+  "title": "Flu Season",
+  "subject": "Health · Infectious disease",
+  "discipline": "health",
+  "audience": "Grades 7–12",
+  "intro": "One sick student, a crowded school and a few weeks of winter. Five cases about how the flu spreads, why an outbreak ends, and what really protects people.",
+  "accent": "#7b5088",
+  "sources": [
+    {
+      "title": "CDC, How Flu Spreads",
+      "url": "https://www.cdc.gov/flu/spread/index.html"
+    },
+    {
+      "title": "CDC, Misconceptions About Seasonal Flu and Flu Vaccines",
+      "url": "https://www.cdc.gov/flu/prevention/misconceptions.html"
+    },
+    {
+      "title": "CDC, Vaccines for Family and Caregivers",
+      "url": "https://www.cdc.gov/vaccines-pregnancy/about/vaccines-family-caregivers.html"
+    },
+    {
+      "title": "CDC, Vaccine Glossary (community immunity)",
+      "url": "https://www.cdc.gov/vaccines/glossary/index.html"
+    },
+    {
+      "title": "CDC, About Handwashing",
+      "url": "https://www.cdc.gov/clean-hands/about/index.html"
+    },
+    {
+      "title": "CDC, Healthy Habits: Antibiotic Do's and Don'ts",
+      "url": "https://www.cdc.gov/antibiotic-use/about/index.html"
+    },
+    {
+      "title": "CDC, About Antimicrobial Resistance",
+      "url": "https://www.cdc.gov/antimicrobial-resistance/about/index.html"
+    }
+  ],
+  "variables": [
+    {
+      "id": "contacts",
+      "label": "Close contacts",
+      "desc": "How many people each student is close to during the day: talking, sitting, playing."
+    },
+    {
+      "id": "sick",
+      "label": "Contagious people",
+      "desc": "People who have the flu right now and can pass it on."
+    },
+    {
+      "id": "newcases",
+      "label": "New infections",
+      "desc": "How many people catch the flu each day."
+    },
+    {
+      "id": "susceptible",
+      "label": "People who can still catch it",
+      "desc": "People who are not yet immune to this flu virus."
+    },
+    {
+      "id": "vaccine",
+      "label": "Flu vaccination",
+      "desc": "How many people got this season's flu vaccine."
+    },
+    {
+      "id": "baby",
+      "label": "Babies who catch the flu",
+      "desc": "Babies younger than 6 months who catch the flu. They are too young for the vaccine."
+    },
+    {
+      "id": "handwash",
+      "label": "Handwashing",
+      "desc": "How often people wash their hands with soap and water."
+    },
+    {
+      "id": "germs",
+      "label": "Germs on hands",
+      "desc": "Flu viruses that end up on people's hands, from coughs, sneezes and shared surfaces."
+    },
+    {
+      "id": "antibiotics",
+      "label": "Antibiotics",
+      "desc": "Medicines that kill bacteria."
+    },
+    {
+      "id": "resistant",
+      "label": "Resistant bacteria",
+      "desc": "Bacteria that antibiotics can no longer kill."
+    },
+    {
+      "id": "hardcases",
+      "label": "Hard-to-treat infections",
+      "desc": "Infections that are difficult, and sometimes impossible, to treat."
+    }
+  ],
+  "links": [
+    {
+      "from": "contacts",
+      "to": "newcases",
+      "sign": 1,
+      "strength": 2,
+      "why": "The flu spreads mainly by droplets made when people with flu cough, sneeze or talk, says the CDC. The more people you are close to, the more chances the virus has to jump."
+    },
+    {
+      "from": "sick",
+      "to": "newcases",
+      "sign": 1,
+      "strength": 2,
+      "why": "Every contagious person can pass the flu on, so the more of them there are, the more people catch it each day."
+    },
+    {
+      "from": "newcases",
+      "to": "sick",
+      "sign": 1,
+      "strength": 2,
+      "why": "Each new infection is one more person who will soon be contagious too."
+    },
+    {
+      "from": "newcases",
+      "to": "susceptible",
+      "sign": -1,
+      "strength": 2,
+      "why": "People who catch the flu and recover are immune to that virus, so each new infection leaves one fewer person who can still catch it."
+    },
+    {
+      "from": "susceptible",
+      "to": "newcases",
+      "sign": 1,
+      "strength": 2,
+      "why": "The flu can only spread to people who can still catch it. With fewer of them left, each sick person passes it on to fewer others."
+    },
+    {
+      "from": "vaccine",
+      "to": "susceptible",
+      "sign": -1,
+      "strength": 2,
+      "why": "A flu vaccine helps the body build defenses against the virus before it arrives, so fewer people can catch it."
+    },
+    {
+      "from": "sick",
+      "to": "baby",
+      "sign": 1,
+      "strength": 2,
+      "why": "Babies catch the flu from the people around them. The CDC calls it community immunity: when enough people are immune, the virus has little chance to spread, and even newborns get some protection."
+    },
+    {
+      "from": "handwash",
+      "to": "germs",
+      "sign": -1,
+      "strength": 2,
+      "why": "Washing with soap and water removes germs from hands. The CDC says it helps prevent the spread of respiratory infections."
+    },
+    {
+      "from": "germs",
+      "to": "newcases",
+      "sign": 1,
+      "strength": 1,
+      "why": "Germs spread when people touch their eyes, nose and mouth with unwashed hands. It is a less common route than droplets, but a real one."
+    },
+    {
+      "from": "antibiotics",
+      "to": "resistant",
+      "sign": 1,
+      "strength": 2,
+      "why": "Any time antibiotics are used, they can contribute to antibiotic resistance, says the CDC: the bacteria that survive the drug multiply."
+    },
+    {
+      "from": "resistant",
+      "to": "hardcases",
+      "sign": 1,
+      "strength": 2,
+      "why": "Resistant infections can be difficult, and sometimes impossible, to treat."
+    }
+  ],
+  "levels": [
+    {
+      "id": "flu-1",
+      "title": "One cough",
+      "brief": "It's the week of the school play: rehearsals every afternoon, everyone packed into the hall. On Monday one actor comes in with the flu. By Friday five classmates are sick, and the week after, twenty more.",
+      "question": "Build a model that explains how the crowded rehearsals change the number of contagious students. Then find the loop that makes the outbreak grow faster and faster.",
+      "vars": [
+        "contacts",
+        "newcases",
+        "sick",
+        "antibiotics"
+      ],
+      "intervention": {
+        "var": "contacts",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "sick",
+          "expect": "up"
+        }
+      ],
+      "keyPath": [
+        "contacts",
+        "newcases",
+        "sick"
+      ],
+      "loop": {
+        "vars": [
+          "sick",
+          "newcases"
+        ],
+        "kind": "R",
+        "question": "What does each newly sick student do, once they are contagious?"
+      },
+      "hints": [
+        "The flu spreads mainly through droplets when sick people cough, sneeze or talk. What do more close contacts give the virus?",
+        "Each person who catches the flu soon becomes contagious too. What does that do to the number of new infections the next day?",
+        "Follow the loop around: more sick students → more new infections → … Does the change come back bigger or smaller?"
+      ]
+    },
+    {
+      "id": "flu-2",
+      "title": "Why it stopped",
+      "brief": "In January the flu swept through Northside School. Then, in February, it faded away, even though nobody closed the school and the virus was still around. The principal asks your class: why did the outbreak end by itself?",
+      "question": "Build a model that explains how more contagious students change the number of students who can still catch the flu. Then find the loop that ends the outbreak.",
+      "vars": [
+        "sick",
+        "newcases",
+        "susceptible",
+        "contacts"
+      ],
+      "intervention": {
+        "var": "sick",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "susceptible",
+          "expect": "down"
+        }
+      ],
+      "keyPath": [
+        "sick",
+        "newcases",
+        "susceptible"
+      ],
+      "loop": {
+        "vars": [
+          "newcases",
+          "susceptible"
+        ],
+        "kind": "B",
+        "question": "Can a student who has just recovered from this flu catch the same virus again right away?"
+      },
+      "hints": [
+        "Each student who catches the flu and recovers is now immune to that virus. What does that do to the number who can still catch it?",
+        "The virus can only jump to people who can still catch it. What happens to new infections as there are fewer of them?",
+        "Follow the loop: more infections → fewer people left to infect → … Does the change come back bigger or smaller?"
+      ]
+    },
+    {
+      "id": "flu-3",
+      "title": "Protecting Mia",
+      "brief": "Mia is four months old: too young for a flu vaccine, which starts at six months. Babies her age are at high risk of serious flu complications. So in October her parents, her big brother and his whole class get vaccinated. Mia herself gets no shot at all.",
+      "question": "Build a model that explains how vaccinating the people around Mia changes her chances of catching the flu.",
+      "vars": [
+        "vaccine",
+        "susceptible",
+        "newcases",
+        "sick",
+        "baby",
+        "antibiotics"
+      ],
+      "intervention": {
+        "var": "vaccine",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "baby",
+          "expect": "down"
+        }
+      ],
+      "keyPath": [
+        "vaccine",
+        "susceptible",
+        "newcases",
+        "sick",
+        "baby"
+      ],
+      "hints": [
+        "A vaccine helps a person's body build defenses before the virus arrives. What does that do to the number of people who can catch the flu?",
+        "With fewer people who can catch it, what happens to new infections, and to the number of contagious people around Mia?",
+        "Mia can only catch the flu from someone who has it. Vaccinating the people around her protects her too."
+      ]
+    },
+    {
+      "id": "flu-4",
+      "title": "Clean hands",
+      "brief": "Northside School puts soap by every classroom sink and starts a handwashing challenge before lunch. A student rolls her eyes: “The flu flies through the air. Hands have nothing to do with it.”",
+      "question": "Build a model that explains how more handwashing changes the number of contagious students. Is the student right?",
+      "vars": [
+        "handwash",
+        "germs",
+        "newcases",
+        "sick",
+        "antibiotics"
+      ],
+      "intervention": {
+        "var": "handwash",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "sick",
+          "expect": "down"
+        }
+      ],
+      "keyPath": [
+        "handwash",
+        "germs",
+        "newcases",
+        "sick"
+      ],
+      "hints": [
+        "When someone coughs into their hand or touches a shared desk, where do the germs end up?",
+        "Germs on hands get in when people touch their eyes, nose and mouth. What do soap and water do to those germs?",
+        "Fewer germs on hands, fewer new infections, and fewer contagious students a few days later."
+      ]
+    },
+    {
+      "id": "flu-5",
+      "title": "A pill for the flu?",
+      "brief": "Half the class is home with the flu. Several parents ask the doctor for antibiotics “so the kids get better faster.” The doctor says no, and explains that taking them anyway is not harmless either.",
+      "question": "Build a model that explains how using more antibiotics changes the number of infections that are hard to treat. Why did the doctor say no?",
+      "vars": [
+        "antibiotics",
+        "resistant",
+        "hardcases",
+        "sick",
+        "newcases"
+      ],
+      "intervention": {
+        "var": "antibiotics",
+        "dir": 1
+      },
+      "targets": [
+        {
+          "var": "hardcases",
+          "expect": "up"
+        }
+      ],
+      "keyPath": [
+        "antibiotics",
+        "resistant",
+        "hardcases"
+      ],
+      "hints": [
+        "Antibiotics kill bacteria. What causes the flu: bacteria or a virus?",
+        "Every time antibiotics are used, the bacteria they can't kill survive and multiply. What does that do to resistant bacteria?",
+        "Resistant bacteria cause infections that are hard, and sometimes impossible, to treat."
+      ]
+    }
+  ],
+  "misconceptions": [
+    {
+      "id": "vaccine-gives-flu",
+      "name": "A flu shot gives you the flu",
+      "match": {
+        "from": "vaccine",
+        "to": "sick",
+        "sign": 1
+      },
+      "feedback": "Flu vaccines cannot cause flu illness, says the CDC: flu shots are made with inactivated (killed) viruses or with only a single protein from the virus. A sore arm, or a low-grade fever and aches, can happen. That is the body building its defenses, not the flu.",
+      "question": "What does a vaccine teach the body to do before the real virus arrives?"
+    },
+    {
+      "id": "antibiotics-cure-flu",
+      "name": "Antibiotics cure the flu",
+      "match": {
+        "from": "antibiotics",
+        "to": "sick",
+        "sign": -1
+      },
+      "feedback": "Antibiotics do not work on viruses, says the CDC, and the flu is caused by a virus. Taking antibiotics when you don't need them will not help you, and their side effects can still cause harm.",
+      "question": "Antibiotics kill bacteria. What kind of germ causes the flu?"
+    }
+  ]
+}

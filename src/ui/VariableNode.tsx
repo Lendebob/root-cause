@@ -1,19 +1,15 @@
 import { Handle, Position, useConnection, type NodeProps } from '@xyflow/react';
-import type { Effect } from '../engine/types';
 import type { VarNode } from './flowTypes';
 import { useLevelCtx } from './levelContext';
-
-export const EFFECT_TEXT: Record<Effect, string> = {
-  up: '↑ rises',
-  down: '↓ falls',
-  mixed: '? both ways',
-  none: '– no change',
-};
+import { useSettings } from './settings';
 
 export function VariableNodeView({ id, data }: NodeProps<VarNode>) {
   const ctx = useLevelCtx();
-  // Only re-render when this card starts or stops being a possible drop target.
-  const isDropTarget = useConnection((c) => c.inProgress && c.fromNode.id !== id);
+  const { t } = useSettings();
+  // Only re-render when this card starts or stops being a possible drop target. A link drawn from
+  // a card's right dot ends on a cause's effect; one drawn from its left ring ends on its cause.
+  const dropAs = useConnection((c) => (c.inProgress && c.fromNode.id !== id ? c.fromHandle.type : null));
+  const isDropTarget = dropAs !== null;
   const effect = ctx.effectShown(id);
 
   const classes = ['var-node', `role-${data.role}`];
@@ -21,28 +17,28 @@ export function VariableNodeView({ id, data }: NodeProps<VarNode>) {
   if (isDropTarget) classes.push('drop-target');
 
   return (
-    <div className={classes.join(' ')} title={data.desc}>
-      {data.role === 'intervention' && <div className="tag">You change this</div>}
-      {data.role === 'target' && <div className="tag">Predict this</div>}
-      <div className="label">{data.label}</div>
+    <div className={classes.join(' ')} title={ctx.descOf(id)}>
+      {data.role === 'intervention' && <div className="tag">{t('card.change')}</div>}
+      {data.role === 'target' && <div className="tag">{t('card.predict')}</div>}
+      <div className="label">{ctx.labelOf(id)}</div>
       {data.role === 'intervention' ? (
-        <div className={`effect ${data.dir === -1 ? 'down' : 'up'}`}>{data.dir === -1 ? '↓ less' : '↑ more'}</div>
+        <div className={`effect ${data.dir === -1 ? 'down' : 'up'}`}>{t(data.dir === -1 ? 'card.less' : 'card.more')}</div>
       ) : (
-        effect && <div className={`effect ${effect} arrived`}>{EFFECT_TEXT[effect]}</div>
+        effect && <div className={`effect ${effect} arrived`}>{t(`effect.${effect}`)}</div>
       )}
 
-      {/* Edges attach to "in"/"out"; their drawing is computed from the card borders. */}
-      <Handle id="in" type="target" position={Position.Left} className="handle-in" isConnectable={false} />
+      {/* Arrows run from the right dot ("out") of a cause to the left ring ("in-knob") of its effect. */}
+      <Handle id="in-knob" type="target" position={Position.Left} className="knob knob-in" title={t('card.knobIn')} />
       {isDropTarget && (
-        <Handle id="drop" type="target" position={Position.Left} className="handle-drop" isConnectableStart={false} />
+        <Handle
+          id="drop"
+          type={dropAs === 'target' ? 'source' : 'target'}
+          position={Position.Left}
+          className="handle-drop"
+          isConnectableStart={false}
+        />
       )}
-      <Handle
-        id="out"
-        type="source"
-        position={Position.Right}
-        className="knob"
-        title="Drag to another card to draw a cause → effect arrow"
-      />
+      <Handle id="out" type="source" position={Position.Right} className="knob" title={t('card.knob')} />
     </div>
   );
 }

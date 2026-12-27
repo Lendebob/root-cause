@@ -76,9 +76,12 @@ export function validatePack(pack: Pack): string[] {
     const solved = diagnose(pack, level, solution);
     if (solved.verdict !== 'deep') err(`${at}: the key path solution is judged "${solved.verdict}", not "deep"`);
     if (level.loop) {
+      if (solved.loopStatus !== 'ok') err(`${at}: the solution does not close the loop (loop "${solved.loopStatus}")`);
+      // The loop is a bonus: the chain alone solves the case, and does not close the loop by itself.
       const chainOnly = solution.filter((l) => kp.some((v, i) => v === l.from && kp[i + 1] === l.to));
-      const verdict = diagnose(pack, level, chainOnly).verdict;
-      if (verdict !== 'shallow') err(`${at}: the key path without the loop is judged "${verdict}", not "shallow"`);
+      const chain = diagnose(pack, level, chainOnly);
+      if (chain.verdict !== 'deep') err(`${at}: the key path without the loop is judged "${chain.verdict}", not "deep"`);
+      if (chain.loopStatus === 'ok') err(`${at}: the key path alone already closes the loop, so it is no bonus`);
     }
 
     for (const m of pack.misconceptions) {

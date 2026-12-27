@@ -1,0 +1,131 @@
+{
+  "title": "La saison de la grippe",
+  "subject": "Santé · Maladies infectieuses",
+  "audience": "12–18 ans",
+  "intro": "Un élève malade, une école bondée et quelques semaines d’hiver. Cinq cas sur la façon dont la grippe se propage, sur ce qui met fin à une épidémie et sur ce qui protège vraiment les gens.",
+  "variables": {
+    "contacts": {
+      "label": "Contacts rapprochés",
+      "desc": "Le nombre de personnes dont chaque élève est proche pendant la journée : pour parler, s’asseoir, jouer."
+    },
+    "sick": {
+      "label": "Personnes contagieuses",
+      "desc": "Les personnes qui ont la grippe en ce moment et peuvent la transmettre."
+    },
+    "newcases": {
+      "label": "Nouvelles infections",
+      "desc": "Le nombre de personnes qui attrapent la grippe chaque jour."
+    },
+    "susceptible": {
+      "label": "Personnes qui peuvent encore l’attraper",
+      "desc": "Les personnes qui ne sont pas encore immunisées contre ce virus de la grippe."
+    },
+    "vaccine": {
+      "label": "Vaccination contre la grippe",
+      "desc": "Le nombre de personnes qui ont reçu le vaccin contre la grippe de cette saison."
+    },
+    "baby": {
+      "label": "Bébés qui attrapent la grippe",
+      "desc": "Les bébés de moins de 6 mois qui attrapent la grippe. Ils sont trop jeunes pour le vaccin."
+    },
+    "handwash": {
+      "label": "Lavage des mains",
+      "desc": "La fréquence à laquelle les gens se lavent les mains à l’eau et au savon."
+    },
+    "germs": {
+      "label": "Microbes sur les mains",
+      "desc": "Les virus de la grippe qui finissent sur les mains, à cause de la toux, des éternuements et des surfaces partagées."
+    },
+    "antibiotics": {
+      "label": "Antibiotiques",
+      "desc": "Des médicaments qui tuent les bactéries."
+    },
+    "resistant": {
+      "label": "Bactéries résistantes",
+      "desc": "Des bactéries que les antibiotiques ne peuvent plus tuer."
+    },
+    "hardcases": {
+      "label": "Infections difficiles à soigner",
+      "desc": "Des infections difficiles, et parfois impossibles, à soigner."
+    }
+  },
+  "links": {
+    "contacts->newcases": "La grippe se propage surtout par les gouttelettes émises quand les personnes malades toussent, éternuent ou parlent, selon les Centres pour le contrôle et la prévention des maladies des États-Unis (CDC). Plus tu es proche de gens, plus le virus a de chances de passer de l’un à l’autre.",
+    "sick->newcases": "Chaque personne contagieuse peut transmettre la grippe, donc plus il y en a, plus de gens l’attrapent chaque jour.",
+    "newcases->sick": "Chaque nouvelle infection, c’est une personne de plus qui sera bientôt contagieuse elle aussi.",
+    "newcases->susceptible": "Les personnes qui attrapent la grippe et guérissent sont immunisées contre ce virus, donc chaque nouvelle infection laisse une personne de moins qui peut encore l’attraper.",
+    "susceptible->newcases": "La grippe ne peut passer qu’aux personnes qui peuvent encore l’attraper. Quand il en reste moins, chaque malade la transmet à moins de gens.",
+    "vaccine->susceptible": "Un vaccin contre la grippe aide le corps à préparer ses défenses contre le virus avant son arrivée, donc moins de personnes peuvent l’attraper.",
+    "sick->baby": "Les bébés attrapent la grippe par les personnes qui les entourent. Les CDC appellent cela l’immunité collective : quand assez de personnes sont immunisées, le virus a peu de chances de se propager, et même les nouveau-nés sont un peu protégés.",
+    "handwash->germs": "Se laver les mains à l’eau et au savon enlève les microbes. Selon les CDC, cela aide à prévenir la propagation des infections respiratoires.",
+    "germs->newcases": "Les microbes se propagent quand les gens se touchent les yeux, le nez et la bouche avec des mains non lavées. C’est une voie moins fréquente que les gouttelettes, mais bien réelle.",
+    "antibiotics->resistant": "Chaque fois qu’on utilise des antibiotiques, ils peuvent contribuer à la résistance aux antibiotiques, selon les CDC : les bactéries qui survivent au médicament se multiplient.",
+    "resistant->hardcases": "Les infections résistantes peuvent être difficiles, et parfois impossibles, à soigner."
+  },
+  "levels": {
+    "flu-1": {
+      "title": "Une toux",
+      "brief": "C’est la semaine du spectacle de l’école : répétitions tous les après-midi, tout le monde entassé dans la grande salle. Lundi, un acteur arrive avec la grippe. Vendredi, cinq camarades sont malades, et la semaine suivante, vingt de plus.",
+      "question": "Construis un modèle qui explique comment les répétitions bondées changent le nombre d’élèves contagieux. Puis trouve la boucle qui fait grossir l’épidémie de plus en plus vite.",
+      "hints": [
+        "La grippe se transmet surtout par des gouttelettes quand les malades toussent, éternuent ou parlent. Que donnent au virus plus de contacts rapprochés ?",
+        "Chaque personne qui attrape la grippe devient bientôt contagieuse elle aussi. Qu’est-ce que cela fait au nombre de nouvelles infections le lendemain ?",
+        "Fais le tour de la boucle : plus d’élèves malades → plus de nouvelles infections → … Le changement revient-il plus grand ou plus petit ?"
+      ],
+      "loopQuestion": "Que fait chaque élève tombé malade, une fois qu’il est contagieux ?"
+    },
+    "flu-2": {
+      "title": "Pourquoi ça s’est arrêté",
+      "brief": "En janvier, la grippe a balayé l’école Northside. Puis, en février, elle s’est éteinte, alors que personne n’avait fermé l’école et que le virus circulait toujours. La directrice pose la question à ta classe : pourquoi l’épidémie s’est-elle arrêtée toute seule ?",
+      "question": "Construis un modèle qui explique comment plus d’élèves contagieux changent le nombre d’élèves qui peuvent encore attraper la grippe. Puis trouve la boucle qui met fin à l’épidémie.",
+      "hints": [
+        "Chaque élève qui attrape la grippe et guérit est désormais immunisé contre ce virus. Qu’est-ce que cela fait au nombre de ceux qui peuvent encore l’attraper ?",
+        "Le virus ne peut passer qu’aux personnes qui peuvent encore l’attraper. Qu’arrive-t-il aux nouvelles infections quand il en reste moins ?",
+        "Fais le tour de la boucle : plus d’infections → moins de personnes à infecter → … Le changement revient-il plus grand ou plus petit ?"
+      ],
+      "loopQuestion": "Un élève qui vient de guérir de cette grippe peut-il tout de suite rattraper le même virus ?"
+    },
+    "flu-3": {
+      "title": "Protéger Mia",
+      "brief": "Mia a quatre mois : elle est trop jeune pour le vaccin contre la grippe, qui se fait à partir de six mois. Les bébés de son âge courent un risque élevé de complications graves de la grippe. Alors en octobre, ses parents, son grand frère et toute sa classe se font vacciner. Mia, elle, ne reçoit aucune piqûre.",
+      "question": "Construis un modèle qui explique comment la vaccination des personnes autour de Mia change ses risques d’attraper la grippe.",
+      "hints": [
+        "Un vaccin aide le corps à préparer ses défenses avant l’arrivée du virus. Qu’est-ce que cela fait au nombre de personnes qui peuvent attraper la grippe ?",
+        "Avec moins de personnes qui peuvent l’attraper, qu’arrive-t-il aux nouvelles infections, et au nombre de personnes contagieuses autour de Mia ?",
+        "Mia ne peut attraper la grippe que de quelqu’un qui l’a. Vacciner les personnes autour d’elle la protège aussi."
+      ]
+    },
+    "flu-4": {
+      "title": "Des mains propres",
+      "brief": "L’école Northside installe du savon à chaque lavabo des salles de classe et lance un défi : se laver les mains avant le déjeuner. Une élève lève les yeux au ciel : « La grippe vole dans l’air. Les mains n’y sont pour rien. »",
+      "question": "Construis un modèle qui explique comment se laver plus souvent les mains change le nombre d’élèves contagieux. L’élève a-t-elle raison ?",
+      "hints": [
+        "Quand quelqu’un tousse dans sa main ou touche un bureau partagé, où finissent les microbes ?",
+        "Les microbes des mains entrent quand on se touche les yeux, le nez et la bouche. Que font l’eau et le savon à ces microbes ?",
+        "Moins de microbes sur les mains, moins de nouvelles infections, et moins d’élèves contagieux quelques jours plus tard."
+      ]
+    },
+    "flu-5": {
+      "title": "Un comprimé contre la grippe ?",
+      "brief": "La moitié de la classe est à la maison avec la grippe. Plusieurs parents demandent des antibiotiques à la médecin « pour que les enfants guérissent plus vite ». Elle refuse, et explique qu’en prendre quand même n’est pas sans danger non plus.",
+      "question": "Construis un modèle qui explique comment l’usage de plus d’antibiotiques change le nombre d’infections difficiles à soigner. Pourquoi la médecin a-t-elle refusé ?",
+      "hints": [
+        "Les antibiotiques tuent les bactéries. Qu’est-ce qui cause la grippe : des bactéries ou un virus ?",
+        "Chaque fois qu’on utilise des antibiotiques, les bactéries qu’ils ne tuent pas survivent et se multiplient. Qu’est-ce que cela fait aux bactéries résistantes ?",
+        "Les bactéries résistantes causent des infections difficiles, et parfois impossibles, à soigner."
+      ]
+    }
+  },
+  "misconceptions": {
+    "vaccine-gives-flu": {
+      "name": "Le vaccin donne la grippe",
+      "feedback": "Les vaccins contre la grippe ne peuvent pas donner la grippe, selon les CDC : ils sont fabriqués avec des virus inactivés (tués) ou avec une seule protéine du virus. Un bras douloureux, ou un peu de fièvre et des courbatures, peuvent arriver. C’est le corps qui prépare ses défenses, pas la grippe.",
+      "question": "Qu’est-ce qu’un vaccin apprend au corps à faire avant l’arrivée du vrai virus ?"
+    },
+    "antibiotics-cure-flu": {
+      "name": "Les antibiotiques guérissent la grippe",
+      "feedback": "Les antibiotiques n’agissent pas sur les virus, selon les CDC, et la grippe est causée par un virus. Prendre des antibiotiques quand on n’en a pas besoin n’aidera pas, et leurs effets indésirables peuvent quand même faire du mal.",
+      "question": "Les antibiotiques tuent les bactéries. Quel genre de microbe cause la grippe ?"
+    }
+  }
+}

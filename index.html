@@ -4,7 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Root Cause: build a cause-and-effect model of a real phenomenon and find out whether you are right for the right reason." />
+    <meta name="theme-color" content="#fffcf4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171d23" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Root Cause</title>
+    <script>
+      // The theme before the first paint, by the same rule as src/ui/settings.tsx: saved choice, else the system's.
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem('rootcause.theme');
+        } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark' && theme !== 'contrast') {
+          theme = matchMedia('(prefers-contrast: more)').matches
+            ? 'contrast'
+            : matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

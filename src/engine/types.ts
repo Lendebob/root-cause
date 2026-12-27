@@ -73,7 +73,7 @@ export interface Level {
 /**
  * A known wrong idea, recognised by a link pattern in the learner's model.
  * `when: 'wrong'` is for links that are true in reality but become a misconception
- * only when they lead to a wrong prediction (for example "algae make oxygen").
+ * only when they carry the effect to a wrong prediction (for example "algae make oxygen").
  */
 export interface Misconception {
   id: string;
@@ -94,6 +94,8 @@ export interface Pack {
   id: string;
   mechanic: 'causal';
   title: string;
+  /** The school subject the pack belongs to, such as "history"; a subject can hold several packs. */
+  discipline: string;
   subject: string;
   audience: string;
   intro: string;

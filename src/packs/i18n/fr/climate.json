@@ -1,0 +1,172 @@
+{
+  "title": "La planète qui se réchauffe",
+  "subject": "Sciences de la Terre · Climat",
+  "audience": "12–16 ans",
+  "intro": "Cinq cas sur la chaleur, la glace, la mer et le ciel. Chacun s’accompagne d’une explication populaire qui semble juste. Découvre lesquelles le sont vraiment.",
+  "variables": {
+    "fuel": {
+      "label": "Combustion des énergies fossiles",
+      "desc": "Le charbon, le pétrole et le gaz brûlés dans les centrales, les voitures et les usines."
+    },
+    "co2": {
+      "label": "CO₂ dans l’air",
+      "desc": "Le dioxyde de carbone, un gaz invisible. Brûler du combustible en libère."
+    },
+    "escape": {
+      "label": "Chaleur qui s’échappe vers l’espace",
+      "desc": "Le sol et les océans chauds émettent une chaleur invisible (infrarouge). Une partie s’échappe vers l’espace."
+    },
+    "temp": {
+      "label": "Température mondiale",
+      "desc": "La température moyenne de l’air et des océans près de la surface de la Terre."
+    },
+    "sun": {
+      "label": "Lumière du Soleil au sol",
+      "desc": "La lumière du Soleil qui traverse l’air et réchauffe les terres et la mer."
+    },
+    "ozone": {
+      "label": "Couche d’ozone",
+      "desc": "Une fine couche d’ozone, très haut dans le ciel. Elle arrête la plus grande partie des rayons ultraviolets (UV) nocifs du Soleil."
+    },
+    "seaice": {
+      "label": "Banquise arctique",
+      "desc": "L’eau de mer gelée qui flotte sur l’océan Arctique."
+    },
+    "landice": {
+      "label": "Glaciers et calottes glaciaires",
+      "desc": "La glace posée sur la terre ferme, comme l’immense calotte du Groenland."
+    },
+    "sea": {
+      "label": "Niveau de la mer",
+      "desc": "La hauteur moyenne de la surface de l’océan."
+    },
+    "reflect": {
+      "label": "Lumière renvoyée vers l’espace",
+      "desc": "La lumière du Soleil qui rebondit sur les surfaces claires comme la glace et la neige et repart directement vers l’espace."
+    },
+    "vapor": {
+      "label": "Vapeur d’eau dans l’air",
+      "desc": "De l’eau sous forme de gaz invisible dans l’air. Un air plus chaud peut en contenir davantage."
+    },
+    "volcano": {
+      "label": "Grande éruption volcanique",
+      "desc": "Une éruption explosive qui projette du gaz et des cendres très haut dans le ciel."
+    },
+    "haze": {
+      "label": "Voile soufré dans la stratosphère",
+      "desc": "De minuscules gouttelettes d’acide sulfurique qui se forment à partir du gaz volcanique, bien au-dessus des nuages."
+    }
+  },
+  "links": {
+    "fuel->co2": "Quand on brûle du charbon, du pétrole ou du gaz, leur carbone se combine avec l’oxygène de l’air et forme du CO₂. Depuis 1750, l’humanité a augmenté le CO₂ de l’air de près de moitié.",
+    "co2->escape": "La lumière du Soleil traverse l’air et réchauffe le sol, et le sol chaud émet une chaleur invisible. Le CO₂ absorbe une grande partie de cette chaleur et en renvoie une part vers le bas, donc moins de chaleur s’échappe vers l’espace.",
+    "escape->temp": "La lumière du Soleil continue d’arriver comme avant. Si moins de chaleur repart, l’énergie en trop s’accumule, et l’air et les océans se réchauffent.",
+    "sun->temp": "C’est d’abord la lumière du Soleil qui réchauffe la Terre. Mais l’énergie qui arrive du Soleil n’a pas augmenté dans l’ensemble depuis 1880 : le Soleil ne peut donc pas expliquer le réchauffement actuel.",
+    "temp->seaice": "Un air et une eau de mer plus chauds font fondre plus de banquise, et il se forme moins de glace nouvelle.",
+    "temp->landice": "Dans un climat plus chaud, les glaciers et les calottes fondent plus vite que les chutes de neige ne peuvent les reconstituer.",
+    "landice->sea": "La glace posée sur la terre ferme contient de l’eau qui n’est pas dans l’océan. Quand elle fond, l’eau s’écoule dans la mer et la fait monter. Si toute la calotte du Groenland fondait, la mer monterait d’environ 7 mètres.",
+    "seaice->reflect": "La banquise, claire, renvoie vers l’espace 50 à 70 % de la lumière du Soleil, et la neige qui la recouvre jusqu’à 90 %. L’eau libre, sombre, n’en renvoie qu’environ 6 % et absorbe le reste.",
+    "reflect->temp": "La lumière renvoyée vers l’espace ne peut rien réchauffer. Quand moins de lumière est renvoyée, l’océan sombre en absorbe davantage et se réchauffe, tout comme l’air au-dessus.",
+    "temp->vapor": "Un air plus chaud contient plus de vapeur d’eau : environ 7 % de plus par degré Celsius de réchauffement, selon la NASA.",
+    "vapor->escape": "La vapeur d’eau est aussi un gaz à effet de serre : elle absorbe la chaleur qui quitte le sol et en renvoie une partie vers le bas, donc moins de chaleur s’échappe vers l’espace. Pour la NASA, l’augmentation de la vapeur d’eau est une conséquence du réchauffement, pas sa cause, et cet effet fait plus que doubler le réchauffement dû au seul CO₂.",
+    "volcano->haze": "Une grande éruption injecte du dioxyde de soufre dans la stratosphère, où il se transforme en gouttelettes d’acide sulfurique. Le nuage du Pinatubo, en 1991, contenait environ 20 millions de tonnes de dioxyde de soufre.",
+    "haze->sun": "Le voile renvoie une partie de la lumière du Soleil vers l’espace avant qu’elle n’atteigne le sol.",
+    "volcano->co2": "Les volcans libèrent bien du CO₂, mais tous les volcans du monde réunis en émettent moins de 1 % de ce qu’émettent les activités humaines, selon l’Institut d’études géologiques des États-Unis (USGS). Le CO₂ des éruptions modernes n’a jamais provoqué de réchauffement mondial détectable."
+  },
+  "levels": {
+    "climate-1": {
+      "title": "La planète qui se réchauffe",
+      "brief": "Depuis la fin du XIXe siècle, la température moyenne de la Terre ne cesse de monter. Ton camarade de classe est sûr de savoir pourquoi : « C’est le trou dans la couche d’ozone. Il laisse entrer la chaleur du soleil. » Les scientifiques désignent autre chose : la combustion du charbon, du pétrole et du gaz.",
+      "question": "Construis un modèle qui explique comment la combustion des énergies fossiles change la température mondiale. Ton camarade a-t-il raison à propos du trou dans l’ozone ?",
+      "hints": [
+        "Brûler du combustible libère un gaz dans l’air. Lequel ?",
+        "La lumière du Soleil arrive, et le sol chaud renvoie de la chaleur. Lequel des deux un gaz de l’air pourrait-il changer ?",
+        "Deux baisses à la suite donnent une hausse : moins de chaleur qui s’échappe, c’est une planète plus chaude."
+      ]
+    },
+    "climate-2": {
+      "title": "La mer qui monte",
+      "brief": "Le niveau de la mer monte, et c’est en partie à cause de la glace qui fond. Un titre de presse accuse « l’Arctique qui fond ». Mais l’Arctique a deux sortes de glace : la banquise, qui flotte sur l’océan, et les glaciers et calottes posés sur la terre ferme, comme la calotte du Groenland.",
+      "question": "Construis un modèle qui explique comment une planète plus chaude change le niveau de la mer. Quelle glace qui fond fait vraiment monter la mer ?",
+      "hints": [
+        "Mets des glaçons dans un verre rempli d’eau à ras bord. Quand ils fondent, le verre déborde-t-il ?",
+        "La glace sur la terre ferme, c’est de l’eau qui n’est pas encore dans l’océan. Où va-t-elle quand elle fond ?",
+        "Les glaciers et les calottes rétrécissent quand il fait plus chaud, et leur eau de fonte s’écoule dans la mer."
+      ]
+    },
+    "climate-3": {
+      "title": "L’océan sombre",
+      "brief": "Les satellites observent l’Arctique depuis la fin des années 1970, et sa banquise d’été ne cesse de rétrécir. Les scientifiques avertissent que la fonte s’accélère d’elle-même. L’indice est dans les couleurs : glace blanche, eau sombre.",
+      "question": "Construis un modèle qui explique comment plus de CO₂ dans l’air change la banquise arctique. Puis trouve la boucle de rétroaction qui fait que la fonte s’accélère d’elle-même.",
+      "hints": [
+        "Pars de ce que tu as trouvé dans le cas 1 : que fait plus de CO₂ à la chaleur qui s’échappe vers l’espace ?",
+        "La glace blanche et l’eau sombre traitent la lumière du Soleil très différemment. Laquelle en renvoie le plus vers l’espace ?",
+        "Fais le tour de la boucle : plus chaud → moins de glace → moins de lumière renvoyée → … Le changement revient-il plus grand ou plus petit ?"
+      ],
+      "loopQuestion": "Que devient la lumière du Soleil qui tombe sur la glace blanche, et celle qui tombe sur l’eau sombre ?"
+    },
+    "climate-4": {
+      "title": "La boucle de la vapeur",
+      "brief": "Un invité d’une émission de télévision affirme : « La vapeur d’eau retient bien plus de chaleur que le CO₂, donc ce n’est pas le CO₂ qui réchauffe la planète. » La vapeur d’eau retient vraiment beaucoup de chaleur. Mais la quantité de vapeur que l’air peut contenir dépend d’autre chose : de sa température.",
+      "question": "Construis un modèle qui explique comment plus de CO₂ change la température mondiale. Puis trouve la boucle qui passe par la vapeur d’eau : lequel des deux déclenche le réchauffement, et lequel l’amplifie ?",
+      "hints": [
+        "Pars de ce que tu as trouvé dans le cas 1 : CO₂ → chaleur qui s’échappe vers l’espace → température.",
+        "Un air chaud contient plus de vapeur d’eau. Et la vapeur d’eau, comme le CO₂, retient la chaleur sur son chemin vers l’extérieur.",
+        "Fais le tour de la boucle : plus chaud → plus de vapeur → moins de chaleur qui s’échappe → … Le changement revient-il plus grand ou plus petit ?"
+      ],
+      "loopQuestion": "Que fait un air plus chaud à la quantité de vapeur d’eau qu’il peut contenir ?"
+    },
+    "climate-5": {
+      "title": "L’ombre du volcan",
+      "brief": "En juin 1991, le mont Pinatubo, aux Philippines, est entré en éruption : l’une des plus grandes éruptions du XXe siècle. Pendant les trois années suivantes, la surface de la Terre a été plus froide, jusqu’à 0,7 °C au plus fort de l’effet. Un camarade de classe est perplexe : « Les volcans crachent du CO₂. La planète n’aurait-elle pas dû se réchauffer ? »",
+      "question": "Construis un modèle qui explique comment une grande éruption change la température mondiale. Deux effets tirent dans des directions opposées : lequel l’emporte ?",
+      "hints": [
+        "Une éruption projette du gaz très haut dans le ciel, bien au-dessus des nuages. Que peut faire un voile là-haut à la lumière du Soleil ?",
+        "Moins de lumière du Soleil au sol : qu’est-ce que cela veut dire pour la température ?",
+        "Le CO₂ de l’éruption est réel mais faible : si tu utilises ce lien, rends-le faible en cliquant sur ses points."
+      ]
+    }
+  },
+  "misconceptions": {
+    "ozone-hole-heat": {
+      "name": "Le trou dans l’ozone laisse entrer la chaleur",
+      "feedback": "Beaucoup de gens pensent que le trou dans l’ozone laisse entrer de la chaleur en plus. Ce n’est pas le cas : la couche d’ozone arrête les rayons ultraviolets, ceux qui donnent des coups de soleil. Selon les scientifiques, son amincissement aurait même plutôt un peu refroidi la surface. Le trou dans l’ozone est un vrai problème, mais ce n’est pas lui qui réchauffe la planète.",
+      "question": "Si aucune chaleur en plus n’entre, qu’est-ce qui pourrait empêcher la chaleur de sortir ?"
+    },
+    "fuel-ozone-hole": {
+      "name": "Brûler du combustible a créé le trou dans l’ozone",
+      "feedback": "Ce n’est pas la combustion qui a aminci la couche d’ozone. Le trou dans l’ozone a été causé par d’autres gaz fabriqués par l’homme, surtout les CFC, autrefois utilisés dans les bombes aérosol et les réfrigérateurs. L’ozone et le climat sont deux problèmes différents, souvent confondus.",
+      "question": "Brûler du combustible augmente le **CO₂ dans l’air**. Que fait le CO₂ à la chaleur qui quitte la Terre ?"
+    },
+    "co2-ozone-hole": {
+      "name": "Le CO₂ a créé le trou dans l’ozone",
+      "feedback": "Ce n’est pas le CO₂ qui a créé le trou dans l’ozone. Il a été causé par d’autres gaz fabriqués par l’homme, surtout les CFC, autrefois utilisés dans les bombes aérosol et les réfrigérateurs. L’ozone et le climat sont deux problèmes différents, souvent confondus.",
+      "question": "Que fait le **CO₂ dans l’air** à la chaleur que le sol chaud émet ?"
+    },
+    "co2-traps-sunlight": {
+      "name": "Le CO₂ piège la lumière du Soleil qui arrive",
+      "feedback": "Le CO₂ ne change pas la quantité de lumière du Soleil qui atteint le sol : la lumière le traverse. Ce que le CO₂ retient, c’est la chaleur invisible que le sol chaud émet ensuite, en repartant.",
+      "question": "La lumière du Soleil arrive, la chaleur repart. Laquelle des deux le CO₂ change-t-il ?"
+    },
+    "co2-blocks-sunlight": {
+      "name": "Le CO₂ cache le Soleil comme de la fumée",
+      "feedback": "Le CO₂ est un gaz invisible : il n’atténue pas la lumière du Soleil. Son effet porte sur la chaleur qui repart, pas sur la lumière qui arrive.",
+      "question": "La lumière du Soleil arrive, la chaleur repart. Laquelle des deux le CO₂ change-t-il ?"
+    },
+    "seaice-raises-sea": {
+      "name": "La fonte de la banquise fait monter la mer",
+      "feedback": "Beaucoup de gens pensent que la banquise qui fond va inonder les côtes. Ce n’est pas le cas : la banquise flotte déjà, elle déplace donc déjà son propre poids d’eau. Quand elle fond, la mer ne monte pas, tout comme un verre d’eau avec des glaçons ne déborde pas quand les glaçons fondent.",
+      "question": "Quelle glace n’est pas encore dans l’océan ?"
+    },
+    "reflection-heats": {
+      "name": "La lumière renvoyée réchauffe l’Arctique",
+      "feedback": "La lumière renvoyée vers l’espace ne peut rien réchauffer ; seule la lumière absorbée réchauffe. La glace claire renvoie la plus grande partie de la lumière, l’eau sombre en absorbe la plus grande partie. Donc moins de lumière renvoyée, c’est plus de réchauffement, pas moins.",
+      "question": "Par une journée ensoleillée, pourquoi a-t-on plus chaud avec un tee-shirt noir qu’avec un blanc ?"
+    },
+    "volcano-heats": {
+      "name": "Les volcans réchauffent la planète",
+      "feedback": "Une éruption libère bien du CO₂, mais tous les volcans du monde réunis émettent moins de 1 % du CO₂ que rejettent les activités humaines, selon l’USGS, et aucune éruption moderne n’a provoqué de réchauffement mondial détectable. L’effet le plus fort d’une grande éruption sur le climat est l’inverse : son voile soufré refroidit la planète pendant un à trois ans.",
+      "question": "Que fait le voile d’une grande éruption à la lumière du Soleil sur son chemin vers le sol ?"
+    }
+  }
+}

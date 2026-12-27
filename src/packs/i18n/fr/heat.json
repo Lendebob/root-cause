@@ -1,0 +1,152 @@
+{
+  "title": "La chaleur en mouvement",
+  "subject": "Physique · Chaleur",
+  "audience": "11–15 ans",
+  "intro": "Une tasse qui refroidit, un pull en laine, un banc froid et une maison en hiver. Cinq cas sur l’endroit où va la chaleur, et sur un mot qui trompe presque tout le monde : le froid.",
+  "variables": {
+    "air": {
+      "label": "Température de l’air",
+      "desc": "À quel point l’air autour de la tasse est chaud."
+    },
+    "gap": {
+      "label": "Écart de température",
+      "desc": "De combien une chose est plus chaude que ce qui l’entoure."
+    },
+    "loss": {
+      "label": "Flux de chaleur",
+      "desc": "À quelle vitesse la chaleur passe du plus chaud au plus froid."
+    },
+    "cocoa": {
+      "label": "Température du chocolat",
+      "desc": "À quel point le chocolat chaud de la tasse est chaud."
+    },
+    "sweater": {
+      "label": "Pull en laine",
+      "desc": "Une épaisse couche de laine, pleine de minuscules poches d’air emprisonné."
+    },
+    "bodyheat": {
+      "label": "Chaleur produite par le corps",
+      "desc": "Ton corps transforme la nourriture en chaleur toute la journée."
+    },
+    "skin": {
+      "label": "Température de la peau",
+      "desc": "À quel point ta peau reste chaude."
+    },
+    "conduct": {
+      "label": "Conduction thermique du banc",
+      "desc": "La facilité avec laquelle la chaleur traverse le banc : facilement dans le métal, lentement dans le bois."
+    },
+    "bench": {
+      "label": "Température du banc",
+      "desc": "À quel point le banc lui-même est froid."
+    },
+    "outdoor": {
+      "label": "Température extérieure",
+      "desc": "À quel point il fait froid dehors."
+    },
+    "indoor": {
+      "label": "Température intérieure",
+      "desc": "À quel point il fait chaud dans la maison."
+    },
+    "heater": {
+      "label": "Fonctionnement du chauffage",
+      "desc": "Combien le chauffage fonctionne pour garder la maison au chaud."
+    },
+    "bill": {
+      "label": "Facture de chauffage",
+      "desc": "Combien d’énergie le chauffage utilise, et ce qu’elle coûte."
+    },
+    "insul": {
+      "label": "Isolation des combles",
+      "desc": "Une épaisse couche d’isolant sur le plancher des combles, pleine d’air emprisonné."
+    },
+    "setting": {
+      "label": "Réglage du thermostat",
+      "desc": "La température sur laquelle le thermostat est réglé."
+    }
+  },
+  "links": {
+    "air->gap": "Plus l’air autour de la tasse est chaud, plus l’écart entre le chocolat et ce qui l’entoure est petit.",
+    "cocoa->gap": "Plus le chocolat est chaud, plus l’écart entre lui et l’air est grand.",
+    "gap->loss": "La chaleur passe toujours d’un corps plus chaud à un corps plus froid, jusqu’à ce que les deux soient à la même température. Plus l’écart de température est grand, plus elle passe vite.",
+    "loss->cocoa": "La chaleur qui quitte le chocolat fait baisser sa température.",
+    "sweater->loss": "La laine emprisonne de l’air dans de minuscules poches, et l’air immobile transmet très lentement la chaleur, donc la chaleur quitte le corps plus lentement.",
+    "loss->skin": "Plus la chaleur quitte ta peau vite, plus ta peau refroidit, et plus tu as froid.",
+    "bodyheat->skin": "C’est la chaleur produite par ton corps qui garde ta peau au chaud.",
+    "conduct->loss": "Le métal conduit la chaleur bien mieux que le bois, donc un banc en métal aspire la chaleur de ta peau beaucoup plus vite, même à la même température.",
+    "outdoor->gap": "Plus il fait froid dehors, plus l’écart entre l’intérieur et l’extérieur est grand.",
+    "indoor->gap": "Plus la maison est chaude, plus l’écart avec le froid du dehors est grand. Comme le dit le département de l’Énergie des États-Unis, en hiver, plus la température dans ta maison est basse, plus la perte de chaleur est lente.",
+    "loss->indoor": "La chaleur qui fuit par les murs et le toit refroidit la maison.",
+    "heater->indoor": "Le chauffage ajoute de la chaleur dans la maison.",
+    "indoor->heater": "Un thermostat allume le chauffage quand la maison devient plus froide que son réglage, et l’éteint quand il fait assez chaud.",
+    "heater->bill": "Plus le chauffage fonctionne longtemps, plus il consomme d’énergie, et plus la facture est élevée.",
+    "insul->loss": "L’isolant emprisonne des poches d’air qui empêchent la chaleur de traverser le plafond, donc moins de chaleur s’échappe.",
+    "setting->heater": "Un réglage plus haut fait tourner le chauffage jusqu’à ce que la maison soit plus chaude. Selon le département de l’Énergie des États-Unis, baisser le thermostat de 4 à 6 °C pendant 8 heures par jour peut faire économiser jusqu’à 10 % par an sur le chauffage."
+  },
+  "levels": {
+    "heat-1": {
+      "title": "Le chocolat qui refroidit",
+      "brief": "Maya prépare deux tasses du même chocolat chaud. Elle en laisse une dans la cuisine bien chauffée et emporte l’autre sur le balcon glacé. Dix minutes plus tard, la tasse du balcon est beaucoup plus froide. Dans les deux tasses, le chocolat a d’abord refroidi vite, puis de plus en plus lentement.",
+      "question": "Construis un modèle qui explique comment un air plus froid change la température du chocolat. Puis trouve la boucle qui fait ralentir le refroidissement.",
+      "hints": [
+        "La chaleur passe du plus chaud au plus froid. Que change un air plus froid entre le chocolat et ce qui l’entoure ?",
+        "Plus l’écart de température est grand, plus la chaleur passe vite. Que fait un flux de chaleur plus rapide au chocolat ?",
+        "Fais le tour de la boucle : chocolat plus froid → écart plus petit → flux de chaleur plus lent → … Le changement revient-il plus grand ou plus petit ?"
+      ],
+      "loopQuestion": "À mesure que le chocolat refroidit, qu’arrive-t-il à l’écart entre lui et l’air ?"
+    },
+    "heat-2": {
+      "title": "Le pull en laine",
+      "brief": "Par un matin de gel, Léo enfile un gros pull en laine et a bientôt chaud. Sa petite sœur est sûre de savoir pourquoi : « Le pull est chaud, donc il te réchauffe. » Puis elle enroule son pull de rechange autour du bonhomme de neige du jardin, pour qu’il ait bien chaud lui aussi.",
+      "question": "Construis un modèle qui explique comment le pull change la température de la peau de Léo. D’où vient vraiment la chaleur ?",
+      "hints": [
+        "D’où vient, au départ, la chaleur qui garde Léo au chaud ?",
+        "La chaleur ne cesse de fuir du corps de Léo vers l’air froid. Que fait la laine à la vitesse de cette fuite ?",
+        "Moins de chaleur qui quitte le corps, c’est une peau plus chaude : le pull ralentit la perte, il n’ajoute aucune chaleur à lui."
+      ]
+    },
+    "heat-3": {
+      "title": "Le banc froid",
+      "brief": "Un banc en métal et un banc en bois sont côte à côte dans le parc. Après une nuit d’hiver dehors, tous les deux sont exactement aussi froids que l’air. Pourtant, quand tu t’assieds, celui en métal semble bien plus froid. « Le métal est juste plus froid que le bois », dit ton ami.",
+      "question": "Construis un modèle qui explique comment un banc qui conduit mieux la chaleur change la température de ta peau quand tu t’assieds dessus. Ton ami a-t-il raison ?",
+      "hints": [
+        "Les deux bancs ont passé la nuit dehors. L’un d’eux est-il vraiment plus froid que l’air ?",
+        "Quand tu t’assieds, dans quel sens passe la chaleur : de toi vers le banc, ou du banc vers toi ? Le métal transmet la chaleur bien plus vite que le bois.",
+        "Ta peau a froid quand elle perd sa chaleur vite. Le métal ne te donne pas de froid : il t’enlève ta chaleur plus vite."
+      ]
+    },
+    "heat-4": {
+      "title": "Le thermostat",
+      "brief": "Une nuit de janvier, la température dehors tombe à −20 °C. À l’intérieur, la maison reste toute la nuit à 20 °C bien agréables, parce que le thermostat ne cesse de rallumer le chauffage. Un mois plus tard, la facture de chauffage arrive, et c’est la plus élevée de l’année.",
+      "question": "Construis un modèle qui explique comment la nuit glaciale change la facture de chauffage. Puis trouve la boucle qui garde la maison à la même température.",
+      "hints": [
+        "La chaleur fuit d’une maison chaude vers la nuit froide. Que change une nuit plus froide à cette fuite ?",
+        "Pendant que la chaleur fuit, la maison commence à refroidir. Que fait le thermostat quand la maison devient plus froide que son réglage ?",
+        "Fais le tour de la boucle : maison plus froide → chauffage allumé → maison plus chaude → … Le changement revient-il plus grand ou plus petit ?"
+      ],
+      "loopQuestion": "Que fait le chauffage à la maison quand il fonctionne, et que fait alors le thermostat ?"
+    },
+    "heat-5": {
+      "title": "Les combles",
+      "brief": "Pour baisser leur facture de chauffage, les Garcia étalent une épaisse couche d’isolant sur le plancher des combles. Leur voisin n’est pas convaincu : « L’isolant ne chauffe rien. Seul le chauffage produit de la chaleur, donc la facture ne peut pas baisser. »",
+      "question": "Construis un modèle qui explique comment le nouvel isolant change la facture de chauffage. Le voisin a-t-il raison ?",
+      "hints": [
+        "De l’air chaud dedans, de l’air froid au-dessus des combles : la chaleur fuit sans cesse vers le haut à travers le plafond. Que fait l’isolant à cette fuite ?",
+        "Si moins de chaleur fuit, la maison reste chaude plus longtemps. Que fait alors le thermostat ?",
+        "Moins de chaleur qui fuit, c’est un chauffage qui fonctionne moins : l’isolant économise de l’énergie sans produire de chaleur."
+      ]
+    }
+  },
+  "misconceptions": {
+    "sweater-makes-heat": {
+      "name": "Un pull produit de la chaleur",
+      "feedback": "Un pull n’a pas de chaleur à lui : laisse-le une nuit sur un sol froid, et le matin il sera aussi froid que le sol. La chaleur vient de ton corps. La laine emprisonne de l’air immobile, et l’air immobile transmet très lentement la chaleur, donc la chaleur que tu produis te quitte plus lentement.",
+      "question": "Le pull fera-t-il fondre le bonhomme de neige plus vite ou plus lentement ?"
+    },
+    "metal-is-colder": {
+      "name": "Le métal est plus froid que le bois",
+      "feedback": "Après une nuit dehors, les deux bancs sont à la même température que l’air : un thermomètre indiquerait la même chose sur chacun. Le métal semble seulement plus froid parce qu’il aspire la chaleur de ta peau plus vite. Ce que ta peau ressent, c’est la vitesse à laquelle elle perd sa chaleur, pas la température du banc.",
+      "question": "Si tu posais un thermomètre sur chaque banc, les mesures seraient-elles différentes ?"
+    }
+  }
+}
