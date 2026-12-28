@@ -609,4 +609,6 @@ export const es: Messages = {
   "me.group.new": "Materias que aún no has probado",
   "best.tiersHow": "Cómo se calcula",
   "best.tiersFormula": "Por media con un voto neutro añadido, para que un solo cinco no supere a muchos cuatros. S desde 4,3, A desde 3,8, B desde 3,2, C por debajo.",
+  "model.markTitle": "Modelo de la sección",
+  "model.mark": "{vars} variables · {links} flechas",
 };

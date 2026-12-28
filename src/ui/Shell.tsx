@@ -111,17 +111,38 @@ function Rail({ page, compact }: { page: Page; compact: boolean }) {
 }
 
 /** The title row of a content page: where it sits, its name, and what to do next. */
-export function PageHead({ trail, title, lead, children }: { trail?: ReactNode; title: string; lead?: ReactNode; children?: ReactNode }) {
+export function PageHead({
+  trail,
+  title,
+  lead,
+  children,
+  aside,
+}: {
+  trail?: ReactNode;
+  title: string;
+  lead?: ReactNode;
+  children?: ReactNode;
+  /** A figure beside the title, such as a section's model. */
+  aside?: ReactNode;
+}) {
   const h1 = useRef<HTMLHeadingElement>(null);
   usePageHeading(h1, title);
-  return (
-    <header className="page-head">
+  const body = (
+    <>
       {trail && <p className="trail">{trail}</p>}
       <h1 ref={h1} tabIndex={-1}>
         {title}
       </h1>
       {lead && <div className="page-lead">{lead}</div>}
       {children && <div className="page-actions">{children}</div>}
+    </>
+  );
+  return aside ? (
+    <header className="page-head has-aside">
+      <div className="page-head-main">{body}</div>
+      <div className="page-head-aside">{aside}</div>
     </header>
+  ) : (
+    <header className="page-head">{body}</header>
   );
 }

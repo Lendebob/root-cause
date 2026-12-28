@@ -5,6 +5,7 @@ import type { Pack, Sign } from '../engine/types';
 import { LANGS } from '../i18n';
 import { disciplinesOf, isDiscipline } from '../packs/disciplines';
 import { LiveChain } from './LiveChain';
+import { ModelMark } from './ModelMark';
 import { SignMark, VERDICT_MARK } from './ResultsPanel';
 import { RichText } from './RichText';
 import { bestHref, playHref, sectionHref, teachHref } from './route';
@@ -212,8 +213,11 @@ export function Landing({ packs }: { packs: Pack[] }) {
           <ol className="steps">
             {(['1', '2', '3'] as const).map((n) => (
               <li key={n} className="rise" style={{ '--i': Number(n) } as CSSProperties}>
-                <span className="step-num" aria-hidden="true">
-                  {n}
+                <span className="step-top">
+                  <span className="step-num" aria-hidden="true">
+                    {n}
+                  </span>
+                  <StepGlyph n={n} />
                 </span>
                 <h3>{t(`land.how.${n}t`)}</h3>
                 <p>{t(`land.how.${n}`)}</p>
@@ -259,6 +263,7 @@ export function Landing({ packs }: { packs: Pack[] }) {
                   className="strip-card accented rise"
                   style={{ '--accent': p.accent ?? '#1c5f9e', '--i': i } as CSSProperties}
                 >
+                  <ModelMark model={p} size={44} />
                   <p className="strip-subject">{isDiscipline(d.id) ? t(`discipline.${d.id}`) : p.subject}</p>
                   <h3>
                     <a href={sectionHref(p.id)}>{p.title}</a>
@@ -324,5 +329,51 @@ export function Landing({ packs }: { packs: Pack[] }) {
         {lang !== 'en' && <p>{t('i18n.note')}</p>}
       </footer>
     </div>
+  );
+}
+
+/**
+ * Each step drawn in the board's own marks: two cards and a "+" arrow to build, a change running
+ * along a chain to run, and the gap the game asks about to learn why.
+ */
+function StepGlyph({ n }: { n: '1' | '2' | '3' }) {
+  return (
+    <svg className="step-glyph" viewBox="0 0 132 44" width="132" height="44" aria-hidden="true">
+      {n === '1' && (
+        <>
+          <rect className="sg-card" x="1" y="12" width="40" height="20" rx="5" />
+          <rect className="sg-card" x="91" y="12" width="40" height="20" rx="5" />
+          <path className="sg-pos" d="M41 22H84" />
+          <path className="sg-pos-head" d="M84 17l7 5-7 5z" />
+          <circle className="sg-sign sg-sign-pos" cx="62" cy="22" r="7.5" />
+          <path className="sg-pos-mark" d="M58.5 22h7M62 18.5v7" />
+        </>
+      )}
+      {n === '2' && (
+        <>
+          <rect className="sg-card" x="1" y="12" width="30" height="20" rx="5" />
+          <rect className="sg-card" x="51" y="12" width="30" height="20" rx="5" />
+          <rect className="sg-card" x="101" y="12" width="30" height="20" rx="5" />
+          <path className="sg-pos" d="M31 22H45" />
+          <path className="sg-pos-head" d="M45 18l6 4-6 4z" />
+          <path className="sg-neg" d="M81 22H95" />
+          <path className="sg-neg-head" d="M95 18l6 4-6 4z" />
+          <path className="sg-pos-mark" d="M16 27v-10M12 21l4-4 4 4" />
+          <path className="sg-pos-mark" d="M66 27v-10M62 21l4-4 4 4" />
+          <path className="sg-neg-mark" d="M116 17v10M112 23l4 4 4-4" />
+        </>
+      )}
+      {n === '3' && (
+        <>
+          <rect className="sg-card" x="1" y="12" width="40" height="20" rx="5" />
+          <rect className="sg-card" x="91" y="12" width="40" height="20" rx="5" />
+          <path className="sg-gap" d="M41 22H91" />
+          <circle className="sg-sign sg-sign-ask" cx="66" cy="22" r="9" />
+          <text className="sg-ask" x="66" y="26.5" textAnchor="middle">
+            ?
+          </text>
+        </>
+      )}
+    </svg>
   );
 }

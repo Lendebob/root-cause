@@ -83,6 +83,15 @@ export function TeacherGate({ children, demo = false }: { children: ReactNode; d
             {error}
           </p>
         )}
+        {/* What a teacher gets, before signing in. */}
+        <ul className="feature-cards teach-features">
+          {(['1', '2', '3', '4'] as const).map((n) => (
+            <li key={n}>
+              <h2>{t(`land.t.${n}t`)}</h2>
+              <p>{t(`land.t.${n}`)}</p>
+            </li>
+          ))}
+        </ul>
         <Privacy />
       </main>
     );

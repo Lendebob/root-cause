@@ -6,6 +6,7 @@ import type { Pack } from '../engine/types';
 import { htmlLang, LANGS, oneDecimal } from '../i18n';
 import { isDiscipline } from '../packs/disciplines';
 import { Icon } from './Icon';
+import { ModelMark } from './ModelMark';
 import { MaterialList } from './Materials';
 import { loadProgress } from './progress';
 import { useStoreVersion } from './store';
@@ -111,6 +112,15 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
           </>
         }
         title={pack.title}
+        aside={
+          <figure className="head-model">
+            <ModelMark model={pack} size={120} />
+            <figcaption>
+              <span>{t('model.markTitle')}</span>
+              {t('model.mark', { vars: pack.variables.length, links: pack.links.length })}
+            </figcaption>
+          </figure>
+        }
         lead={
           <>
             <p lang={cloud ? htmlLang(cloud.lang) : undefined}>{pack.intro}</p>

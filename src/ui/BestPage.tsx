@@ -6,6 +6,7 @@ import { disciplinesOf, isDiscipline } from '../packs/disciplines';
 import { CaseGraph } from './CaseGraph';
 import type { GraphTask } from './graphLayout';
 import { Icon } from './Icon';
+import { ModelMark } from './ModelMark';
 import { MaterialList, materialsOf } from './Materials';
 import { loadJournal } from './journal';
 import { bestOf, resumeOf, startedFrom, TIERS, type Ranked } from './picks';
@@ -122,7 +123,7 @@ export function BestPage({ packs, subject }: { packs: Pack[]; subject?: string }
                 <a className="subject-tile accented" style={{ '--accent': accentOf(packs, d.id) ?? '#1c5f9e' } as CSSProperties} href={bestSubjectHref(d.id)}>
                   <span className="subject-tile-head">
                     <span className="subject-tile-name">{t(`discipline.${d.id}`)}</span>
-                    <Icon name="next" size={18} />
+                    {d.sections[0] ? <ModelMark model={d.sections[0]} size={40} /> : <Icon name="next" size={18} />}
                   </span>
                   <span className="subject-tile-meta">{t('best.tile', { sections: d.sections.length, tasks: count })}</span>
                   {top && (
@@ -237,7 +238,17 @@ function BestOfTheBest({ ranked }: { ranked: Ranked[] }) {
         <p>{t('best.tiersFormula')}</p>
       </details>
       {ranked.length === 0 ? (
-        <p className="tier-empty">{t('best.empty')}</p>
+        // The shape of the list before anything is rated: the tiers wait, and S says how to fill them.
+        <div className="tier-list is-empty">
+          {TIERS.map((tier, i) => (
+            <div key={tier} className={`tier tier-${tier.toLowerCase()}`}>
+              <span className="tier-mark" aria-hidden="true">
+                {tier}
+              </span>
+              {i === 0 ? <p className="tier-empty">{t('best.empty')}</p> : <span className="tier-slot" aria-hidden="true" />}
+            </div>
+          ))}
+        </div>
       ) : (
         <div className="tier-list">
           {TIERS.map((tier) => {

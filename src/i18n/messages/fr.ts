@@ -609,4 +609,6 @@ export const fr: Messages = {
   "me.group.new": "Matières pas encore essayées",
   "best.tiersHow": "Comment c’est calculé",
   "best.tiersFormula": "Par moyenne avec un vote neutre ajouté, pour qu’un seul cinq ne passe pas devant beaucoup de quatre. S dès 4,3, A dès 3,8, B dès 3,2, C en dessous.",
+  "model.markTitle": "Modèle de la section",
+  "model.mark": "{vars} variables · {links} flèches",
 };

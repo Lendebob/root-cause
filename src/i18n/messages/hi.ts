@@ -609,4 +609,6 @@ export const hi: Messages = {
   "me.group.new": "विषय जो आपने अभी नहीं आज़माए",
   "best.tiersHow": "कैसे गिना जाता है",
   "best.tiersFormula": "औसत से, जिसमें एक तटस्थ वोट जोड़ा गया है, ताकि एक अकेला पाँच बहुत से चारों से आगे न निकले। S 4.3 से, A 3.8 से, B 3.2 से, C उससे नीचे।",
+  "model.markTitle": "सेक्शन का मॉडल",
+  "model.mark": "{vars} चर · {links} तीर",
 };

@@ -622,4 +622,6 @@ export const en = {
   "me.group.new": "Subjects you have not tried",
   "best.tiersHow": "How it is counted",
   "best.tiersFormula": "By average with one neutral vote added, so a single five does not beat many fours. S from 4.3, A from 3.8, B from 3.2, C below.",
+  "model.markTitle": "Section model",
+  "model.mark": "{vars} variables · {links} arrows",
 };

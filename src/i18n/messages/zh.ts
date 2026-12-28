@@ -609,4 +609,6 @@ export const zh: Messages = {
   "me.group.new": "还没试过的学科",
   "best.tiersHow": "怎么计算",
   "best.tiersFormula": "按平均分计算，并加入一票中性分，免得一个五分压过许多四分。S 为 4.3 以上，A 为 3.8 以上，B 为 3.2 以上，其余为 C。",
+  "model.markTitle": "单元模型",
+  "model.mark": "{vars} 个变量 · {links} 条箭头",
 };

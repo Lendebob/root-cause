@@ -4,6 +4,7 @@ import type { Pack } from '../engine/types';
 import { htmlLang, oneDecimal, type Lang } from '../i18n';
 import { disciplinesOf, isDiscipline } from '../packs/disciplines';
 import { Icon } from './Icon';
+import { ModelMark } from './ModelMark';
 import { loadJournal } from './journal';
 import { hrefOf, resumeOf, slipsFrom, startedFrom, suggestionsFor, type Suggestion } from './picks';
 import { loadProgress } from './progress';
@@ -142,6 +143,7 @@ export function HomePage({ packs }: { packs: Pack[] }) {
             d.sections.map((p) => (
               <li key={p.id}>
                 <a className="task-row accented" style={{ '--accent': p.accent ?? '#1c5f9e' } as CSSProperties} href={sectionHref(p.id)}>
+                  <ModelMark model={p} size={36} />
                   <span className="task-main">
                     <span className="task-title">{t(`discipline.${d.id}`)}</span>
                     <span className="task-sub">{p.title}</span>

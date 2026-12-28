@@ -5,6 +5,7 @@ import type { Pack } from '../engine/types';
 import { htmlLang } from '../i18n';
 import { disciplinesOf } from '../packs/disciplines';
 import { Icon } from './Icon';
+import { ModelMark } from './ModelMark';
 import { loadProgress, type Progress } from './progress';
 import { useStoreVersion } from './store';
 import { sectionHref } from './route';
@@ -53,6 +54,7 @@ export function SubjectsPage({ packs }: { packs: Pack[] }) {
               {d.sections.map((p) => (
                 <li key={p.id}>
                   <a className="tile-section" href={sectionHref(p.id)}>
+                    <ModelMark model={p} size={44} />
                     <span className="tile-section-text">
                       <span className="tile-section-title">{p.title}</span>
                       <span className="tile-section-meta">
@@ -69,6 +71,7 @@ export function SubjectsPage({ packs }: { packs: Pack[] }) {
                 .map((s) => (
                   <li key={s.id}>
                     <a className="tile-section" href={sectionHref(s.id)}>
+                      <ModelMark model={s} size={44} />
                       <span className="tile-section-text" lang={htmlLang(s.lang)}>
                         <span className="tile-section-title">{s.title}</span>
                         <span className="tile-section-meta">{t('model.by', { name: s.ownerName || t('section.teacher') })}</span>

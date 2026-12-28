@@ -5237,3 +5237,256 @@ details.howto[open] > summary {
 .for-teachers a {
   color: var(--ink);
 }
+
+/* ---- Details: the product's own marks ----
+   A section's model as a ring of variables and signed arcs, the board's dot paper behind page
+   titles, the landing steps drawn in board marks, figures set like a ledger and the tier list's
+   shape before anything is rated. */
+
+.model-mark {
+  flex: none;
+  overflow: visible;
+}
+
+.mm-ring {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.mm-pos,
+.mm-neg {
+  fill: none;
+  stroke: var(--accent-fg);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.mm-neg {
+  stroke-dasharray: 5 4;
+}
+
+.mm-node {
+  fill: var(--card);
+  stroke: var(--accent-fg);
+  stroke-width: 3;
+}
+
+/* The board's dot paper in the empty corner behind a page title, fading toward the text. */
+.page-head {
+  position: relative;
+  isolation: isolate;
+}
+
+.page-head::before {
+  position: absolute;
+  inset: -24px -8px 0 40%;
+  z-index: -1;
+  content: '';
+  background-image: radial-gradient(var(--dots) 1.2px, transparent 1.4px);
+  background-size: 20px 20px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 45%, #000 70%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 45%, #000 70%, transparent);
+  pointer-events: none;
+}
+
+:root[data-theme='contrast'] .page-head::before {
+  display: none;
+}
+
+.page-head.has-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px 40px;
+  align-items: start;
+}
+
+.head-model {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 16px 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.head-model figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.head-model figcaption span {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (max-width: 720px) {
+  .page-head.has-aside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-head-aside {
+    display: none;
+  }
+}
+
+/* Figures set like a ledger: hairlines between them, the last one, the one that matters most, in the accent. */
+.home-stats {
+  gap: 16px 0;
+}
+
+.home-stats div {
+  padding: 4px 32px 4px 0;
+}
+
+.home-stats div + div {
+  padding-left: 32px;
+  border-left: 1px solid var(--line);
+}
+
+.home-stats div:last-child dd {
+  color: var(--accent-fg);
+}
+
+@media (max-width: 560px) {
+  .home-stats div,
+  .home-stats div + div {
+    min-width: 40%;
+    padding: 4px 16px 4px 0;
+    border-left: 0;
+  }
+}
+
+/* Landing steps: the number and the step drawn in board marks. */
+.step-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--line-strong);
+}
+
+.step-glyph {
+  flex: none;
+  max-width: 55%;
+  height: auto;
+}
+
+.sg-card {
+  fill: var(--card);
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+
+.sg-pos,
+.sg-neg,
+.sg-gap {
+  fill: none;
+  stroke-width: 2;
+}
+
+.sg-pos { stroke: var(--pos); }
+.sg-neg { stroke: var(--neg); stroke-dasharray: 5 4; }
+.sg-gap { stroke: var(--line-strong); stroke-dasharray: 3 4; }
+.sg-pos-head { fill: var(--pos); }
+.sg-neg-head { fill: var(--neg); }
+
+.sg-sign {
+  fill: var(--card);
+  stroke-width: 1.5;
+}
+
+.sg-sign-pos { stroke: var(--pos); }
+.sg-sign-ask { stroke: var(--accent-fg); }
+
+.sg-pos-mark,
+.sg-neg-mark {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sg-pos-mark { stroke: var(--pos); }
+.sg-neg-mark { stroke: var(--neg); }
+
+.sg-ask {
+  font-family: var(--jost);
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--accent-fg);
+}
+
+/* The model mark in cards and rows. */
+.strip-card {
+  position: relative;
+}
+
+.strip-card .model-mark {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+}
+
+.strip-card .strip-subject,
+.strip-card h3 {
+  padding-right: 52px;
+}
+
+.task-row .model-mark,
+.tile-section .model-mark {
+  margin-right: -4px;
+}
+
+/* An empty tier list keeps its shape. */
+.tier-list.is-empty .tier {
+  align-items: stretch;
+}
+
+.tier-list.is-empty .tier-empty {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  margin: 0;
+  padding: 12px 20px;
+}
+
+.tier-slot {
+  min-height: 56px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+
+.tier-list.is-empty .tier-b,
+.tier-list.is-empty .tier-c {
+  opacity: 0.7;
+}
+
+/* Teach, before sign-in: what a teacher gets. */
+.teach-features {
+  margin-top: 32px;
+}
+
+.feature-cards h2 {
+  margin: 0 0 4px;
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* High contrast: the A tier's grey turns to ink there, so it gets an outline instead. */
+:root[data-theme='contrast'] .tier-a .tier-mark {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
