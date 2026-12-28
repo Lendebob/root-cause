@@ -6,7 +6,7 @@ import { chainsFor, checkTask, emptyFields, fullEffect, LIMITS, targetsFor, toFi
 import type { Pack, Sign } from '../engine/types';
 import { htmlLang, isLang, LANGS, type Lang } from '../i18n';
 import { isDiscipline } from '../packs/disciplines';
-import { clearDraft, ideaOf, keepIdea, loadDraft, runJob, takeResult, useJob, useKeepDraft } from './editorKeep';
+import { clearDraft, ideaOf, keepIdea, loadDraft, runJob, takeResult, takeStart, useJob, wantsStart, useKeepDraft } from './editorKeep';
 import { EditorTabs, TabPanel, tabOfProblem } from './EditorTabs';
 import { Icon } from './Icon';
 import { editTaskHref, sectionHref, taskHref, teachHref } from './route';
@@ -146,7 +146,7 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
   const problemsOn = (x: string) => checked.problems.filter((p) => tabOfProblem(p.key) === x).length;
 
   return (
-    <main className="page editor accented" style={{ '--accent': pack.accent ?? '#1c5f9e' } as CSSProperties}>
+    <main className="page editor accented" style={{ '--accent': pack.accent ?? '#2453c0' } as CSSProperties}>
       <PageHead
         trail={
           <>
@@ -393,11 +393,18 @@ function AiHelper({ jobKey, pack, lang, onDraft, focus }: { jobKey: string; pack
       },
       errorCode,
     );
+  // Opened from a new section with its topic: the draft starts at once, the teacher writes nothing again.
+  const [carried] = useState(() => wantsStart(jobKey) && count(ideaOf(jobKey)) >= 10);
+  useEffect(() => {
+    // Once, on opening: the wish is taken, so a second run of this effect starts nothing.
+    if (takeStart(jobKey) && carried) go();
+  }, [jobKey, carried]);
   return (
     <section className="form-group ai-box">
       <h2>{t('ai.title')}</h2>
       <p className="muted small">{t('ai.lead')}</p>
       <p className="muted small">{aiProvider === 'gemini' ? t('ai.privacyGemini') : t('ai.privacyClaude')}</p>
+      {carried && <p className="muted small">{t('ai.carried')}</p>}
       <Field label={t('ai.idea')} hint={`${count(idea)} / ${IDEA_MAX}`}>
         {/* Opened from a section's "Draft with AI" button: the idea is the first thing to write. */}
         <textarea

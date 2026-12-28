@@ -261,7 +261,7 @@ export function Landing({ packs }: { packs: Pack[] }) {
                   key={p.id}
                   role="listitem"
                   className="strip-card accented rise"
-                  style={{ '--accent': p.accent ?? '#1c5f9e', '--i': i } as CSSProperties}
+                  style={{ '--accent': p.accent ?? '#2453c0', '--i': i } as CSSProperties}
                 >
                   <ModelMark model={p} size={44} />
                   <p className="strip-subject">{isDiscipline(d.id) ? t(`discipline.${d.id}`) : p.subject}</p>

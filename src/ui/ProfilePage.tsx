@@ -11,7 +11,7 @@ import { Icon } from './Icon';
 import { clearJournal, clock, loadJournal, reportMarkdown, summarize, type Run } from './journal';
 import { loadProgress, saveProgress, type Progress } from './progress';
 import { useStoreVersion } from './store';
-import { playHref, teachHref } from './route';
+import { bestSubjectHref, teachHref } from './route';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
 import { Meter, starsIn } from './SubjectsPage';
@@ -171,10 +171,9 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
           {disciplinesOf(packs).map((d) => {
             const max = d.sections.reduce((n, p) => n + p.levels.length * 3, 0);
             const got = d.sections.reduce((n, p) => n + starsIn(progress, p), 0);
-            const first = d.sections[0];
             return (
               <li key={d.id} className="accented" style={{ '--accent': d.accent } as CSSProperties}>
-                <a href={playHref(first.id)}>{t(`discipline.${d.id}`)}</a>
+                <a href={bestSubjectHref(d.id)}>{t(`discipline.${d.id}`)}</a>
                 <Meter value={got} max={max} />
               </li>
             );

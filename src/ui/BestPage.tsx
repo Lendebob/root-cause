@@ -77,7 +77,7 @@ export function BestPage({ packs, subject }: { packs: Pack[]; subject?: string }
     const tasks = one.sections.reduce((n, p) => n + (teacherTasks.get(p.id) ?? []).length, 0);
     const max = one.sections.reduce((n, p) => n + p.levels.length * 3, 0);
     return (
-      <main className="page home accented" style={{ '--accent': accentOf(packs, one.id) ?? '#1c5f9e' } as CSSProperties}>
+      <main className="page home accented" style={{ '--accent': accentOf(packs, one.id) ?? '#2453c0' } as CSSProperties}>
         <PageHead trail={<a href={bestHref}>{t('nav.best')}</a>} title={t(`discipline.${one.id}`)} lead={t('best.subjectLead')}>
           {head}
         </PageHead>
@@ -120,7 +120,7 @@ export function BestPage({ packs, subject }: { packs: Pack[]; subject?: string }
             const max = d.sections.reduce((n, p) => n + p.levels.length * 3, 0);
             return (
               <li key={d.id}>
-                <a className="subject-tile accented" style={{ '--accent': accentOf(packs, d.id) ?? '#1c5f9e' } as CSSProperties} href={bestSubjectHref(d.id)}>
+                <a className="subject-tile accented" style={{ '--accent': accentOf(packs, d.id) ?? '#2453c0' } as CSSProperties} href={bestSubjectHref(d.id)}>
                   <span className="subject-tile-head">
                     <span className="subject-tile-name">{t(`discipline.${d.id}`)}</span>
                     {d.sections[0] ? <ModelMark model={d.sections[0]} size={40} /> : <Icon name="next" size={18} />}

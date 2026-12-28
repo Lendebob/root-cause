@@ -605,7 +605,7 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
             key={p.id}
             data-pack={p.id}
             className="accented graph-probe"
-            style={{ '--accent': p.accent ?? '#1c5f9e' } as CSSProperties}
+            style={{ '--accent': p.accent ?? '#2453c0' } as CSSProperties}
           />
         ))}
       </div>

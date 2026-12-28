@@ -10,7 +10,7 @@ import { hrefOf, resumeOf, slipsFrom, startedFrom, suggestionsFor, type Suggesti
 import { loadProgress } from './progress';
 import { useStoreVersion } from './store';
 import { VERDICT_MARK } from './ResultsPanel';
-import { bestHref, profileHref, sectionHref, teachHref } from './route';
+import { bestHref, bestSubjectHref, profileHref, teachHref } from './route';
 import { useRole } from './me';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
@@ -139,21 +139,23 @@ export function HomePage({ packs }: { packs: Pack[] }) {
       <section className="home-band" aria-labelledby="me-subjects">
         <h2 id="me-subjects">{t('me.subjects')}</h2>
         <ol className="task-list">
-          {disciplinesOf(packs).flatMap((d) =>
-            d.sections.map((p) => (
-              <li key={p.id}>
-                <a className="task-row accented" style={{ '--accent': p.accent ?? '#1c5f9e' } as CSSProperties} href={sectionHref(p.id)}>
-                  <ModelMark model={p} size={36} />
-                  <span className="task-main">
-                    <span className="task-title">{t(`discipline.${d.id}`)}</span>
-                    <span className="task-sub">{p.title}</span>
-                  </span>
-                  <Meter value={starsIn(progress, p)} max={p.levels.length * 3} />
-                  <Icon name="next" />
-                </a>
-              </li>
-            )),
-          )}
+          {/* One row a subject, to the subject's page: its sections, best tasks and materials. */}
+          {disciplinesOf(packs).map((d) => (
+            <li key={d.id}>
+              <a className="task-row accented" style={{ '--accent': d.accent } as CSSProperties} href={bestSubjectHref(d.id)}>
+                {d.sections[0] && <ModelMark model={d.sections[0]} size={36} />}
+                <span className="task-main">
+                  <span className="task-title">{t(`discipline.${d.id}`)}</span>
+                  <span className="task-sub">{d.sections.map((p) => p.title).join(' · ')}</span>
+                </span>
+                <Meter
+                  value={d.sections.reduce((n, p) => n + starsIn(progress, p), 0)}
+                  max={d.sections.reduce((n, p) => n + p.levels.length * 3, 0)}
+                />
+                <Icon name="next" />
+              </a>
+            </li>
+          ))}
         </ol>
       </section>
 

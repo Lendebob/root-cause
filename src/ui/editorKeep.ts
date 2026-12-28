@@ -93,6 +93,22 @@ export function useJob(key: string): Job | undefined {
 export const ideaOf = (key: string) => ideas.get(key) ?? '';
 export const keepIdea = (key: string, idea: string) => void ideas.set(key, idea);
 
+// A new section's topic goes on to its first task, so the teacher describes it once.
+const starts = new Set<string>();
+
+/** Gives another editor an idea; with `start`, that editor's AI begins as soon as it opens. */
+export function handOff(key: string, idea: string, start: boolean): void {
+  ideas.set(key, idea);
+  if (start) starts.add(key);
+  else starts.delete(key);
+}
+
+/** Whether this editor was asked to start its AI on opening. */
+export const wantsStart = (key: string): boolean => starts.has(key);
+
+/** The same, and forgets the wish: true once, then false. */
+export const takeStart = (key: string): boolean => starts.delete(key);
+
 /**
  * Asks the AI for an editor's draft. The request goes on when the editor closes; the draft waits
  * here until the editor, open again, takes it. Errors are kept as their code.

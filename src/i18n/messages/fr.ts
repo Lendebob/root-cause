@@ -611,4 +611,8 @@ export const fr: Messages = {
   "best.tiersFormula": "Par moyenne avec un vote neutre ajouté, pour qu’un seul cinq ne passe pas devant beaucoup de quatre. S dès 4,3, A dès 3,8, B dès 3,2, C en dessous.",
   "model.markTitle": "Modèle de la section",
   "model.mark": "{vars} variables · {links} flèches",
+  "model.nextTask": "Ensuite : une tâche sur ce thème",
+  "model.nextTaskLead": "Le thème te suit, et l’IA commence tout de suite le brouillon de la tâche. Vérifie-le avant de publier.",
+  "aiModel.carry": "Une fois la section enregistrée, le même thème passe à sa première tâche, tu ne le décris qu’une fois.",
+  "ai.carried": "Le thème vient de la section que tu viens d’enregistrer.",
 };

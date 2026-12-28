@@ -611,4 +611,8 @@ export const zh: Messages = {
   "best.tiersFormula": "按平均分计算，并加入一票中性分，免得一个五分压过许多四分。S 为 4.3 以上，A 为 3.8 以上，B 为 3.2 以上，其余为 C。",
   "model.markTitle": "单元模型",
   "model.mark": "{vars} 个变量 · {links} 条箭头",
+  "model.nextTask": "下一步：按这个主题写任务",
+  "model.nextTaskLead": "主题会一起带过去，AI 会立即开始起草任务。发布前请检查。",
+  "aiModel.carry": "单元保存后，同一个主题会带到它的第一个任务里，只需描述一次。",
+  "ai.carried": "主题来自你刚保存的单元。",
 };

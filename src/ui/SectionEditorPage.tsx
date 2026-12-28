@@ -21,7 +21,7 @@ import { htmlLang, isLang, LANGS, type Lang } from '../i18n';
 import { DISCIPLINES, isDiscipline, type DisciplineId } from '../packs/disciplines';
 import { CausalEdgeView, EdgeMarkers } from './CausalEdge';
 import { count, Field, MaterialsFields, RestoredNote } from './EditorPage';
-import { clearDraft, ideaOf, keepIdea, loadDraft, runJob, takeResult, useJob, useKeepDraft } from './editorKeep';
+import { clearDraft, handOff, ideaOf, keepIdea, loadDraft, runJob, takeResult, useJob, useKeepDraft } from './editorKeep';
 import { EditorTabs, TabPanel, tabOfProblem } from './EditorTabs';
 import type { LinkEdge, VarNode } from './flowTypes';
 import { Icon } from './Icon';
@@ -79,7 +79,7 @@ function Loader({ packs, sectionId, discipline }: { packs: Pack[]; sectionId?: s
   return <ModelForm key={sectionId ?? 'new'} packs={packs} initial={loaded} sectionId={sectionId} />;
 }
 
-type Saving = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; id: string } | { kind: 'error'; text: string };
+type Saving = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; id: string; topic: string } | { kind: 'error'; text: string };
 
 function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: SectionFields; sectionId?: string }) {
   const { t } = useSettings();
@@ -137,13 +137,16 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
         return;
       }
       const saved = await saveSection(f, id);
+      // The topic given to the AI, or else the section's intro, waits for the section's first task.
+      const topic = (ideaOf(draftKey).trim() || f.about.trim()).slice(0, IDEA_MAX);
+      handOff(taskKeyOf(saved), topic, false);
       // Published: nothing is left to keep on this device.
       clearDraft(draftKey);
       setBase(f);
       setRestored(null);
       setId(saved);
       window.history.replaceState(null, '', editSectionHref(saved));
-      setSaving({ kind: 'saved', id: saved });
+      setSaving({ kind: 'saved', id: saved, topic });
     } catch (e) {
       setSaving({ kind: 'error', text: t('editor.saveFailed', { code: errorCode(e) }) });
     }
@@ -151,7 +154,7 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
 
   const ready = problems.length === 0;
   const problemsOn = (x: string) => problems.filter((p) => tabOfProblem(p.key) === x).length;
-  const accent = accentOf(packs, f.discipline) ?? '#1c5f9e';
+  const accent = accentOf(packs, f.discipline) ?? '#2453c0';
 
   return (
     <main className="page editor accented" style={{ '--accent': accent } as CSSProperties}>
@@ -310,10 +313,27 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
             </button>
           )}
           {saving.kind === 'saved' && (
-            <div className="check-ok" role="status">
+            <div className="check-ok next-step" role="status">
               <p>{t('model.saved')}</p>
+              {/* The next step is the task: with the AI, from the same topic, already being drafted. */}
+              {aiEnabled && aiProvider === 'gemini' && count(saving.topic) >= 10 ? (
+                <>
+                  <a
+                    className="primary wide"
+                    href={newTaskHref(saving.id, true)}
+                    onClick={() => handOff(taskKeyOf(saving.id), saving.topic, true)}
+                  >
+                    <Icon name="plus" size={18} /> {t('model.nextTask')}
+                  </a>
+                  <p className="muted small">{t('model.nextTaskLead')}</p>
+                </>
+              ) : (
+                <a className="primary wide" href={newTaskHref(saving.id)}>
+                  <Icon name="plus" size={18} /> {t('model.writeTask')}
+                </a>
+              )}
               <p className="saved-links">
-                <a href={newTaskHref(saving.id)}>{t('model.writeTask')}</a> <a href={sectionHref(saving.id)}>{t('model.open')}</a>
+                <a href={sectionHref(saving.id)}>{t('model.open')}</a>
               </p>
             </div>
           )}
@@ -327,6 +347,9 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
     </main>
   );
 }
+
+/** The task editor's key for a new task in a section, as the task editor names it. */
+const taskKeyOf = (sectionId: string) => `task:new/${sectionId}`;
 
 /** A whole model from a topic. It replaces what is on the board, so with a model there it asks twice. */
 function AiModelHelper({
@@ -374,6 +397,7 @@ function AiModelHelper({
       <h2>{t('aiModel.title')}</h2>
       <p className="muted small">{t('aiModel.lead')}</p>
       <p className="muted small">{t('aiModel.privacy')}</p>
+      <p className="muted small">{t('aiModel.carry')}</p>
       <Field label={t('aiModel.idea')} hint={`${count(idea)} / ${IDEA_MAX}`}>
         <textarea
           lang={htmlLang(lang)}

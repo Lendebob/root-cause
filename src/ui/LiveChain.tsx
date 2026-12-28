@@ -39,7 +39,7 @@ function chainOf(pack: Pack, subject: string): Chain | null {
     packId: pack.id,
     subject,
     title: level.title,
-    accent: pack.accent ?? '#1c5f9e',
+    accent: pack.accent ?? '#2453c0',
     labels: kp.map((v) => pack.variables.find((x) => x.id === v)?.label ?? v),
     signs,
     effects,

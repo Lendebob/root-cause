@@ -624,4 +624,8 @@ export const en = {
   "best.tiersFormula": "By average with one neutral vote added, so a single five does not beat many fours. S from 4.3, A from 3.8, B from 3.2, C below.",
   "model.markTitle": "Section model",
   "model.mark": "{vars} variables · {links} arrows",
+  "model.nextTask": "Next: a task on this topic",
+  "model.nextTaskLead": "The topic goes with you, and the AI starts the task's draft at once. Check it before you publish.",
+  "aiModel.carry": "Once the section is saved, the same topic goes on to its first task, so you describe it once.",
+  "ai.carried": "The topic came from the section you just saved.",
 };

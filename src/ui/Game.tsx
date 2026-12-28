@@ -29,7 +29,7 @@ export function Game({ packs, packId, caseNumber }: { packs: Pack[]; packId?: st
   const award = (levelId: string, stars: number) => setProgress(awardStars(levelId, stars));
 
   return (
-    <div className="app accented" style={{ '--accent': pack.accent ?? '#1c5f9e' } as CSSProperties}>
+    <div className="app accented" style={{ '--accent': pack.accent ?? '#2453c0' } as CSSProperties}>
       <EdgeMarkers scale={theme === 'contrast' ? 1.4 : 1} />
       <header className="topbar game-bar">
         <a className="back-link" href={sectionHref(pack.id)} title={t('nav.sectionPage')}>

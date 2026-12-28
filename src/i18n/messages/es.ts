@@ -611,4 +611,8 @@ export const es: Messages = {
   "best.tiersFormula": "Por media con un voto neutro añadido, para que un solo cinco no supere a muchos cuatros. S desde 4,3, A desde 3,8, B desde 3,2, C por debajo.",
   "model.markTitle": "Modelo de la sección",
   "model.mark": "{vars} variables · {links} flechas",
+  "model.nextTask": "Siguiente: una tarea sobre este tema",
+  "model.nextTaskLead": "El tema pasa contigo y la IA empieza el borrador de la tarea al instante. Revísalo antes de publicar.",
+  "aiModel.carry": "Al guardar la sección, el mismo tema pasa a su primera tarea, así que lo describes una sola vez.",
+  "ai.carried": "El tema viene de la sección que acabas de guardar.",
 };

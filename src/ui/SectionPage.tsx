@@ -103,7 +103,7 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
   const tasks = Array.isArray(loaded) ? playable(pack, loaded) : [];
 
   return (
-    <main className="page accented" style={{ '--accent': pack.accent ?? '#1c5f9e' } as CSSProperties}>
+    <main className="page accented" style={{ '--accent': pack.accent ?? '#2453c0' } as CSSProperties}>
       <PageHead
         trail={
           <>

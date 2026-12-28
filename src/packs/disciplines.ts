@@ -18,6 +18,6 @@ export const isDiscipline = (x: string): x is DisciplineId => (DISCIPLINES as re
 export function disciplinesOf(packs: Pack[]): Discipline[] {
   return DISCIPLINES.map((id) => {
     const sections = packs.filter((p) => p.discipline === id);
-    return { id, sections, accent: sections[0]?.accent ?? '#1c5f9e' };
+    return { id, sections, accent: sections[0]?.accent ?? '#2453c0' };
   }).filter((d) => d.sections.length > 0);
 }

@@ -222,7 +222,7 @@ function MyTasks({ packs }: { packs: Pack[] }) {
             const ours = packs.filter((p) => p.discipline === d);
             const mine = Array.isArray(sections) ? sections.filter((x) => x.discipline === d) : [];
             return (
-              <article key={d} className="subject-pick accented" style={{ '--accent': accentOf(packs, d) ?? '#1c5f9e' } as CSSProperties}>
+              <article key={d} className="subject-pick accented" style={{ '--accent': accentOf(packs, d) ?? '#2453c0' } as CSSProperties}>
                 <h3>{t(`discipline.${d}`)}</h3>
                 <ul>
                   {ours.map((p) => (
@@ -255,7 +255,7 @@ function MyTasks({ packs }: { packs: Pack[] }) {
         <h2>{t('model.mine')}</h2>
         <p className="muted">{t('model.mineLead')}</p>
         <p>
-          <a className="primary" href={newSectionHref()}>
+          <a className="secondary" href={newSectionHref()}>
             <Icon name="plus" size={18} /> {t('model.new')}
           </a>
         </p>
