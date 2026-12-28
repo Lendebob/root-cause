@@ -190,11 +190,12 @@ describe('stored tasks', () => {
     expect(fromDoc('t1', { ...doc, change: { var: 'fert', dir: 2 } })).toBeNull();
   });
 
-  it('reaches the map only when public and rated well by enough people', () => {
+  it('reaches the map when public, rated or not, unless enough people rated it poorly', () => {
     const t = fromDoc('t1', doc)!;
     expect(onGraph(t)).toBe(true);
-    expect(onGraph({ ...t, ratingCount: 2, ratingSum: 10 })).toBe(false);
-    expect(onGraph({ ...t, ratingSum: 9 })).toBe(false);
+    expect(onGraph({ ...t, ratingCount: 0, ratingSum: 0 })).toBe(true);
+    expect(onGraph({ ...t, ratingCount: 2, ratingSum: 2 })).toBe(true);
+    expect(onGraph({ ...t, ratingCount: 3, ratingSum: 6 })).toBe(false);
     expect(onGraph({ ...t, status: 'draft' })).toBe(false);
   });
 

@@ -316,13 +316,26 @@ service cloud.firestore {
 
     // A learner's own progress (src/community/profileDoc.ts). Only its owner reads it, so the rules
     // check its shape and size and space the writes; what is inside matters to nobody else.
+    // The name for reports is free to set once, then may change twice: each change raises
+    // nameChanges, which never goes down. Profiles from before the count read as 0.
+    function validRename() {
+      let after = request.resource.data;
+      let changes = after.get('nameChanges', 0);
+      let before = resource == null ? {} : resource.data;
+      let was = before.get('name', '');
+      let used = before.get('nameChanges', 0);
+      return changes is int && changes >= used && changes <= 2
+        && (after.get('name', '') == was || was == '' || changes > used);
+    }
+
     match /profiles/{uid} {
       allow get, delete: if teacher() && request.auth.uid == uid;
 
       allow create, update: if teacher() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['progress', 'runs', 'last', 'role', 'name', 'updated'])
+        && request.resource.data.keys().hasOnly(['progress', 'runs', 'last', 'role', 'name', 'nameChanges', 'updated'])
         && (!('role' in request.resource.data) || request.resource.data.role in ['', 'student', 'teacher'])
         && (!('name' in request.resource.data) || request.resource.data.name is string && request.resource.data.name.size() <= 80)
+        && validRename()
         && request.resource.data.progress is map && request.resource.data.progress.size() <= 600
         && request.resource.data.runs is list && request.resource.data.runs.size() <= 200
         && request.resource.data.last is string && request.resource.data.last.size() <= 80

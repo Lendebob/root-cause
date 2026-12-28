@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties } from 'react';
-import { cleanMaterials, onGraph } from '../community/task';
+import { cleanMaterials, GRAPH_PER_SECTION, onGraph } from '../community/task';
 import type { Pack, Source } from '../engine/types';
 import { htmlLang } from '../i18n';
 import { disciplinesOf, isDiscipline } from '../packs/disciplines';
@@ -35,9 +35,9 @@ export function BestPage({ packs, subject }: { packs: Pack[]; subject?: string }
   const best = useMemo(() => bestOf(one ? entries.filter((e) => e.discipline === one.id) : entries), [entries, one]);
   const rated: GraphTask[] = useMemo(
     () =>
+      // Each section's list is already the best rated first.
       [...teacherTasks.values()]
-        .flat()
-        .filter(onGraph)
+        .flatMap((list) => list.filter(onGraph).slice(0, GRAPH_PER_SECTION))
         .filter((x) => !one || one.sections.some((p) => p.id === x.packId))
         .map((x) => ({ id: x.id, packId: x.packId, title: x.title, keyPath: x.keyPath })),
     [teacherTasks, one],

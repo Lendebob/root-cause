@@ -1,6 +1,6 @@
 import type { Run } from '../ui/journal';
 import { isCaseHref } from '../ui/lastCase';
-import { isRole, NAME_MAX, type Role } from '../ui/me';
+import { isRole, NAME_CHANGES, NAME_MAX, type Role } from '../ui/me';
 import type { Progress } from '../ui/progress';
 
 // A profile in Firestore (profiles/{uid}): the role chosen at sign-in, the name for reports, stars
@@ -18,6 +18,8 @@ export interface Profile {
   role: Role | '';
   /** The learner's full name for the reports they download, or ''. */
   name: string;
+  /** How many times the name changed after it was first set, at most NAME_CHANGES. */
+  nameChanges: number;
 }
 
 const CASE_ID = /^[A-Za-z0-9_-]{1,44}$/;
@@ -71,12 +73,14 @@ export function cleanProfile(x: unknown): Profile {
     last: isCaseHref(d.last) ? d.last : '',
     role: isRole(d.role) ? d.role : '',
     name: str(d.name, NAME_MAX),
+    nameChanges: Math.min(NAME_CHANGES, num(d.nameChanges)),
   };
 }
 
 /**
  * This device's progress and the profile's, together: the most stars per case, every run once in
- * time order, this device's last case and name when it has them, and the profile's role.
+ * time order, this device's last case when it has one, and the profile's role. A name the profile
+ * holds wins with its count, so signing in on a new device never resets the changes left.
  */
 export function mergeProfiles(local: Profile, cloud: Profile, keepRuns = 500): Profile {
   const progress: Progress = { ...cloud.progress };
@@ -84,7 +88,10 @@ export function mergeProfiles(local: Profile, cloud: Profile, keepRuns = 500): P
   const byKey = new Map<string, Run>();
   for (const r of [...cloud.runs, ...local.runs]) byKey.set(runKey(r), r);
   const runs = [...byKey.values()].sort((a, b) => a.at.localeCompare(b.at)).slice(-keepRuns);
-  return { progress, runs, last: local.last || cloud.last, role: cloud.role || local.role, name: local.name || cloud.name };
+  const name = cloud.name
+    ? { name: cloud.name, nameChanges: cloud.nameChanges }
+    : { name: local.name, nameChanges: Math.max(local.nameChanges, cloud.nameChanges) };
+  return { progress, runs, last: local.last || cloud.last, role: cloud.role || local.role, ...name };
 }
 
 /** True when a merge added nothing the profile lacks, so it needs no write. */
@@ -93,5 +100,5 @@ export function sameProfile(a: Profile, b: Profile): boolean {
   for (const k of keys) if ((a.progress[k] ?? 0) !== (b.progress[k] ?? 0)) return false;
   const ra = a.runs.slice(-PROFILE_LIMITS.runs).map(runKey).join();
   const rb = b.runs.slice(-PROFILE_LIMITS.runs).map(runKey).join();
-  return ra === rb && a.last === b.last && a.role === b.role && a.name === b.name;
+  return ra === rb && a.last === b.last && a.role === b.role && a.name === b.name && a.nameChanges === b.nameChanges;
 }

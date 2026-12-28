@@ -3,7 +3,7 @@ import { cleanProfile, mergeProfiles, PROFILE_LIMITS, sameProfile, type Profile 
 import { clearDrafts } from './editorKeep';
 import { clearJournal, loadJournal, replaceJournal } from './journal';
 import { clearLastCase, lastCaseHref, saveLastCase } from './lastCase';
-import { loadName, loadRole, saveName, saveRole, type Role } from './me';
+import { loadName, loadNameChanges, loadRole, saveRole, setName, type Role } from './me';
 import { loadProgress, saveProgress } from './progress';
 import { notifyChange, onChange } from './store';
 
@@ -20,7 +20,7 @@ let lastWrite = 0;
 /** The role of the sign-in button pressed, for an account that has none yet. */
 let pending: Role | null = null;
 
-const onDevice = (): Profile => ({ progress: loadProgress(), runs: loadJournal(), last: lastCaseHref() ?? '', role: loadRole() ?? '', name: loadName() });
+const onDevice = (): Profile => ({ progress: loadProgress(), runs: loadJournal(), last: lastCaseHref() ?? '', role: loadRole() ?? '', name: loadName(), nameChanges: loadNameChanges() });
 
 async function join(id: string) {
   uid = id;
@@ -34,7 +34,7 @@ async function join(id: string) {
     if (merged.last) saveLastCase(merged.last);
     saveRole(cloud.role || pending || merged.role || null);
     pending = null;
-    saveName(merged.name);
+    setName(merged.name, merged.nameChanges);
     // The profile has been read: pages that wait for it (the role chooser) can show.
     notifyChange();
     schedule();
@@ -75,7 +75,7 @@ function leave() {
   clearJournal();
   clearLastCase();
   saveRole(null);
-  saveName('');
+  setName('', 0);
   // A teacher's unpublished drafts are theirs too.
   clearDrafts();
 }
@@ -105,6 +105,8 @@ function remember(on: boolean) {
 export function startProfileSync(): void {
   if (started || !cloudEnabled) return;
   started = true;
+  // A role belongs to an account: a guest has none, even if an old sign-in left one behind.
+  if (!remembered()) saveRole(null);
   onChange(schedule);
   onUserChange((u) => {
     if (u === 'loading') return;
@@ -115,7 +117,10 @@ export function startProfileSync(): void {
     } else if (!google && uid) {
       remember(false);
       leave();
-    } else if (!google) remember(false);
+    } else if (!google) {
+      remember(false);
+      saveRole(null);
+    }
   }, remembered());
 }
 

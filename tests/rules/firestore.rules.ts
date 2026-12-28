@@ -275,7 +275,29 @@ describe('learner profiles', () => {
     await setDoc(doc(ivy, 'profiles', 'ivy'), profile({ role: 'student', name: 'Ivy Chen' }));
     expect((await getDoc(doc(ivy, 'profiles', 'ivy'))).data()).toMatchObject({ role: 'student', name: 'Ivy Chen' });
     await aged('ivy');
-    await setDoc(doc(ivy, 'profiles', 'ivy'), profile({ role: 'teacher', name: '' }));
+    await setDoc(doc(ivy, 'profiles', 'ivy'), profile({ role: 'teacher', name: 'Ivy Chen' }));
+  });
+
+  it('let the name change twice after it is first set, never more', async () => {
+    const jo = as('jo');
+    // An old profile, from before names, sets one for free.
+    await setDoc(doc(jo, 'profiles', 'jo'), profile());
+    await aged('jo');
+    await setDoc(doc(jo, 'profiles', 'jo'), profile({ name: 'Jo Park' }));
+    await aged('jo');
+    // A change must raise the count.
+    await denied(setDoc(doc(jo, 'profiles', 'jo'), profile({ name: 'Ann Lee' })));
+    await denied(setDoc(doc(jo, 'profiles', 'jo'), profile({ name: 'Ann Lee', nameChanges: 0 })));
+    await setDoc(doc(jo, 'profiles', 'jo'), profile({ name: 'Jo Parker', nameChanges: 1 }));
+    await aged('jo');
+    await denied(setDoc(doc(jo, 'profiles', 'jo'), profile({ name: 'Jo Parker', nameChanges: 0 })));
+    await setDoc(doc(jo, 'profiles', 'jo'), profile({ name: 'Joanna Park', nameChanges: 2 }));
+    await aged('jo');
+    await denied(setDoc(doc(jo, 'profiles', 'jo'), profile({ name: 'Ann Lee', nameChanges: 2 })));
+    await denied(setDoc(doc(jo, 'profiles', 'jo'), profile({ name: 'Ann Lee', nameChanges: 3 })));
+    await denied(setDoc(doc(jo, 'profiles', 'jo'), profile({ name: '', nameChanges: 2 })));
+    // Everything else still saves under the name it has.
+    await setDoc(doc(jo, 'profiles', 'jo'), profile({ name: 'Joanna Park', nameChanges: 2, last: '#/play/lake/2' }));
   });
 
   it('space writes at least 5 seconds apart', async () => {
@@ -299,6 +321,8 @@ describe('learner profiles', () => {
     await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ updated: new Date('2020-01-01') })));
     await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ role: 'admin' })));
     await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ name: 'x'.repeat(81) })));
+    await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ nameChanges: 1.5 })));
+    await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ nameChanges: -1 })));
     await setDoc(doc(hal, 'profiles', 'hal'), profile({ runs: Array.from({ length: 200 }, () => run) }));
   });
 });

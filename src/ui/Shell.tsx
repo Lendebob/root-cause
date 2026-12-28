@@ -74,7 +74,8 @@ function Rail({ page, compact }: { page: Page; compact: boolean }) {
     { href: subjectsHref, icon: 'subjects', label: t('nav.subjects'), on: page === 'subjects' || page === 'section' },
     { href: teachHref, icon: 'teach', label: t('nav.teach'), on: page === 'teach' || page === 'edit' || page === 'model' },
   ];
-  const items = all.filter((i) => i.href !== teachHref || role !== 'student');
+  // A student has no teacher pages, and a teacher no case to solve: each role sees its own tabs.
+  const items = all.filter((i) => (i.icon === 'teach' ? role !== 'student' : i.icon === 'try' ? role !== 'teacher' : true));
   return (
     <nav ref={nav} className={`rail${spot ? ' has-spot' : ''}${placed ? ' placed' : ''}`} aria-label={t('nav.main')}>
       <span className={`rail-spot${shown ? ' shown' : ''}`} style={markStyle} aria-hidden="true" />

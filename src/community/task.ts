@@ -45,9 +45,12 @@ export function goodUrl(url: string): boolean {
   }
 }
 
-/** A teacher task reaches the map of cases with at least this many ratings and this average. */
-export const GRAPH_MIN_RATINGS = 3;
-export const GRAPH_MIN_AVERAGE = 3.5;
+/**
+ * Every public teacher task is on the map of cases, up to this many per section, the best rated
+ * first; one that enough people rated poorly leaves it.
+ */
+export const GRAPH_PER_SECTION = 8;
+export const GRAPH_POOR = { ratings: 3, average: 2.5 } as const;
 
 export type Status = 'public' | 'draft';
 
@@ -86,7 +89,7 @@ export interface Problem {
 export const average = (t: Pick<CommunityTask, 'ratingSum' | 'ratingCount'>) => (t.ratingCount > 0 ? t.ratingSum / t.ratingCount : 0);
 
 export const onGraph = (t: CommunityTask) =>
-  t.status === 'public' && t.ratingCount >= GRAPH_MIN_RATINGS && average(t) >= GRAPH_MIN_AVERAGE;
+  t.status === 'public' && !(t.ratingCount >= GRAPH_POOR.ratings && average(t) < GRAPH_POOR.average);
 
 export function emptyFields(packId: string, lang: Lang): TaskFields {
   return { packId, lang, status: 'public', ownerName: '', title: '', brief: '', question: '', change: { var: '', dir: 1 }, target: '', keyPath: [], extras: [], hints: ['', ''], materials: [] };

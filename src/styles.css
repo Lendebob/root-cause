@@ -1835,6 +1835,35 @@ body.in-game {
   touch-action: pan-y;
 }
 
+/* Closed in on a subject: the way back, the subject and its page, over the paper's top edge. */
+.graph-zoom {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  pointer-events: none;
+}
+
+.graph-zoom > * {
+  pointer-events: auto;
+}
+
+.graph-zoom b {
+  font-family: var(--serif);
+  font-weight: 600;
+}
+
+.graph-zoom button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .graph-stage.over-link {
   cursor: pointer;
 }
@@ -3780,9 +3809,23 @@ a.task-title {
   background: none;
 }
 
-.name-input {
-  width: min(100%, 28rem);
+.name-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   margin-top: 4px;
+}
+
+.name-input {
+  flex: 0 1 28rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.name-input input[readonly] {
+  color: var(--muted);
+  background: transparent;
 }
 
 .hint-note {

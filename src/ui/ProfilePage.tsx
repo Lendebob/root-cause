@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { cloudEnabled, errorCode, useUser } from '../community/cloud';
 import { profileRead, signInAs, signOutAndSave } from './profileSync';
-import { loadName, NAME_MAX, saveName, saveRole, useRole, type Role } from './me';
+import { canRename, loadName, loadNameChanges, NAME_CHANGES, NAME_MAX, rename, saveRole, useRole, type Role } from './me';
 import { download, TaskReportButton } from './TaskReport';
 import type { Pack } from '../engine/types';
 import { disciplinesOf } from '../packs/disciplines';
@@ -219,33 +219,78 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
   );
 }
 
-/** The learner's full name for reports: on this device, and in the profile when signed in. */
+/**
+ * The learner's full name for reports: on this device, and in the profile when signed in. The first
+ * one is free; each later change asks first and says how many are left, since there are only two.
+ */
 function NameField() {
   const { t } = useSettings();
   // The stored name, read again when sign-in brings the profile's; a draft only while typing.
   useStoreVersion();
   const [draft, setDraft] = useState<string | null>(null);
-  const name = draft ?? loadName();
+  const [asking, setAsking] = useState(false);
+  const saved = loadName();
+  const used = loadNameChanges();
+  const locked = saved !== '' && used >= NAME_CHANGES;
+  const name = draft ?? saved;
+  const ready = canRename(name);
+  const save = () => {
+    if (rename(name)) setDraft(null);
+    setAsking(false);
+  };
   return (
     <section className="task-group" aria-labelledby="profile-name">
       <h2 id="profile-name">{t('rep.nameLabel')}</h2>
       <p className="muted small" id="profile-name-hint">
-        {t('rep.nameHint')}
+        {t('rep.nameHint')}{' '}
+        {saved === '' ? t('rep.nameFirst', { n: NAME_CHANGES }) : locked ? t('rep.nameLocked') : t('rep.nameLeft', { n: NAME_CHANGES - used, max: NAME_CHANGES })}
       </p>
-      <div className="form-field name-input">
-        <input
-          aria-labelledby="profile-name"
-          aria-describedby="profile-name-hint"
-          value={name}
-          maxLength={NAME_MAX}
-          autoComplete="name"
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => {
-            saveName(name.trim());
-            setDraft(null);
-          }}
-        />
-      </div>
+      <form
+        className="name-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!ready) return;
+          // Setting the first name costs nothing; changing it uses one of the two changes.
+          if (saved === '') save();
+          else setAsking(true);
+        }}
+      >
+        <div className="form-field name-input">
+          <input
+            aria-labelledby="profile-name"
+            aria-describedby="profile-name-hint"
+            value={name}
+            maxLength={NAME_MAX}
+            autoComplete="name"
+            readOnly={locked}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setAsking(false);
+            }}
+          />
+        </div>
+        {!locked && !asking && (
+          <button type="submit" className="secondary" disabled={!ready}>
+            {saved === '' ? t('rep.nameSave') : t('rep.nameChange')}
+          </button>
+        )}
+        {draft !== null && draft !== saved && !asking && (
+          <button type="button" className="link-button" onClick={() => setDraft(null)}>
+            {t('profile.cancel')}
+          </button>
+        )}
+      </form>
+      {asking && (
+        <p className="row-actions" role="group" aria-label={t('rep.nameAsk', { name: name.trim(), n: NAME_CHANGES - used - 1 })}>
+          <span>{t('rep.nameAsk', { name: name.trim(), n: NAME_CHANGES - used - 1 })}</span>
+          <button type="button" className="primary" onClick={save}>
+            {t('rep.nameYes')}
+          </button>
+          <button type="button" className="secondary" onClick={() => setAsking(false)}>
+            {t('profile.cancel')}
+          </button>
+        </p>
+      )}
     </section>
   );
 }

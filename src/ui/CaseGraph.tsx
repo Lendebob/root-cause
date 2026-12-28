@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Pack } from '../engine/types';
 import { buildGraph, extent, layoutGraph, type CaseGraph as Graph, type EdgeKind, type GraphTask, type NodeKind } from './graphLayout';
 import { isDiscipline } from '../packs/disciplines';
-import { playHref, sectionHref, subjectsHref, taskHref } from './route';
+import { bestSubjectHref, playHref, sectionHref, subjectsHref, taskHref } from './route';
+import { Icon } from './Icon';
 import { useSettings } from './settings';
 
 // Drawn on one canvas in the subjects' inks. Depth comes from size and fading, not glow.
@@ -12,10 +13,40 @@ const EDGE_WIDTH: Record<EdgeKind, number> = { member: 1.5, shared: 0.75, bridge
 const CAMERA = 4;
 const SPIN = 0.1; // radians a second
 const IDLE_MS = 2500;
+/** How long the camera takes to close in on a subject, or to step back to the whole map. */
+const ZOOM_MS = 450;
 /** A stage narrower than this (a phone) is seen more from above and keeps less room at the sides. */
 const NARROW = 720;
 
 type Box = { x: number; y: number; w: number; h: number };
+
+/**
+ * What the camera frames: the whole map (key null) or one subject's cluster. Positions are seen
+ * relative to the centre `c` and divided by `radius`, so a cluster fills the stage like the map does;
+ * `side` and `up` are how far the framed nodes then reach, as in extent().
+ */
+interface View {
+  key: string | null;
+  c: [number, number, number];
+  radius: number;
+  side: number;
+  up: number;
+  /** For a cluster, each node's reach sideways (h) and up (y), so its height fits at any tilt. */
+  pts?: { h: number; y: number }[];
+}
+/** How tall the framed part stands at a tilt with this cosine and sine, whatever the turn. */
+const tallOf = (v: View, cp: number, sp: number) =>
+  v.pts ? Math.max(0.2, ...v.pts.map((q) => q.y * cp + q.h * sp)) : v.up * cp + v.side * sp;
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+const ease = (x: number) => 1 - Math.pow(1 - x, 3);
+const mixView = (a: View, b: View, k: number): View => ({
+  key: b.key,
+  c: [lerp(a.c[0], b.c[0], k), lerp(a.c[1], b.c[1], k), lerp(a.c[2], b.c[2], k)],
+  radius: lerp(a.radius, b.radius, k),
+  side: lerp(a.side, b.side, k),
+  up: lerp(a.up, b.up, k),
+  pts: k >= 1 ? b.pts : k <= 0 ? a.pts : undefined,
+});
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 // The layout depends only on which packs and cases exist, so a language switch keeps
@@ -55,6 +86,8 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
     return p;
   }, [graph]);
 
+  // The subject the camera has closed in on, for the bar that leads back to the whole map.
+  const [zoom, setZoom] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const tip = useRef<HTMLDivElement>(null);
@@ -70,6 +103,11 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
     t,
     palette: null as Palette | null,
     redraw: () => {},
+    /** Frames a subject's cluster, or the whole map with null. */
+    zoomTo: (_key: string | null) => {},
+    /** Keeps the framing when the map gains nodes (teacher tasks arrive after the first frame). */
+    refit: () => {},
+    onZoom: setZoom,
   });
   live.current.graph = graph;
   live.current.positions = positions;
@@ -102,7 +140,27 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       sy: new Float32Array(0),
       sz: new Float32Array(0),
       ss: new Float32Array(0),
+      /** How much of each node shows, 0 to 1: a zoom fades out the other subjects. */
+      vis: new Float32Array(0),
+      from: null as unknown as View,
+      to: null as unknown as View,
+      t0: 0,
     };
+
+    const viewOf = (key: string | null): View => {
+      const { graph: g, positions: p, reach: ext } = live.current;
+      const idx = key ? g.nodes.map((_, i) => i).filter((i) => g.nodes[i].subject === key) : [];
+      if (idx.length === 0) return { key: null, c: [0, 0, 0], radius: 1, side: ext.side, up: ext.up };
+      const c = [0, 1, 2].map((d) => idx.reduce((sum, i) => sum + p[i * 3 + d], 0) / idx.length) as View['c'];
+      const radius = Math.max(0.12, ...idx.map((i) => Math.hypot(p[i * 3] - c[0], p[i * 3 + 1] - c[1], p[i * 3 + 2] - c[2])));
+      const pts = idx.map((i) => ({ h: Math.hypot(p[i * 3] - c[0], p[i * 3 + 2] - c[2]) / radius, y: Math.abs(p[i * 3 + 1] - c[1]) / radius }));
+      const side = Math.max(...pts.map((q) => q.h)) || 1;
+      const up = Math.max(...pts.map((q) => q.y)) || 0.3;
+      return { key, c, radius, side, up, pts };
+    };
+    state.from = state.to = viewOf(null);
+    /** How far the camera is from its last move to its target, 0 to 1. */
+    const progress = (now: number) => (reduced.matches ? 1 : Math.min(1, (now - state.t0) / ZOOM_MS));
 
     const spinning = () =>
       !reduced.matches &&
@@ -112,43 +170,48 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       !state.drag &&
       performance.now() > state.idleUntil;
 
-    const project = () => {
-      const { positions: p, reach: ext } = live.current;
+    const project = (v: View, k: number, tall: number) => {
+      const { positions: p, graph: g } = live.current;
       const n = p.length / 3;
       if (state.sx.length !== n) {
         state.sx = new Float32Array(n);
         state.sy = new Float32Array(n);
         state.sz = new Float32Array(n);
         state.ss = new Float32Array(n);
+        state.vis = new Float32Array(n);
       }
       const cy = Math.cos(state.yaw);
       const sy = Math.sin(state.yaw);
       const cp = Math.cos(state.pitch);
       const sp = Math.sin(state.pitch);
-      // Fit the disc to the stage at the current tilt, with room for labels at the sides.
-      const tall = ext.up * cp + ext.side * Math.abs(sp);
+      // Fit the framed part to the stage at the current tilt, with room for labels at the sides.
       const margin = state.w < NARROW ? 24 : 96;
-      const r = Math.min((state.w / 2 - margin) / (ext.side * 1.12), (state.h / 2 - 28) / (tall * 1.12));
+      const r = Math.min((state.w / 2 - margin) / (v.side * 1.12), (state.h / 2 - 28) / (tall * 1.12));
       for (let i = 0; i < n; i++) {
-        const x = p[i * 3];
-        const y = p[i * 3 + 1];
-        const z = p[i * 3 + 2];
+        const x = (p[i * 3] - v.c[0]) / v.radius;
+        const y = (p[i * 3 + 1] - v.c[1]) / v.radius;
+        const z = (p[i * 3 + 2] - v.c[2]) / v.radius;
         const x1 = x * cy + z * sy;
         const z1 = -x * sy + z * cy;
         const y2 = y * cp - z1 * sp;
         const z2 = y * sp + z1 * cp;
-        const s = CAMERA / (CAMERA + z2);
+        // Close in on a cluster, another subject's nodes may pass behind the camera: they hide.
+        const s = CAMERA + z2 > 0.4 ? CAMERA / (CAMERA + z2) : 0;
         state.sx[i] = state.w / 2 + x1 * r * s;
         state.sy[i] = state.h / 2 + y2 * r * s;
         state.sz[i] = z2;
         state.ss[i] = s;
+        const subject = g.nodes[i]?.subject;
+        const was = !state.from.key || subject === state.from.key ? 1 : 0;
+        const will = !state.to.key || subject === state.to.key ? 1 : 0;
+        state.vis[i] = s > 0 ? lerp(was, will, k) : 0;
       }
     };
 
     // Near nodes are solid, far ones fade toward the paper.
     const depth = (z: number) => {
       const far = live.current.palette?.far ?? 0.3;
-      return far + (1 - far) * (1 - (z + 1) / 2);
+      return far + (1 - far) * Math.min(1, Math.max(0, 1 - (z + 1) / 2));
     };
 
     const draw = () => {
@@ -157,7 +220,11 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       const dpr = el.width / state.w;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, state.w, state.h);
-      project();
+      const k = ease(progress(performance.now()));
+      const [cp, sp] = [Math.cos(state.pitch), Math.abs(Math.sin(state.pitch))];
+      // Mid-move the height eases between the two framings, which differ in how they measure it.
+      project(mixView(state.from, state.to, k), k, lerp(tallOf(state.from, cp, sp), tallOf(state.to, cp, sp), k));
+      const vis = state.vis;
 
       const focus = state.hover;
       const near = new Set<number>(focus >= 0 ? [focus, ...g.neighbours[focus]] : []);
@@ -170,11 +237,13 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
 
       ctx.lineCap = 'round';
       for (const e of g.edges) {
+        const seen = Math.min(vis[e.a], vis[e.b]);
+        if (seen < 0.02) continue;
         const lit = focus >= 0 && (near.has(e.a) && near.has(e.b));
         const touches = focus >= 0 && (e.a === focus || e.b === focus);
         let alpha = EDGE_ALPHA[e.kind] * depth((state.sz[e.a] + state.sz[e.b]) / 2);
         if (focus >= 0) alpha = lit || touches ? Math.min(1, alpha * 1.6) : alpha * 0.15;
-        ctx.globalAlpha = alpha;
+        ctx.globalAlpha = alpha * seen;
         // A bridge between two subjects is drawn in plain ink, a dashed thread across the map.
         ctx.strokeStyle = e.kind === 'bridge' ? palette.ink : colour(e.pack);
         ctx.lineWidth = EDGE_WIDTH[e.kind] * (touches ? 1.6 : 1);
@@ -188,10 +257,11 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
 
       const order = g.nodes.map((_, i) => i).sort((a, b) => state.sz[b] - state.sz[a]);
       for (const i of order) {
+        if (vis[i] < 0.02) continue;
         const n = g.nodes[i];
         const dim = focus >= 0 && !near.has(i);
         const r = RADIUS[n.kind] * palette.scale * state.ss[i] * (i === focus ? 1.3 : 1);
-        ctx.globalAlpha = depth(state.sz[i]) * (dim ? 0.2 : 1);
+        ctx.globalAlpha = depth(state.sz[i]) * (dim ? 0.2 : 1) * vis[i];
         ctx.beginPath();
         ctx.arc(state.sx[i], state.sy[i], r, 0, Math.PI * 2);
         // A teacher's task is a ring in its section's ink, the section's own cases are filled dots.
@@ -216,17 +286,19 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       // node under the pointer goes first, then subjects in a fixed order, so labels keep their places.
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
+      // Closed in on a subject, every one of its cases is named too, in a fixed order.
       const rank = (i: number) => (i === focus ? 0 : g.nodes[i].kind === 'subject' ? 1 : 2);
+      const every = state.to.key !== null && k >= 1;
       const labelled = g.nodes
         .map((_, i) => i)
-        .filter((i) => g.nodes[i].kind === 'subject' || i === focus)
+        .filter((i) => vis[i] > 0.5 && (g.nodes[i].kind === 'subject' || i === focus || every))
         .sort((a, b) => rank(a) - rank(b));
       const small = state.w < NARROW ? 1 : 0;
       const placed: Box[] = [];
       for (const i of labelled) {
         const n = g.nodes[i];
         const dim = focus >= 0 && !near.has(i);
-        ctx.globalAlpha = Math.max(0.35, depth(state.sz[i])) * (dim ? 0.25 : 1);
+        ctx.globalAlpha = Math.max(0.35, depth(state.sz[i])) * (dim ? 0.25 : 1) * vis[i];
         const size = Math.round(((n.kind === 'subject' ? 13 : 12) - small) * palette.scale);
         ctx.font = n.kind === 'subject' ? `600 ${size}px ${palette.serif}` : `400 ${size}px ${palette.sans}`;
         const gap = RADIUS[n.kind] * palette.scale * state.ss[i] + 6;
@@ -259,13 +331,34 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       state.last = now;
       if (spinning()) state.yaw += dt * SPIN;
       draw();
-      if (spinning()) state.raf = requestAnimationFrame(frame);
+      if (spinning() || progress(now) < 1) state.raf = requestAnimationFrame(frame);
       else state.last = 0;
     };
     const redraw = () => {
       if (!state.raf && state.visible) state.raf = requestAnimationFrame(frame);
     };
     live.current.redraw = redraw;
+    const zoomTo = (key: string | null) => {
+      if (key === state.to.key) return;
+      const now = performance.now();
+      // From wherever the camera is now, even halfway through another move.
+      state.from = mixView(state.from, state.to, ease(progress(now)));
+      state.to = viewOf(key);
+      state.t0 = now;
+      live.current.onZoom(state.to.key);
+      // The dot under the pointer moves away: its tip and highlight go.
+      setHover(-1);
+      redraw();
+    };
+    live.current.zoomTo = zoomTo;
+    live.current.refit = () => {
+      const key = state.to.key;
+      const still = !!key && live.current.graph.nodes.some((n) => n.kind === 'subject' && n.subject === key);
+      state.from = state.to = viewOf(still ? key : null);
+      state.t0 = 0;
+      if (key && !still) live.current.onZoom(null);
+      redraw();
+    };
     const pauseThenSpin = () => {
       state.idleUntil = performance.now() + IDLE_MS;
       window.clearTimeout(state.timer);
@@ -289,6 +382,7 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       let best = -1;
       let bestZ = Infinity;
       for (let i = 0; i < g.nodes.length; i++) {
+        if (!(state.vis[i] > 0.5)) continue;
         const r = RADIUS[g.nodes[i].kind] * (live.current.palette?.scale ?? 1) * state.ss[i] + 6;
         const dx = state.sx[i] - x;
         const dy = state.sy[i] - y;
@@ -371,8 +465,17 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       if (d && !d.moved) {
         const { x, y } = local(e);
         const i = hit(x, y);
-        const n = i >= 0 ? live.current.graph.nodes[i] : null;
-        if (n?.kind === 'subject') window.location.hash = n.packs.length === 1 ? sectionHref(n.packs[0]) : subjectsHref;
+        const g = live.current.graph;
+        const n = i >= 0 ? g.nodes[i] : null;
+        // With several subjects, a subject's dot closes in on its cluster; a second press, or one
+        // on a page of a single subject, opens it. A press on empty paper steps back.
+        const many = g.nodes.filter((x) => x.kind === 'subject').length > 1;
+        if (n?.kind === 'subject') {
+          if (many && state.to.key !== n.subject) zoomTo(n.subject);
+          else if (many) window.location.hash = bestSubjectHref(n.subject);
+          else window.location.hash = n.packs.length === 1 ? sectionHref(n.packs[0]) : subjectsHref;
+        }
+        if (!n && state.to.key) zoomTo(null);
         if (n?.kind === 'case') window.location.hash = playHref(n.packs[0], n.caseNumber);
         if (n?.kind === 'teacher' && n.taskId) window.location.hash = taskHref(n.taskId);
       }
@@ -425,11 +528,13 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       el.removeEventListener('pointerenter', onEnter);
       el.removeEventListener('pointerleave', onLeave);
       live.current.redraw = () => {};
+      live.current.zoomTo = () => {};
+      live.current.refit = () => {};
     };
   }, []);
 
-  // Rated teacher tasks arrive after the first frame: draw them in even while the map stands still.
-  useEffect(() => live.current.redraw(), [graph]);
+  // Teacher tasks arrive after the first frame: draw them in even while the map stands still.
+  useEffect(() => live.current.refit(), [graph]);
 
   // The theme and the language are applied to the document by the settings provider's own effects,
   // which run after this one, so the colours are read on the next frame.
@@ -457,13 +562,37 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
   }, [theme, lang, packs]);
 
   const cases = packs.reduce((n, p) => n + p.levels.length, 0);
+  const subjects = new Set(packs.map((p) => p.discipline)).size;
+  const zoomTitle = zoom ? (isDiscipline(zoom) ? t(`discipline.${zoom}`) : zoom) : '';
+  // Stepping back removes the bar's button, so the keyboard's place moves to the map, not the page.
+  const zoomOut = () => {
+    live.current.zoomTo(null);
+    stage.current?.focus({ preventScroll: true });
+  };
   return (
-    <figure className="graph">
-      <div className="graph-stage" ref={stage}>
+    <figure
+      className="graph"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && zoom) zoomOut();
+      }}
+    >
+      <div className="graph-stage" ref={stage} tabIndex={-1}>
+        <div className="graph-zoom" aria-live="polite">
+          {zoom && (
+            <>
+              <button type="button" className="secondary" onClick={zoomOut}>
+                <Icon name="back" size={16} />
+                {t('land.graph.all')}
+              </button>
+              <b>{zoomTitle}</b>
+              <a href={bestSubjectHref(zoom)}>{t('land.graph.open')}</a>
+            </>
+          )}
+        </div>
         <canvas
           ref={canvas}
           role="img"
-          aria-label={t('land.graph.aria', { cases, subjects: new Set(packs.map((p) => p.discipline)).size })}
+          aria-label={t('land.graph.aria', { cases, subjects })}
         />
         <div className="graph-tip" ref={tip} aria-hidden="true">
           <b />
@@ -503,7 +632,7 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
           <span className="line line-bridge" aria-hidden="true" />
           {t('land.graph.bridge')}
         </span>
-        <span className="graph-hint">{t('land.graph.hint')}</span>
+        <span className="graph-hint">{t(subjects > 1 ? 'land.graph.hint' : 'land.graph.hintOne')}</span>
       </figcaption>
     </figure>
   );

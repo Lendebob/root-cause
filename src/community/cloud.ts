@@ -130,7 +130,7 @@ export async function loadProfile(): Promise<unknown> {
 export async function saveProfile(p: Profile): Promise<void> {
   const uid = await teacherUid();
   const { doc, serverTimestamp, setDoc } = await fs();
-  await setDoc(doc(await db(), 'profiles', uid), { progress: p.progress, runs: p.runs, last: p.last, role: p.role, name: p.name, updated: serverTimestamp() });
+  await setDoc(doc(await db(), 'profiles', uid), { progress: p.progress, runs: p.runs, last: p.last, role: p.role, name: p.name, nameChanges: p.nameChanges, updated: serverTimestamp() });
 }
 
 export async function signIn(): Promise<void> {
