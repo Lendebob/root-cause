@@ -1,0 +1,1 @@
+import{Ct as e,Tt as t,dn as n,ln as r,r as i}from"./index-CAEmeNA4.js";var a=n(r(),1),o=t();function s(){let{t}=e(),[n,r]=a.useState(!1),s=async()=>{r(!0);try{await i()}finally{r(!1)}};return o.jsx(`button`,{type:`button`,className:`secondary`,disabled:n,"aria-busy":n,onClick:()=>void s(),children:t(n?`profile.leaving`:`teach.signOut`)})}export{s as t};
