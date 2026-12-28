@@ -4154,3 +4154,65 @@ a.task-title {
     width: min(78%, 17rem);
   }
 }
+
+/* Session report on the profile page. */
+.report-scroll {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.report-table th,
+.report-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+.report-table thead th {
+  color: var(--muted);
+  font-weight: 500;
+}
+.report-table tbody th {
+  font-weight: 500;
+}
+.report-table .num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.report-marks {
+  white-space: nowrap;
+}
+.report-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: 4px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.report-mark.v-deep { background: var(--pos); }
+.report-mark.v-shallow { background: var(--mixed); }
+.report-mark.v-lucky { background: var(--focus); color: var(--ink); }
+.report-mark.v-wrong { background: var(--neg); }
+
+/* Phones: the board is laid out tall (LevelView), so it gets most of the screen's height. */
+@media (max-width: 640px) {
+  .canvas {
+    height: 82svh;
+  }
+}
+
+/* Phones: the first case's guide shows only the step the learner is on. */
+@media (max-width: 640px) {
+  .coach li:not([aria-current='step']) {
+    display: none;
+  }
+}

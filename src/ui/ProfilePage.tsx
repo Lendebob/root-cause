@@ -3,7 +3,9 @@ import { cloudEnabled, errorCode, signIn, signOut, useUser } from '../community/
 import type { Pack } from '../engine/types';
 import { disciplinesOf } from '../packs/disciplines';
 import { Settings } from './Header';
+import { VERDICT_MARK } from './ResultsPanel';
 import { Icon } from './Icon';
+import { clearJournal, clock, loadJournal, reportMarkdown, summarize, type Run } from './journal';
 import { loadProgress, saveProgress, type Progress } from './progress';
 import { playHref, teachHref } from './route';
 import { useSettings } from './settings';
@@ -20,6 +22,7 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [error, setError] = useState('');
   const [wiping, setWiping] = useState(false);
+  const [journal, setJournal] = useState<Run[]>(loadJournal);
 
   const teacher = typeof user === 'object' && user !== null && user.teacher ? user : null;
   const cases = packs.reduce((n, p) => n + p.levels.length, 0);
@@ -39,6 +42,8 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
   const wipe = () => {
     saveProgress({});
     setProgress({});
+    clearJournal();
+    setJournal([]);
     setWiping(false);
   };
 
@@ -113,6 +118,8 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
         </ul>
       </section>
 
+      <Report journal={journal} />
+
       <section className="task-group" aria-labelledby="profile-settings">
         <h2 id="profile-settings">{t('nav.settings')}</h2>
         <Settings />
@@ -137,11 +144,104 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
             </button>
           </p>
         ) : (
-          <button type="button" className="secondary" disabled={stars === 0} onClick={() => setWiping(true)}>
+          <button type="button" className="secondary" disabled={stars === 0 && journal.length === 0} onClick={() => setWiping(true)}>
             {t('profile.wipe')}
           </button>
         )}
       </section>
     </main>
+  );
+}
+
+/** Saves text as a file in the browser; nothing is uploaded. */
+function download(name: string, type: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/**
+ * The session report: for each case, the verdict of every run until it was solved, the misconceptions
+ * caught, the help used and the time taken. A learner downloads it to hand in for a class pilot.
+ */
+function Report({ journal }: { journal: Run[] }) {
+  const { t, lang } = useSettings();
+  const summary = summarize(journal);
+  const day = new Date().toISOString().slice(0, 10);
+  const totals = t('report.summary', { runs: summary.runs, cases: summary.cases.length, deep: summary.deep, lucky: summary.lucky });
+  const head = [t('report.case'), t('report.runs'), t('report.miscon'), t('report.help'), t('report.time')];
+  const markdown = () =>
+    reportMarkdown(summary, {
+      title: t('report.title'),
+      date: new Date().toLocaleString(lang),
+      summary: totals,
+      legend: t('report.legend'),
+      head,
+      none: t('report.none'),
+      mark: VERDICT_MARK,
+    });
+  return (
+    <section className="task-group" aria-labelledby="profile-report">
+      <h2 id="profile-report">{t('report.title')}</h2>
+      <p className="muted">{t('report.lead')}</p>
+      {summary.runs === 0 ? (
+        <p className="muted">{t('report.empty')}</p>
+      ) : (
+        <>
+          <p>{totals}</p>
+          <div className="report-scroll">
+            <table className="report-table">
+              <thead>
+                <tr>
+                  {head.map((h, i) => (
+                    <th key={h} scope="col" className={i >= 3 ? 'num' : undefined}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {summary.cases.map((c) => (
+                  <tr key={`${c.section}/${c.task}`}>
+                    <th scope="row">
+                      <span className="muted small">{c.sectionTitle}</span>
+                      <br />
+                      {c.taskTitle}
+                    </th>
+                    <td className="report-marks">
+                      {c.verdicts.map((v, i) => (
+                        <span key={i} className={`report-mark v-${v}`} title={t(`fb.${v}.title`)}>
+                          {VERDICT_MARK[v]}
+                        </span>
+                      ))}
+                      <span className="sr-only">{c.verdicts.map((v) => t(`fb.${v}.title`)).join(', ')}</span>
+                    </td>
+                    <td>{c.misconceptions.join('; ') || <span className="muted">{t('report.none')}</span>}</td>
+                    <td className="num">{c.hints + c.reveals}</td>
+                    <td className="num">{clock(c.seconds)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted small">{t('report.legend')}</p>
+          <p className="row-actions">
+            <button type="button" className="secondary" onClick={() => download(`root-cause-report-${day}.md`, 'text/markdown', markdown())}>
+              {t('report.md')}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => download(`root-cause-report-${day}.json`, 'application/json', JSON.stringify({ summary, runs: journal }, null, 2))}
+            >
+              {t('report.json')}
+            </button>
+          </p>
+        </>
+      )}
+    </section>
   );
 }

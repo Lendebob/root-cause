@@ -22,6 +22,7 @@ import { simulate } from '../engine/simulate';
 import { linkId, type CausalLink, type Level, type Pack, type Sign, type Strength } from '../engine/types';
 import type { MsgKey } from '../i18n';
 import { CausalEdgeView } from './CausalEdge';
+import { logRun } from './journal';
 import type { LinkData, LinkEdge, RunState, VarNode, VarRole } from './flowTypes';
 import { LevelContext, type LevelCtx } from './levelContext';
 import { ResultsPanel } from './ResultsPanel';
@@ -48,6 +49,8 @@ const at = (L: Layout, x: number, y: number): XYPosition => ({ x: x * L.sx, y: y
 /** Fitting the board: React Flow reads a bare number as pixels, so the margins are explicit.
  *  They keep cards clear of the buttons above and the link builder below. */
 const FIT: FitViewOptions = { padding: { top: '72px', bottom: '96px', x: '32px' }, maxZoom: 1 };
+/** On a phone in the large-text theme the two buttons above the board wrap to two lines. */
+const FIT_TALL_BUTTONS: FitViewOptions = { ...FIT, padding: { top: '112px', bottom: '104px', x: '24px' } };
 
 const nodeTypes = { variable: VariableNodeView };
 const edgeTypes = { causal: CausalEdgeView };
@@ -70,6 +73,14 @@ const SLOTS: XYPosition[] = [
   { x: 560, y: 520 },
 ];
 
+// A phone gets a tall board instead: two columns, the change at the top, the predictions at the
+// bottom and the free places in rows between them, so cards keep a readable size.
+const P_COL = [0, 240];
+const P_MID = 120;
+const P_BOTTOM = 560;
+const P_SLOTS: XYPosition[] = [140, 280, 420, 700, 840, 980].flatMap((y) => P_COL.map((x) => ({ x, y })));
+const narrowScreen = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 640px)').matches;
+
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function makeNode(level: Level, varId: string, position: XYPosition): VarNode {
@@ -84,8 +95,19 @@ function makeNode(level: Level, varId: string, position: XYPosition): VarNode {
   };
 }
 
-function startNodes(level: Level, L: Layout, guided: boolean): VarNode[] {
+function startNodes(level: Level, L: Layout, guided: boolean, portrait: boolean): VarNode[] {
   const targets = level.targets.map((t) => t.var);
+  if (portrait) {
+    // A guided case's mechanism zigzags down the two columns, two cards a row, and the predictions
+    // sit in the row after it; an open case leaves the rows between free for the learner.
+    const middle = guided ? level.keyPath.filter((v) => v !== level.intervention.var && !targets.includes(v)) : [];
+    const bottom = guided ? 140 * (Math.ceil(middle.length / 2) + 1) : P_BOTTOM;
+    return [
+      makeNode(level, level.intervention.var, at(L, P_MID, 0)),
+      ...middle.map((v, i) => makeNode(level, v, at(L, P_COL[i % 2], 140 * (Math.floor(i / 2) + 1)))),
+      ...targets.map((v, i) => makeNode(level, v, at(L, targets.length === 1 ? P_MID : P_COL[i % 2], bottom + Math.floor(i / 2) * 140))),
+    ];
+  }
   const nodes = [
     makeNode(level, level.intervention.var, at(L, 0, 200)),
     ...targets.map((v, i) => makeNode(level, v, at(L, TARGET_X, targets.length === 1 ? 200 : 40 + i * 320))),
@@ -102,14 +124,14 @@ function startNodes(level: Level, L: Layout, guided: boolean): VarNode[] {
 }
 
 /** A free board slot; with `near`, the free slot closest to that card. */
-function freeSlot(nodes: VarNode[], L: Layout, near?: XYPosition): XYPosition {
+function freeSlot(nodes: VarNode[], L: Layout, portrait: boolean, near?: XYPosition): XYPosition {
   const clear = (p: XYPosition, n: VarNode) =>
     Math.abs(n.position.x - p.x) >= L.nodeW + 24 || Math.abs(n.position.y - p.y) >= L.nodeH + 24;
-  const free = SLOTS.map((p) => at(L, p.x, p.y)).filter((p) => nodes.every((n) => clear(p, n)));
+  const free = (portrait ? P_SLOTS : SLOTS).map((p) => at(L, p.x, p.y)).filter((p) => nodes.every((n) => clear(p, n)));
   if (near) free.sort((a, b) => Math.hypot(a.x - near.x, a.y - near.y) - Math.hypot(b.x - near.x, b.y - near.y));
   // Every slot taken: start a new row under the lowest card.
   const lowest = Math.max(...nodes.map((n) => n.position.y));
-  return free[0] ?? { x: at(L, TARGET_X / 2, 0).x, y: lowest + L.nodeH + 40 };
+  return free[0] ?? { x: at(L, portrait ? P_MID : TARGET_X / 2, 0).x, y: lowest + L.nodeH + 40 };
 }
 
 const newEdge = (link: CausalLink, pending = false): LinkEdge => ({
@@ -153,12 +175,16 @@ export function LevelView(props: Props) {
 function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, caseLabel, textLang, rate }: Props) {
   const { t, theme } = useSettings();
   const layout = theme === 'contrast' ? WIDE : NORMAL;
-  const initialNodes = useMemo(() => startNodes(level, layout, guided), [level, layout, guided]);
+  // Chosen once per case: turning the phone mid-case keeps the cards where the learner put them.
+  const [portrait] = useState(narrowScreen);
+  const initialNodes = useMemo(() => startNodes(level, layout, guided, portrait), [level, layout, guided, portrait]);
   const [nodes, setNodes, onNodesChangeBase] = useNodesState<VarNode>(initialNodes);
   const [edges, setEdges, onEdgesChangeBase] = useEdgesState<LinkEdge>([]);
   const [run, setRun] = useState<RunState | null>(null);
   const [hintsShown, setHintsShown] = useState(0);
   const [reveals, setReveals] = useState<RevealAction[]>([]);
+  /** When the case was opened, for the time in the session report. */
+  const [openedAt] = useState(() => Date.now());
   const [notice, setNotice] = useState<MsgKey | null>(null);
   /** The new arrow whose direction is being asked. */
   const [asking, setAsking] = useState<string | null>(null);
@@ -173,9 +199,10 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
   const descOf = useCallback((id: string) => pack.variables.find((v) => v.id === id)?.desc, [pack]);
 
   // After cards are placed by the game (click-to-add, revealed links), keep the whole board in view.
+  const fit = portrait && theme === 'contrast' ? FIT_TALL_BUTTONS : FIT;
   const refit = useCallback(() => {
-    window.setTimeout(() => void fitView({ ...FIT, duration: reducedMotion() ? 0 : 250 }), 60);
-  }, [fitView]);
+    window.setTimeout(() => void fitView({ ...fit, duration: reducedMotion() ? 0 : 250 }), 60);
+  }, [fitView, fit]);
 
   // Cards change size with the theme: keep the board in view after a switch.
   const shownTheme = useRef(theme);
@@ -218,10 +245,10 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
 
   const addVariable = useCallback(
     (varId: string, position?: XYPosition) => {
-      setNodes((ns) => (ns.some((n) => n.id === varId) ? ns : [...ns, makeNode(level, varId, position ?? freeSlot(ns, layout))]));
+      setNodes((ns) => (ns.some((n) => n.id === varId) ? ns : [...ns, makeNode(level, varId, position ?? freeSlot(ns, layout, portrait))]));
       if (!position) refit();
     },
-    [level, layout, setNodes, refit],
+    [level, layout, portrait, setNodes, refit],
   );
 
   const ask = useCallback((id: string, focusAfter?: HTMLElement | null) => {
@@ -338,6 +365,18 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
     const maxStep = Math.max(0, ...Object.values(diag.learnerSim.depth));
     setNotice(null);
     setRun({ diag, step: 0, maxStep, done: false });
+    logRun({
+      at: new Date().toISOString(),
+      section: pack.id,
+      sectionTitle: pack.title,
+      task: level.id,
+      taskTitle: level.title,
+      verdict: diag.verdict,
+      misconceptions: diag.misconceptions.map((m) => ({ id: m.id, name: m.name })),
+      hints: hintsShown,
+      reveals: reveals.length,
+      seconds: Math.round((Date.now() - openedAt) / 1000),
+    });
     const earned = starsFor(level, diag, reveals.length > 0);
     if (earned > 0) onAward(earned);
   };
@@ -384,7 +423,7 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
         for (const v of [link.from, link.to]) {
           if (next.some((n) => n.id === v)) continue;
           const other = next.find((n) => n.id === (v === link.from ? link.to : link.from));
-          next = [...next, makeNode(level, v, freeSlot(next, layout, other?.position))];
+          next = [...next, makeNode(level, v, freeSlot(next, layout, portrait, other?.position))];
         }
         return next;
       });
@@ -517,7 +556,7 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
             onDragOver={onDragOver}
             deleteKeyCode={['Backspace', 'Delete']}
             fitView
-            fitViewOptions={FIT}
+            fitViewOptions={fit}
             minZoom={0.4}
             maxZoom={1.6}
             connectionLineStyle={{ stroke: 'var(--ink)', strokeWidth: 2, strokeDasharray: '5 5' }}

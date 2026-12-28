@@ -39,7 +39,7 @@ ${links}
 
 A task names one change (a variable that goes up or down), one variable to predict, and a few extra variables that sit on the board as distractors. The learner draws the chain of links from the change to the prediction. Pick a prediction that the change reaches along the links above, and extras that are plausible but not on that chain.
 
-Write the title, brief, question and hints in ${LANGUAGE[lang]}. The brief describes an everyday, concrete situation in which the change happens, without naming the mechanism or giving away the answer. The question asks what happens to the predicted variable and why. Hints lead towards the chain without stating it. Use no web addresses, e-mail addresses, phone numbers or names of real people. Keep facts to what the model says; do not add figures you are unsure of.
+Write the title, brief, question and hints in ${LANGUAGE[lang]}. The brief describes an everyday, concrete situation in which the change happens, without naming the mechanism or giving away the answer. The question asks what happens to the predicted variable and why. Hints lead towards the chain without stating it; even the last hint names at most one link and never says what happens to the predicted variable. Use no web addresses, e-mail addresses, phone numbers or names of real people. Keep facts to what the model says; do not add figures you are unsure of.
 
 Build on the teacher's idea where it fits the model; where it does not, keep its spirit and use the model's variables. Answer with JSON only.`;
 }
