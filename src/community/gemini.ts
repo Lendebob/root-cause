@@ -105,3 +105,73 @@ export function spendDraft(now = new Date()): boolean {
   }
   return true;
 }
+
+// The section helper: from a teacher's topic, a whole model of causes for a new section. Sent: the
+// subject, the language and the topic. The draft is checked like a hand-drawn model (section.ts).
+
+export const SUBJECT_NAMES: Record<string, string> = {
+  biology: 'biology',
+  earth: 'earth science',
+  economics: 'economics',
+  physics: 'physics',
+  health: 'health',
+  history: 'history',
+  chemistry: 'chemistry',
+};
+
+export function sectionPrompt(discipline: string, lang: Lang): string {
+  return `You help a teacher build a new section for Root Cause, a game in which school learners build a cause-and-effect model of a real phenomenon and run it to answer questions.
+
+The section belongs to the school subject ${SUBJECT_NAMES[discipline] ?? discipline}. From the teacher's topic, draft the section's model:
+
+- 4 to 8 cards. Each card is a quantity that can rise or fall, named in two to five words, such as "Water temperature" or "Price of bread"; never an event or an action. Give each card an id from v1 upwards.
+- 4 to 10 arrows between the cards. An arrow says that when its cause rises, its effect rises ("more") or falls ("less"). Strength is 1 (weak), 2 or 3 (strong). Its reason is one sentence for learners that explains the mechanism.
+- At least one chain of three or more arrows, so tasks can ask about effects that are not direct. At most one loop.
+- A title of two to six words and a description of two or three sentences that sets the scene without giving the mechanism away.
+
+Write everything in ${LANGUAGE[lang]}. Keep to well-established knowledge taught in schools; do not add figures you are unsure of. Use no web addresses, e-mail addresses, phone numbers or names of living people. Answer with JSON only.`;
+}
+
+export function sectionSchema() {
+  const ref = { type: 'string', description: 'a card id such as v1' };
+  return {
+    type: 'object',
+    properties: {
+      title: { type: 'string', description: '4 to 80 characters' },
+      about: { type: 'string', description: '30 to 700 characters' },
+      cards: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { id: { type: 'string' }, label: { type: 'string', description: '2 to 60 characters' }, note: { type: 'string', description: 'optional, under 200 characters' } },
+          required: ['id', 'label'],
+        },
+      },
+      arrows: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            from: ref,
+            to: ref,
+            effect: { type: 'string', enum: ['more', 'less'] },
+            strength: { type: 'integer', enum: [1, 2, 3] },
+            why: { type: 'string', description: '3 to 300 characters' },
+          },
+          required: ['from', 'to', 'effect', 'strength', 'why'],
+        },
+      },
+    },
+    required: ['title', 'about', 'cards', 'arrows'],
+  };
+}
+
+/** Gemini's JSON for a section, or null when it isn't JSON. parseSectionDraft checks the rest. */
+export function readSectionDraft(text: string): unknown {
+  try {
+    const d = JSON.parse(text) as unknown;
+    return d && typeof d === 'object' ? d : null;
+  } catch {
+    return null;
+  }
+}

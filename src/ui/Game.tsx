@@ -1,10 +1,11 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { Pack } from '../engine/types';
 import { EdgeMarkers } from './CausalEdge';
 import { Icon } from './Icon';
+import { saveLastCase } from './lastCase';
 import { LevelView } from './LevelView';
 import { CaseRate } from './Rate';
-import { loadProgress, saveProgress, type Progress } from './progress';
+import { awardStars, loadProgress, type Progress } from './progress';
 import { Stars } from './ResultsPanel';
 import { playHref, sectionHref } from './route';
 import { useSettings } from './settings';
@@ -23,14 +24,9 @@ export function Game({ packs, packId, caseNumber }: { packs: Pack[]; packId?: st
   };
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const level = pack.levels[levelIndex] ?? pack.levels[0];
+  useEffect(() => saveLastCase(playHref(pack.id, levelIndex + 1)), [pack.id, levelIndex]);
 
-  const award = (levelId: string, stars: number) =>
-    setProgress((p) => {
-      if ((p[levelId] ?? 0) >= stars) return p;
-      const next = { ...p, [levelId]: stars };
-      saveProgress(next);
-      return next;
-    });
+  const award = (levelId: string, stars: number) => setProgress(awardStars(levelId, stars));
 
   return (
     <div className="app accented" style={{ '--accent': pack.accent ?? '#19699c' } as CSSProperties}>

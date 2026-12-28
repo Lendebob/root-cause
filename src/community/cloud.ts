@@ -1,11 +1,12 @@
 import type { FirebaseApp } from 'firebase/app';
 import type { Auth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
+import type { Profile } from './profileDoc';
 import { useSyncExternalStore } from 'react';
 import { sectionFromDoc, type CloudSection, type SectionFields } from './section';
 import type { Pack } from '../engine/types';
 import type { Lang } from '../i18n';
-import { draftPrompt, draftSchema, GEMINI_MODELS, readDraft, spendDraft } from './gemini';
+import { draftPrompt, draftSchema, GEMINI_MODELS, readDraft, readSectionDraft, sectionPrompt, sectionSchema, spendDraft } from './gemini';
 import { fromDoc, type CommunityTask, type TaskFields } from './task';
 
 // Teacher sections, tasks and ratings live in Firestore. Teachers sign in with Google; anyone else
@@ -103,6 +104,33 @@ export function useUser(): UserState {
     },
     () => user,
   );
+}
+
+/**
+ * Calls `f` with the user now and on every change; returns the way to stop. With `start`, Firebase
+ * Auth is loaded now; without it, `f` hears of a user only once a page has loaded Auth itself.
+ */
+export function onUserChange(f: (u: UserState) => void, start = true): () => void {
+  const l = () => f(user);
+  listeners.add(l);
+  if (cloudEnabled && start) void auth().catch(() => setUser(null));
+  l();
+  return () => listeners.delete(l);
+}
+
+/** The signed-in learner's profile as stored, or null when there is none yet. */
+export async function loadProfile(): Promise<unknown> {
+  const uid = await teacherUid();
+  const { doc, getDoc } = await fs();
+  const snap = await getDoc(doc(await db(), 'profiles', uid));
+  return snap.exists() ? snap.data() : null;
+}
+
+/** Replaces the signed-in learner's profile; the rules space writes at least 5 seconds apart. */
+export async function saveProfile(p: Profile): Promise<void> {
+  const uid = await teacherUid();
+  const { doc, serverTimestamp, setDoc } = await fs();
+  await setDoc(doc(await db(), 'profiles', uid), { progress: p.progress, runs: p.runs, last: p.last, updated: serverTimestamp() });
 }
 
 export async function signIn(): Promise<void> {
@@ -317,26 +345,43 @@ export class DailyLimit extends Error {
  * Asks the AI helper for a draft, in the shape draft.ts reads. Gemini is called from this browser
  * and counted on this device; the Cloud Function counts per account on the server.
  */
+// Gemini needs no sign-in: App Check ties each request to this site and spendDraft caps a device's
+// drafts, so a guest can try the editors. The Claude function counts drafts per account instead.
 export async function draftWithAi(input: { pack: Pack; lang: Lang; idea: string }): Promise<unknown> {
-  await teacherUid();
   if (aiProvider === 'claude') {
+    await teacherUid();
     const { getFunctions, httpsCallable } = await import('firebase/functions');
     const call = httpsCallable(getFunctions(await app(), region), 'draftTask', { timeout: 120_000 });
     return (await call({ packId: input.pack.id, lang: input.lang, idea: input.idea })).data;
   }
+  return readDraft(await gemini(draftPrompt(input.pack, input.lang), draftSchema(input.pack), `The teacher's idea:\n${input.idea}`));
+}
+
+/** Asks Gemini for a whole model for a new section, from the teacher's topic; see sectionDraft.ts. */
+export async function draftSectionWithAi(input: { discipline: string; lang: Lang; idea: string }): Promise<unknown> {
+  // A whole model takes the model a while; a low thinking level keeps it to well under a minute.
+  return readSectionDraft(await gemini(sectionPrompt(input.discipline, input.lang), sectionSchema(), `The teacher's topic:\n${input.idea}`, 'LOW'));
+}
+
+/** One JSON answer from Gemini, counted against this device's drafts for the day. */
+async function gemini(systemInstruction: string, schema: unknown, prompt: string, thinking?: 'LOW'): Promise<string> {
   if (!spendDraft()) throw new DailyLimit('daily-limit');
-  const { getAI, getGenerativeModel, GoogleAIBackend } = await import('firebase/ai');
+  const { getAI, getGenerativeModel, GoogleAIBackend, ThinkingLevel } = await import('firebase/ai');
   const ai = getAI(await app(), { backend: new GoogleAIBackend() });
   let last: unknown = null;
   for (const model of GEMINI_MODELS) {
     try {
       const m = getGenerativeModel(ai, {
         model,
-        systemInstruction: draftPrompt(input.pack, input.lang),
-        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: draftSchema(input.pack) },
+        systemInstruction,
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseJsonSchema: schema as Record<string, unknown>,
+          // Thinking levels are a Gemini 3 setting; 2.5 refuses them.
+          ...(thinking && model.startsWith('gemini-3') ? { thinkingConfig: { thinkingLevel: ThinkingLevel[thinking] } } : {}),
+        },
       });
-      const r = await m.generateContent(`The teacher's idea:\n${input.idea}`);
-      return readDraft(r.response.text());
+      return (await m.generateContent(prompt)).response.text();
     } catch (e) {
       last = e;
       // A model this project can't use: try the next one. Anything else is the answer.

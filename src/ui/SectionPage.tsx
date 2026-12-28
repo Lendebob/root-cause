@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { aiEnabled, aiProvider, caseTotals, cloudEnabled, listSection, useUser, type Totals } from '../community/cloud';
 import { average, checkTask, toFields, type CommunityTask } from '../community/task';
 import type { Pack } from '../engine/types';
-import { htmlLang, LANGS } from '../i18n';
+import { htmlLang, LANGS, oneDecimal } from '../i18n';
 import { isDiscipline } from '../packs/disciplines';
 import { Icon } from './Icon';
 import { loadProgress } from './progress';
+import { useStoreVersion } from './store';
 import { Stars } from './ResultsPanel';
 import { editSectionHref, newTaskHref, playHref, subjectsHref, taskHref } from './route';
 import { useSettings } from './settings';
@@ -24,9 +25,9 @@ export function playable(pack: Pack, tasks: CommunityTask[]): CommunityTask[] {
 }
 
 export function Rating({ task }: { task: Pick<CommunityTask, 'ratingSum' | 'ratingCount'> }) {
-  const { t } = useSettings();
+  const { t, lang } = useSettings();
   if (task.ratingCount === 0) return <span className="rating none">{t('rating.none')}</span>;
-  const avg = average(task).toFixed(1);
+  const avg = oneDecimal(lang, average(task));
   return (
     <span className="rating" role="img" aria-label={t('rating.summary', { avg, n: task.ratingCount })}>
       <Icon name="star" size={16} />
@@ -46,7 +47,8 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
   const { t } = useSettings();
   const found = useSection(packs, packId);
   const user = useUser();
-  const progress = useMemo(loadProgress, []);
+  const version = useStoreVersion();
+  const progress = useMemo(loadProgress, [version]);
   const [loaded, setLoaded] = useState<Loaded>(cloudEnabled ? 'loading' : 'off');
   const [caseRatings, setCaseRatings] = useState<Record<string, Totals>>({});
   const builtin = found.kind === 'builtin' ? found.pack : null;

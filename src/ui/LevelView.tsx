@@ -15,6 +15,8 @@ import {
   type XYPosition,
 } from '@xyflow/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { usePageHeading } from './heading';
+import { Icon } from './Icon';
 import { diagnose, needsStrength, starsFor } from '../engine/diagnose';
 import { buildFeedback } from '../engine/feedback';
 import { nextReveal, revealKey, revealText, type RevealAction } from '../engine/reveal';
@@ -192,6 +194,8 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
   /** Where the keyboard focus goes back to once the direction is chosen. */
   const returnFocus = useRef<HTMLElement | null>(null);
   const builderToggle = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  usePageHeading(heading, level.title);
   const { screenToFlowPosition, fitView } = useReactFlow();
   const showStrength = useMemo(() => needsStrength(pack, level), [pack, level]);
 
@@ -464,11 +468,13 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
 
   return (
     <LevelContext.Provider value={ctx}>
-      <div className="workspace">
+      <main className="workspace">
         <aside className="sidebar">
           <div className="case-label">{caseLabel ?? t('level.caseOf', { n: caseNumber, subject: pack.subject })}</div>
           <div lang={textLang}>
-            <h1 className="case-heading">{level.title}</h1>
+            <h1 className="case-heading" ref={heading} tabIndex={-1}>
+              {level.title}
+            </h1>
             <p className="brief">{level.brief}</p>
             <p className="question">
               <RichText text={level.question} />
@@ -495,6 +501,9 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
                       >
                         <span className="chip-label">{v.label}</span>
                         {v.desc && <span className="chip-desc">{v.desc}</span>}
+                        <span className="chip-add" aria-hidden="true">
+                          <Icon name="plus" size={14} />
+                        </span>
                       </button>
                     </li>
                   ))}
@@ -611,7 +620,7 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
           onNext={onNext}
           rate={rate}
         />
-      </div>
+      </main>
     </LevelContext.Provider>
   );
 }

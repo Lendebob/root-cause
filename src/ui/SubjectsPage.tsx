@@ -6,6 +6,7 @@ import { htmlLang } from '../i18n';
 import { disciplinesOf } from '../packs/disciplines';
 import { Icon } from './Icon';
 import { loadProgress, type Progress } from './progress';
+import { useStoreVersion } from './store';
 import { sectionHref } from './route';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
@@ -28,6 +29,7 @@ export function Meter({ value, max }: { value: number; max: number }) {
 /** Every subject, each with its sections. */
 export function SubjectsPage({ packs }: { packs: Pack[] }) {
   const { t } = useSettings();
+  useStoreVersion();
   const progress = loadProgress();
   const [teachers, setTeachers] = useState<CloudSection[]>([]);
   useEffect(() => {

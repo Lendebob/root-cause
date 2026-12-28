@@ -1,11 +1,13 @@
 import { useMemo, type CSSProperties } from 'react';
+import { useUser } from '../community/cloud';
 import type { Pack } from '../engine/types';
-import { htmlLang } from '../i18n';
+import { htmlLang, oneDecimal, type Lang } from '../i18n';
 import { disciplinesOf, isDiscipline } from '../packs/disciplines';
 import { Icon } from './Icon';
 import { loadJournal } from './journal';
 import { hrefOf, resumeOf, slipsFrom, startedFrom, suggestionsFor, type Suggestion } from './picks';
 import { loadProgress } from './progress';
+import { useStoreVersion } from './store';
 import { VERDICT_MARK } from './ResultsPanel';
 import { bestHref, profileHref, sectionHref } from './route';
 import { useSettings } from './settings';
@@ -13,12 +15,15 @@ import { PageHead } from './Shell';
 import { Meter, starsIn } from './SubjectsPage';
 import { useCatalog } from './useCatalog';
 
-/** Home: this browser's own progress. What was started, how it went, and what to try next. */
+/** Home: the learner's own progress. What was started, how it went, and what to try next. */
 export function HomePage({ packs }: { packs: Pack[] }) {
-  const { t } = useSettings();
-  const progress = useMemo(loadProgress, []);
-  const journal = useMemo(loadJournal, []);
+  const { t, lang } = useSettings();
+  const version = useStoreVersion();
+  const progress = useMemo(loadProgress, [version]);
+  const journal = useMemo(loadJournal, [version]);
   const { entries } = useCatalog(packs);
+  const user = useUser();
+  const signedIn = typeof user === 'object' && user !== null && user.teacher;
 
   const started = useMemo(() => startedFrom(journal, progress), [journal, progress]);
   const suggestions = useMemo(
@@ -99,7 +104,7 @@ export function HomePage({ packs }: { packs: Pack[] }) {
           {suggestions.map((s) => (
             <li key={s.key}>
               <a className="pick-card accented" style={{ '--accent': s.accent } as CSSProperties} href={s.href}>
-                <span className="pick-why">{why(s, t)}</span>
+                <span className="pick-why">{why(s, t, lang)}</span>
                 <span className="pick-title" lang={s.lang ? htmlLang(s.lang) : undefined}>
                   {s.title}
                 </span>
@@ -148,18 +153,18 @@ export function HomePage({ packs }: { packs: Pack[] }) {
       )}
 
       <p className="home-note muted">
-        {t('me.local')} <a href={profileHref}>{t('me.report')}</a>
+        {signedIn ? t('me.saved') : <a href={profileHref}>{t('me.signIn')}</a>} {signedIn && <a href={profileHref}>{t('me.report')}</a>}
       </p>
     </main>
   );
 }
 
-function why(s: Suggestion, t: ReturnType<typeof useSettings>['t']): string {
+function why(s: Suggestion, t: ReturnType<typeof useSettings>['t'], lang: Lang): string {
   switch (s.why.key) {
     case 'next':
       return t('me.why.next', { section: s.why.section });
     case 'loved':
-      return t('me.why.loved', { avg: s.why.average.toFixed(1), n: s.why.count });
+      return t('me.why.loved', { avg: oneDecimal(lang, s.why.average), n: s.why.count });
     case 'new':
       return t('me.why.new');
   }

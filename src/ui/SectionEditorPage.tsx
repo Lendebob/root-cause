@@ -11,7 +11,9 @@ import {
   type XYPosition,
 } from '@xyflow/react';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { errorCode, getSection, saveSection, useUser, waitBeforeWrite } from '../community/cloud';
+import { aiEnabled, aiProvider, draftSectionWithAi, errorCode, getSection, saveSection, useUser, waitBeforeWrite } from '../community/cloud';
+import { IDEA_MAX } from '../community/gemini';
+import { parseSectionDraft, type SectionDraft } from '../community/sectionDraft';
 import { checkSection, emptySection, nextVarId, SECTION_LIMITS, sectionFields, type SectionFields, type SectionLink } from '../community/section';
 import { linkId, type Pack, type Sign, type Strength } from '../engine/types';
 import { htmlLang, isLang, LANGS, type Lang } from '../i18n';
@@ -24,7 +26,7 @@ import { LevelContext, type LevelCtx } from './levelContext';
 import { editSectionHref, newTaskHref, sectionHref, teachHref } from './route';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
-import { TeacherGate } from './TeachPage';
+import { SignInToPublish, TeacherGate } from './TeachPage';
 import { accentOf } from './useSection';
 import { VariableNodeView } from './VariableNode';
 
@@ -35,7 +37,7 @@ const L = SECTION_LIMITS;
 /** A new section, or one of the teacher's own, with its model drawn on the same board as the game. */
 export function SectionEditorPage(props: { packs: Pack[]; sectionId?: string; discipline?: string }) {
   return (
-    <TeacherGate>
+    <TeacherGate demo={!props.sectionId}>
       <Loader {...props} />
     </TeacherGate>
   );
@@ -78,9 +80,13 @@ type Saving = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; id: strin
 
 function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: SectionFields; sectionId?: string }) {
   const { t } = useSettings();
+  const user = useUser();
+  const guest = typeof user !== 'object' || !user || !user.teacher;
   const [f, setF] = useState<SectionFields>(initial);
   const [id, setId] = useState(sectionId);
   const [saving, setSaving] = useState<Saving>({ kind: 'idle' });
+  // A draft from the AI helper replaces the whole model, so the board starts again with it.
+  const [board, setBoard] = useState(0);
   const problems = useMemo(() => checkSection(f), [f]);
   const set = (patch: Partial<SectionFields>) => {
     setF((x) => ({ ...x, ...patch }));
@@ -135,6 +141,18 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
 
       <div className="editor-grid">
         <div className="editor-form">
+          {aiEnabled && aiProvider === 'gemini' && (
+            <AiModelHelper
+              discipline={f.discipline}
+              lang={f.lang}
+              filled={f.links.length > 0 || f.variables.some((v) => v.label.trim())}
+              onDraft={(d) => {
+                set({ ...d, title: d.title || f.title, about: d.about || f.about });
+                setBoard((n) => n + 1);
+              }}
+            />
+          )}
+
           <fieldset className="form-group">
             <legend>{t('model.about')}</legend>
             <div className="form-row two">
@@ -198,7 +216,7 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
           <fieldset className="form-group">
             <legend>{t('model.links')}</legend>
             <p className="muted small">{t('model.linksLead')}</p>
-            <ReactFlowProvider>
+            <ReactFlowProvider key={board}>
               <ModelBoard f={f} labelOf={labelOf} setLinks={setLinks} />
             </ReactFlowProvider>
             <LinkList f={f} labelOf={labelOf} setLinks={setLinks} />
@@ -222,9 +240,14 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
         </div>
 
         <aside className="editor-check" aria-live="polite">
-          <h2>{t('editor.check')}</h2>
+          <div className="check-head">
+            <h2>{t('editor.check')}</h2>
+            {!ready && <span className="check-count">{t('check.left', { n: problems.length })}</span>}
+          </div>
           {ready ? (
-            <p className="check-ok">{t('model.ready')}</p>
+            <p className="check-ok">
+              <Icon name="check" size={18} /> {t('model.ready')}
+            </p>
           ) : (
             <ul className="check-problems">
               {problems.map((p, i) => (
@@ -232,9 +255,13 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
               ))}
             </ul>
           )}
-          <button type="button" className="primary wide big" disabled={!ready || saving.kind === 'saving'} onClick={() => void save()}>
-            {saving.kind === 'saving' ? t('editor.saving') : f.status === 'public' ? t('model.savePublic') : t('editor.saveDraft')}
-          </button>
+          {guest ? (
+            <SignInToPublish />
+          ) : (
+            <button type="button" className="primary wide big" disabled={!ready || saving.kind === 'saving'} onClick={() => void save()}>
+              {saving.kind === 'saving' ? t('editor.saving') : f.status === 'public' ? t('model.savePublic') : t('editor.saveDraft')}
+            </button>
+          )}
           {saving.kind === 'saved' && (
             <div className="check-ok" role="status">
               <p>{t('model.saved')}</p>
@@ -251,6 +278,57 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
         </aside>
       </div>
     </main>
+  );
+}
+
+/** A whole model from a topic. It replaces what is on the board, so with a model there it asks twice. */
+function AiModelHelper({ discipline, lang, filled, onDraft }: { discipline: string; lang: Lang; filled: boolean; onDraft: (d: SectionDraft) => void }) {
+  const { t } = useSettings();
+  const [idea, setIdea] = useState('');
+  const [state, setState] = useState<'idle' | 'confirm' | 'busy' | 'done' | { error: string }>('idle');
+  const go = async () => {
+    if (filled && state !== 'confirm') {
+      setState('confirm');
+      return;
+    }
+    setState('busy');
+    try {
+      const draft = parseSectionDraft(await draftSectionWithAi({ discipline, lang, idea: idea.trim() }));
+      if (!draft) throw new Error('bad-draft');
+      onDraft(draft);
+      setState('done');
+    } catch (e) {
+      const code = errorCode(e);
+      setState({ error: code === 'resource-exhausted' ? t('ai.limit') : t('ai.failed', { code }) });
+    }
+  };
+  return (
+    <section className="form-group ai-box">
+      <h2>{t('aiModel.title')}</h2>
+      <p className="muted small">{t('aiModel.lead')}</p>
+      <p className="muted small">{t('aiModel.privacy')}</p>
+      <Field label={t('aiModel.idea')} hint={`${count(idea)} / ${IDEA_MAX}`}>
+        <textarea lang={htmlLang(lang)} rows={2} value={idea} maxLength={IDEA_MAX} onChange={(e) => setIdea(e.target.value)} />
+      </Field>
+      <button type="button" className="secondary" disabled={state === 'busy' || count(idea) < 10} onClick={() => void go()}>
+        {state === 'busy' ? t('aiModel.busy') : state === 'confirm' ? t('aiModel.replace') : t('aiModel.go')}
+      </button>
+      {state === 'confirm' && (
+        <p className="muted small" role="status">
+          {t('aiModel.replaceAsk')}
+        </p>
+      )}
+      {state === 'done' && (
+        <p className="check-ok" role="status">
+          {t('aiModel.done')}
+        </p>
+      )}
+      {typeof state === 'object' && (
+        <p className="form-error" role="alert">
+          {state.error}
+        </p>
+      )}
+    </section>
   );
 }
 

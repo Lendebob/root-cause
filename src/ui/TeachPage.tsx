@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { cloudEnabled, deleteSection, deleteTask, errorCode, listMine, listMySections, signIn, signOut, useUser } from '../community/cloud';
+import { cloudEnabled, deleteSection, deleteTask, errorCode, listMine, listMySections, signIn, useUser } from '../community/cloud';
+import { signOutAndSave } from './profileSync';
 import type { CloudSection } from '../community/section';
 import type { CommunityTask } from '../community/task';
 import type { Pack } from '../engine/types';
@@ -13,10 +14,24 @@ import { PageHead } from './Shell';
 import { accentOf } from './useSection';
 
 /** What every teacher page shows before the editor: the service off, the sign-in, or the loading state. */
-export function TeacherGate({ children }: { children: ReactNode }) {
+/**
+ * Teaching needs a Google sign-in. With `demo`, a guest sees the editor anyway, with a note that
+ * publishing needs the sign-in, so anyone can try writing a task or a model first.
+ */
+export function TeacherGate({ children, demo = false }: { children: ReactNode; demo?: boolean }) {
   const { t } = useSettings();
   const user = useUser();
   const [error, setError] = useState('');
+  const guest = user !== 'loading' && (!user || !user.teacher);
+  if (cloudEnabled && demo && (guest || user === 'loading')) {
+    // The same two slots whether or not the note shows, so signing in keeps what was typed.
+    return (
+      <>
+        {guest ? <DemoNote /> : null}
+        {children}
+      </>
+    );
+  }
   if (!cloudEnabled) {
     return (
       <main className="page">
@@ -61,6 +76,46 @@ export function TeacherGate({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/** Shown above an editor to a guest: everything works, and publishing asks for the sign-in. */
+function DemoNote() {
+  const { t } = useSettings();
+  return (
+    <aside className="demo-note" aria-label={t('demo.title')}>
+      <Icon name="teach" size={18} />
+      <p>
+        <strong>{t('demo.title')}</strong> {t('demo.lead')}
+      </p>
+    </aside>
+  );
+}
+
+/** The publish button's stand-in for a guest: signs in, and the editor keeps what was typed. */
+export function SignInToPublish() {
+  const { t } = useSettings();
+  const [error, setError] = useState('');
+  const go = async () => {
+    setError('');
+    try {
+      await signIn();
+    } catch (e) {
+      const code = errorCode(e);
+      if (code !== 'popup-closed-by-user' && code !== 'cancelled-popup-request') setError(t('teach.signInFailed'));
+    }
+  };
+  return (
+    <>
+      <button type="button" className="primary wide big" onClick={() => void go()}>
+        {t('demo.signIn')}
+      </button>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
 function Privacy() {
   const { t } = useSettings();
   return (
@@ -70,6 +125,7 @@ function Privacy() {
         <li>{t('teach.privacy.1')}</li>
         <li>{t('teach.privacy.2')}</li>
         <li>{t('teach.privacy.3')}</li>
+        <li>{t('teach.privacy.4')}</li>
       </ul>
     </section>
   );
@@ -129,7 +185,7 @@ function MyTasks({ packs }: { packs: Pack[] }) {
   return (
     <main className="page">
       <PageHead title={t('teach.title')} lead={t('teach.signedIn')}>
-        <button type="button" className="secondary" onClick={() => void signOut()}>
+        <button type="button" className="secondary" onClick={() => void signOutAndSave()}>
           {t('teach.signOut')}
         </button>
       </PageHead>

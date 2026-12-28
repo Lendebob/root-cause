@@ -7,8 +7,9 @@ import { isDiscipline } from '../packs/disciplines';
 import { EdgeMarkers } from './CausalEdge';
 import { Icon } from './Icon';
 import { LevelView } from './LevelView';
-import { loadProgress, saveProgress, type Progress } from './progress';
-import { editTaskHref, sectionHref, subjectsHref } from './route';
+import { saveLastCase } from './lastCase';
+import { awardStars, loadProgress, type Progress } from './progress';
+import { editTaskHref, sectionHref, subjectsHref, taskHref } from './route';
 import { RateButtons } from './Rate';
 import { Rating } from './SectionPage';
 import { useSettings } from './settings';
@@ -40,6 +41,10 @@ export function TaskPage({ packs, taskId }: { packs: Pack[]; taskId: string }) {
   const found = useSection(packs, task?.packId);
   const pack = 'pack' in found ? found.pack : undefined;
   const checked = useMemo(() => (task && pack ? checkTask(pack, toFields(task), task.id) : null), [task, pack]);
+  const playableTask = !!checked && checked.problems.length === 0;
+  useEffect(() => {
+    if (playableTask) saveLastCase(taskHref(taskId));
+  }, [playableTask, taskId]);
 
   if (!task || !pack || !checked || checked.problems.length > 0) {
     const lead =
@@ -56,13 +61,7 @@ export function TaskPage({ packs, taskId }: { packs: Pack[]; taskId: string }) {
   }
 
   const key = checked.level.id;
-  const award = (stars: number) =>
-    setProgress((p) => {
-      if ((p[key] ?? 0) >= stars) return p;
-      const next = { ...p, [key]: stars };
-      saveProgress(next);
-      return next;
-    });
+  const award = (stars: number) => setProgress(awardStars(key, stars));
 
   return (
     <div className="app accented" style={{ '--accent': pack.accent ?? '#19699c' } as CSSProperties}>

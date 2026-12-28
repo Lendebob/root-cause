@@ -1,8 +1,8 @@
 import type { Verdict } from '../engine/diagnose';
+import { notifyChange } from './store';
 
-// The session journal: one line per run of a model, kept in this browser. It feeds the learner's
-// report on the profile page and, when a learner downloads it, the data of a class pilot.
-// Nothing here leaves the device on its own.
+// The session journal: one line per run of a model. It feeds Home and the learner's report on the
+// profile page; for a signed-in learner it is kept in their profile too (profileSync.ts).
 const KEY = 'rootcause.journal.v1';
 /** The oldest runs go first past this many, so the journal stays small. */
 export const JOURNAL_MAX = 500;
@@ -39,6 +39,17 @@ export function logRun(run: Run): void {
   } catch {
     // Storage can be unavailable (private mode); the report then has nothing for this session.
   }
+  notifyChange();
+}
+
+/** Puts a whole journal in place, as after merging with a profile. */
+export function replaceJournal(runs: Run[]): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(runs.slice(-JOURNAL_MAX)));
+  } catch {
+    // Nothing to keep without storage.
+  }
+  notifyChange();
 }
 
 export function clearJournal(): void {
@@ -47,6 +58,7 @@ export function clearJournal(): void {
   } catch {
     // Nothing was kept.
   }
+  notifyChange();
 }
 
 export interface CaseSummary {

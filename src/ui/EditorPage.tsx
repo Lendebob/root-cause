@@ -10,12 +10,12 @@ import { Icon } from './Icon';
 import { editTaskHref, sectionHref, taskHref, teachHref } from './route';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
-import { TeacherGate } from './TeachPage';
+import { SignInToPublish, TeacherGate } from './TeachPage';
 import { useSection } from './useSection';
 
 export function EditorPage(props: { packs: Pack[]; packId?: string; taskId?: string; ai?: boolean }) {
   return (
-    <TeacherGate>
+    <TeacherGate demo={!props.taskId}>
       <Loader {...props} />
     </TeacherGate>
   );
@@ -73,6 +73,8 @@ type Saving = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; id: strin
 
 function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boolean; initial: TaskFields; taskId?: string; ai?: boolean }) {
   const { t } = useSettings();
+  const user = useUser();
+  const guest = typeof user !== 'object' || !user || !user.teacher;
   const [f, setF] = useState<TaskFields>(initial);
   const [id, setId] = useState(taskId);
   const [saving, setSaving] = useState<Saving>({ kind: 'idle' });
@@ -312,9 +314,14 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
         </div>
 
         <aside className="editor-check" aria-live="polite">
-          <h2>{t('editor.check')}</h2>
+          <div className="check-head">
+            <h2>{t('editor.check')}</h2>
+            {!ready && <span className="check-count">{t('check.left', { n: checked.problems.length })}</span>}
+          </div>
           {ready ? (
-            <p className="check-ok">{t('editor.ready')}</p>
+            <p className="check-ok">
+              <Icon name="check" size={18} /> {t('editor.ready')}
+            </p>
           ) : (
             <ul className="check-problems">
               {checked.problems.map((p, i) => (
@@ -322,9 +329,13 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
               ))}
             </ul>
           )}
-          <button type="button" className="primary wide big" disabled={!ready || saving.kind === 'saving'} onClick={() => void save()}>
-            {saving.kind === 'saving' ? t('editor.saving') : f.status === 'public' ? t('editor.savePublic') : t('editor.saveDraft')}
-          </button>
+          {guest ? (
+            <SignInToPublish />
+          ) : (
+            <button type="button" className="primary wide big" disabled={!ready || saving.kind === 'saving'} onClick={() => void save()}>
+              {saving.kind === 'saving' ? t('editor.saving') : f.status === 'public' ? t('editor.savePublic') : t('editor.saveDraft')}
+            </button>
+          )}
           {saving.kind === 'saved' && (
             <p className="check-ok" role="status">
               {t('editor.saved')} <a href={taskHref(saving.id)}>{t('editor.open')}</a>

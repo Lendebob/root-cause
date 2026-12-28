@@ -1,3 +1,4 @@
+import { usePageHeading } from './heading';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { Verdict } from '../engine/diagnose';
 import type { Pack, Sign } from '../engine/types';
@@ -118,6 +119,8 @@ const scrollTo = (id: string) => (e: { preventDefault: () => void }) => {
 export function Landing({ packs }: { packs: Pack[] }) {
   const { t, lang } = useSettings();
   const root = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  usePageHeading(heading);
   useReveal(root);
   const subjects = disciplinesOf(packs);
   const lake = packs.find((p) => p.id === 'lake') ?? packs[0];
@@ -136,7 +139,7 @@ export function Landing({ packs }: { packs: Pack[] }) {
         <section className="hero">
           <div className="hero-text">
             <p className="eyebrow">{t('land.eyebrow')}</p>
-            <h1>
+            <h1 ref={heading} tabIndex={-1}>
               {t('land.title')} <span className="hero-turn">{t('land.title2')}</span>
             </h1>
             <p className="lead">{t('land.lead')}</p>

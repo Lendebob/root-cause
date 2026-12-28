@@ -252,6 +252,47 @@ describe('ratings', () => {
   });
 });
 
+describe('learner profiles', () => {
+  const run = { at: '2026-12-28T10:00:00.000Z', section: 'lake', sectionTitle: 'The Green Lake', task: 'lake-1', taskTitle: 'Fish', verdict: 'deep', misconceptions: [{ id: 'fert-toxic', name: 'Fertiliser poisons the fish' }], hints: 0, reveals: 0, seconds: 40 };
+  const profile = (over: Record<string, unknown> = {}) => ({ progress: { 'lake-1': 3 }, runs: [run], last: '#/play/lake/1', updated: serverTimestamp(), ...over });
+  /** Moves a profile's last write into the past, as if 5 seconds had gone by. Bypasses the rules. */
+  async function aged(uid: string) {
+    const url = `${REST}/v1/projects/${PROJECT}/databases/(default)/documents/profiles/${uid}?updateMask.fieldPaths=updated`;
+    const res = await fetch(url, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { updated: { timestampValue: '2020-01-01T00:00:00Z' } } }) });
+    if (!res.ok) throw new Error(`aged(${uid}): ${res.status}`);
+  }
+
+  it('let a learner signed in with Google keep and read their own', async () => {
+    const dana = as('dana');
+    await setDoc(doc(dana, 'profiles', 'dana'), profile());
+    expect((await getDoc(doc(dana, 'profiles', 'dana'))).data()).toMatchObject({ progress: { 'lake-1': 3 }, last: '#/play/lake/1' });
+    await aged('dana');
+    await setDoc(doc(dana, 'profiles', 'dana'), profile({ progress: { 'lake-1': 3, 'lake-2': 1 } }));
+  });
+
+  it('space writes at least 5 seconds apart', async () => {
+    const erin = as('erin');
+    await setDoc(doc(erin, 'profiles', 'erin'), profile());
+    await denied(setDoc(doc(erin, 'profiles', 'erin'), profile({ last: '' })));
+  });
+
+  it('keep a profile to its owner, and away from anonymous sign-ins', async () => {
+    await denied(getDoc(doc(as('frank'), 'profiles', 'dana')));
+    await denied(getDoc(doc(guest, 'profiles', 'dana')));
+    await denied(setDoc(doc(as('frank'), 'profiles', 'dana'), profile()));
+    await denied(setDoc(doc(asAnonymous('gail'), 'profiles', 'gail'), profile()));
+  });
+
+  it('refuse fields of their own, oversized lists and a made-up time', async () => {
+    const hal = as('hal');
+    await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ admin: true })));
+    await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ runs: Array.from({ length: 201 }, () => run) })));
+    await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ last: 'x'.repeat(81) })));
+    await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ updated: new Date('2020-01-01') })));
+    await setDoc(doc(hal, 'profiles', 'hal'), profile({ runs: Array.from({ length: 200 }, () => run) }));
+  });
+});
+
 describe('everything else', () => {
   it('keeps write counters and the AI allowance closed', async () => {
     await denied(getDoc(doc(bob, 'limits', 'alice')));

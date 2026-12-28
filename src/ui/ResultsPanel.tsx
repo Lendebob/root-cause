@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Verdict } from '../engine/diagnose';
 import type { Feedback } from '../engine/feedback';
 import { findLoops } from '../engine/loops';
 import { linkId, type CausalLink, type ExpertLink, type Level, type LoopKind, type Pack, type Sign } from '../engine/types';
 import type { RunState } from './flowTypes';
+import { loadProgress } from './progress';
 import { RichText } from './RichText';
 import { useSettings } from './settings';
 
@@ -38,10 +39,15 @@ function HowTo({ showStrength, hasLoop, translated }: { showStrength: boolean; h
     plus: <span className="mini pos">+</span>,
     minus: <span className="mini neg">−</span>,
   };
+  // Open for a newcomer; once a case is solved, one line that opens it again.
+  const [open] = useState(() => !Object.values(loadProgress()).some((n) => n > 0));
   return (
-    <div className="howto">
-      <h2>{t('howto.title')}</h2>
-      <ol>
+    <div className="howto-wrap">
+      <details className="howto" open={open}>
+        <summary>
+          <h2>{t('howto.title')}</h2>
+        </summary>
+        <ol>
         <li>{t('howto.1')}</li>
         <li>{t('howto.2')}</li>
         <li>
@@ -51,7 +57,8 @@ function HowTo({ showStrength, hasLoop, translated }: { showStrength: boolean; h
         <li>
           <RichText text={t('howto.4')} />
         </li>
-      </ol>
+        </ol>
+      </details>
       {hasLoop && <p className="howto-bonus">{t('howto.loop')}</p>}
       <div className="legend">
         <div>

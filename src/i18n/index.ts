@@ -1,9 +1,4 @@
 import { en } from './messages/en';
-import { es } from './messages/es';
-import { fr } from './messages/fr';
-import { hi } from './messages/hi';
-import { ru } from './messages/ru';
-import { zh } from './messages/zh';
 
 export type MsgKey = keyof typeof en;
 export type Messages = Record<MsgKey, string>;
@@ -23,7 +18,22 @@ export const LANGS: { id: Lang; name: string; html: string }[] = [
   
 ];
 
-const CATALOGS: Record<Lang, Messages> = { en, ru, es, fr, zh, hi };
+// English is in the main bundle; every other catalog is fetched when its language is chosen, so a
+// visitor downloads one language's words, not six.
+const CATALOGS: Partial<Record<Lang, Messages>> = { en };
+const LOADERS: Record<Exclude<Lang, 'en'>, () => Promise<Messages>> = {
+  es: () => import('./messages/es').then((m) => m.es),
+  fr: () => import('./messages/fr').then((m) => m.fr),
+  hi: () => import('./messages/hi').then((m) => m.hi),
+  ru: () => import('./messages/ru').then((m) => m.ru),
+  zh: () => import('./messages/zh').then((m) => m.zh),
+};
+
+/** Fetches a language's catalog once; `makeT` uses it from then on. */
+export async function loadCatalog(lang: Lang): Promise<void> {
+  if (CATALOGS[lang] || lang === 'en') return;
+  CATALOGS[lang] = await LOADERS[lang]();
+}
 
 /** Fills {name} placeholders. Unknown placeholders are left as they are, so a typo shows up on screen. */
 export function fmt(template: string, params?: Params): string {
@@ -68,3 +78,8 @@ export function saveLang(lang: Lang): void {
 }
 
 export const htmlLang = (lang: Lang) => LANGS.find((l) => l.id === lang)?.html ?? 'en';
+
+/** A figure with one decimal in the language's own format: 4.5 in English, 4,5 in Russian. */
+export function oneDecimal(lang: Lang, x: number): string {
+  return new Intl.NumberFormat(LANGS.find((l) => l.id === lang)?.html ?? 'en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(x);
+}

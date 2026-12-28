@@ -1,5 +1,6 @@
-import { useState, type CSSProperties } from 'react';
-import { cloudEnabled, errorCode, signIn, signOut, useUser } from '../community/cloud';
+import { useMemo, useState, type CSSProperties } from 'react';
+import { cloudEnabled, errorCode, signIn, useUser } from '../community/cloud';
+import { signOutAndSave } from './profileSync';
 import type { Pack } from '../engine/types';
 import { disciplinesOf } from '../packs/disciplines';
 import { Settings } from './Header';
@@ -7,22 +8,25 @@ import { VERDICT_MARK } from './ResultsPanel';
 import { Icon } from './Icon';
 import { clearJournal, clock, loadJournal, reportMarkdown, summarize, type Run } from './journal';
 import { loadProgress, saveProgress, type Progress } from './progress';
+import { useStoreVersion } from './store';
 import { playHref, teachHref } from './route';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
 import { Meter, starsIn } from './SubjectsPage';
 
 /**
- * The profile: who this browser is (a guest, or a teacher signed in with Google), what it has solved,
- * and what it keeps. Learners never need an account; progress lives in this browser.
+ * The profile: who is here (a guest, or someone signed in with Google, learner or teacher), what
+ * they have solved, their report, their settings and what is stored. Signed in, the progress is
+ * kept in their profile (profileSync.ts).
  */
 export function ProfilePage({ packs }: { packs: Pack[] }) {
   const { t } = useSettings();
   const user = useUser();
-  const [progress, setProgress] = useState<Progress>(loadProgress);
+  const version = useStoreVersion();
+  const progress = useMemo<Progress>(loadProgress, [version]);
+  const journal = useMemo<Run[]>(loadJournal, [version]);
   const [error, setError] = useState('');
   const [wiping, setWiping] = useState(false);
-  const [journal, setJournal] = useState<Run[]>(loadJournal);
 
   const teacher = typeof user === 'object' && user !== null && user.teacher ? user : null;
   const cases = packs.reduce((n, p) => n + p.levels.length, 0);
@@ -41,9 +45,7 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
   };
   const wipe = () => {
     saveProgress({});
-    setProgress({});
     clearJournal();
-    setJournal([]);
     setWiping(false);
   };
 
@@ -67,18 +69,18 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
         <div className="profile-actions">
           {teacher ? (
             <>
-              <a className="primary" href={teachHref}>
+              <a className="secondary" href={teachHref}>
                 {t('profile.myWork')}
               </a>
-              <button type="button" className="secondary" onClick={() => void signOut()}>
+              <button type="button" className="secondary" onClick={() => void signOutAndSave()}>
                 {t('teach.signOut')}
               </button>
             </>
           ) : (
             cloudEnabled &&
             user !== 'loading' && (
-              <button type="button" className="secondary" onClick={() => void go()}>
-                {t('profile.signIn')}
+              <button type="button" className="primary" onClick={() => void go()}>
+                <Icon name="user" size={18} /> {t('profile.signIn')}
               </button>
             )
           )}

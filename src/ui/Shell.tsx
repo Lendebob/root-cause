@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { usePageHeading } from './heading';
 import { Settings } from './Header';
 import { Icon, Mark, type IconName } from './Icon';
+import { lastCaseHref } from './lastCase';
 import { bestHref, homeHref, playHref, profileHref, subjectsHref, teachHref, welcomeHref, type Page } from './route';
 import { useSettings } from './settings';
 
@@ -66,8 +68,8 @@ function Rail({ page, compact }: { page: Page; compact: boolean }) {
   const items: { href: string; icon: IconName; label: string; on: boolean }[] = [
     { href: homeHref, icon: 'home', label: t('nav.home'), on: page === 'home' },
     { href: bestHref, icon: 'best', label: t('nav.best'), on: page === 'best' },
-    { href: playHref(), icon: 'try', label: t('nav.play'), on: page === 'play' },
-    { href: subjectsHref, icon: 'subjects', label: t('nav.subjects'), on: page === 'subjects' || page === 'section' || page === 'task' },
+    { href: lastCaseHref() ?? playHref(), icon: 'try', label: t('nav.play'), on: page === 'play' || page === 'task' },
+    { href: subjectsHref, icon: 'subjects', label: t('nav.subjects'), on: page === 'subjects' || page === 'section' },
     { href: teachHref, icon: 'teach', label: t('nav.teach'), on: page === 'teach' || page === 'edit' || page === 'model' },
   ];
   return (
@@ -106,10 +108,14 @@ function Rail({ page, compact }: { page: Page; compact: boolean }) {
 
 /** The title row of a content page: where it sits, its name, and what to do next. */
 export function PageHead({ trail, title, lead, children }: { trail?: ReactNode; title: string; lead?: ReactNode; children?: ReactNode }) {
+  const h1 = useRef<HTMLHeadingElement>(null);
+  usePageHeading(h1, title);
   return (
     <header className="page-head">
       {trail && <p className="trail">{trail}</p>}
-      <h1>{title}</h1>
+      <h1 ref={h1} tabIndex={-1}>
+        {title}
+      </h1>
       {lead && <div className="page-lead">{lead}</div>}
       {children && <div className="page-actions">{children}</div>}
     </header>

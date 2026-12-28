@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { htmlLang, initialLang, makeT, saveLang, type Lang, type T } from '../i18n';
+import { htmlLang, initialLang, loadCatalog, makeT, saveLang, type Lang, type T } from '../i18n';
+import { loadPackTexts } from '../packs';
 
 /** light and dark follow the notebook look; contrast is high contrast with large text, for low vision. */
 export type Theme = 'light' | 'dark' | 'contrast';
@@ -32,6 +33,12 @@ interface Settings {
 
 const SettingsContext = createContext<Settings | null>(null);
 
+/** Fetches a language's interface words and section texts. main.tsx waits for the first one. */
+export const loadLanguage = (lang: Lang) => Promise.all([loadCatalog(lang), loadPackTexts(lang)]).then(() => undefined);
+
+/** The language asked for last, so a slow download never overrides a later choice. */
+let wanted: Lang | null = null;
+
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
   const [theme, setThemeState] = useState<Theme>(initialTheme);
@@ -50,7 +57,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       t: makeT(lang),
       setLang: (l) => {
         saveLang(l);
-        setLangState(l);
+        wanted = l;
+        // Offline, the language switches anyway and shows English where its words are missing.
+        const show = () => wanted === l && setLangState(l);
+        loadLanguage(l).then(show, show);
       },
       setTheme: (x) => {
         try {

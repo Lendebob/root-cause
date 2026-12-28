@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { noteNavigation } from './heading';
 
 // Hash routes keep the build a plain static folder:
-//   #/                     home: this browser's started tasks, numbers and what to try next
-//   #/best                 BEST: the best-rated tasks, every task, the map of cases, the materials
+//   #/                     home: the learner's started tasks, numbers and what to try next
+//   #/best                 BEST: the best-rated tasks, the subjects, the map of cases
+//   #/best/<subject>       one subject's best tasks, every task in it, its map and materials
 //   #/welcome              the landing page, behind the Root Cause mark
-//   #/profile              progress on this browser, and the teacher's account
+//   #/profile              progress, the report, settings and the Google sign-in
 //   #/subjects             every subject and its sections
 //   #/section/<id>         one section, built in or a teacher's: its cases and teacher tasks
 //   #/play[/pack[/case]]   the game, with cases counted from 1
@@ -17,7 +19,7 @@ import { useEffect, useState } from 'react';
 // Any other hash goes home.
 export type Route =
   | { page: 'home' }
-  | { page: 'best' }
+  | { page: 'best'; subject?: string }
   | { page: 'welcome' }
   | { page: 'profile' }
   | { page: 'subjects' }
@@ -45,7 +47,7 @@ export function parseRoute(hash: string): Route {
     case 'subjects':
       return { page: 'subjects' };
     case 'best':
-      return { page: 'best' };
+      return id(parts[1]) ? { page: 'best', subject: id(parts[1]) } : { page: 'best' };
     case 'welcome':
       return { page: 'welcome' };
     case 'profile':
@@ -80,6 +82,7 @@ export const editTaskHref = (taskId: string) => `#/teach/edit/${taskId}`;
 export const newSectionHref = (discipline?: string) => (discipline ? `#/teach/section/new/${discipline}` : '#/teach/section');
 export const homeHref = '#/';
 export const bestHref = '#/best';
+export const bestSubjectHref = (subject: string) => `#/best/${subject}`;
 export const welcomeHref = '#/welcome';
 export const profileHref = '#/profile';
 export const editSectionHref = (sectionId: string) => `#/teach/section/${sectionId}`;
@@ -87,7 +90,10 @@ export const editSectionHref = (sectionId: string) => `#/teach/section/${section
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseRoute(window.location.hash));
   useEffect(() => {
-    const onChange = () => setRoute(parseRoute(window.location.hash));
+    const onChange = () => {
+      noteNavigation();
+      setRoute(parseRoute(window.location.hash));
+    };
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);

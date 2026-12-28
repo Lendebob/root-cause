@@ -1,20 +1,23 @@
-import { useEffect, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useMemo } from 'react';
 import { packsFor } from './packs';
-import { EditorPage } from './ui/EditorPage';
-import { ErrorBoundary } from './ui/ErrorBoundary';
-import { Game } from './ui/Game';
 import { BestPage } from './ui/BestPage';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import { HomePage } from './ui/HomePage';
-import { Landing } from './ui/Landing';
-import { ProfilePage } from './ui/ProfilePage';
 import { useRoute, type Route } from './ui/route';
-import { SectionEditorPage } from './ui/SectionEditorPage';
 import { SectionPage } from './ui/SectionPage';
 import { SettingsProvider, useSettings } from './ui/settings';
 import { Shell } from './ui/Shell';
 import { SubjectsPage } from './ui/SubjectsPage';
-import { TaskPage } from './ui/TaskPage';
-import { TeachPage } from './ui/TeachPage';
+
+// The board (React Flow), the editors and the landing page's graph are fetched when first opened,
+// so Home, BEST and the subject pages start with a smaller download.
+const Game = lazy(() => import('./ui/Game').then((m) => ({ default: m.Game })));
+const TaskPage = lazy(() => import('./ui/TaskPage').then((m) => ({ default: m.TaskPage })));
+const TeachPage = lazy(() => import('./ui/TeachPage').then((m) => ({ default: m.TeachPage })));
+const EditorPage = lazy(() => import('./ui/EditorPage').then((m) => ({ default: m.EditorPage })));
+const SectionEditorPage = lazy(() => import('./ui/SectionEditorPage').then((m) => ({ default: m.SectionEditorPage })));
+const Landing = lazy(() => import('./ui/Landing').then((m) => ({ default: m.Landing })));
+const ProfilePage = lazy(() => import('./ui/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 
 export default function App() {
   return (
@@ -45,7 +48,9 @@ function Root() {
 
   return (
     <Shell page={route.page}>
-      <Page route={route} packs={packs} />
+      <Suspense fallback={<main className="page" aria-busy="true" />}>
+        <Page route={route} packs={packs} />
+      </Suspense>
     </Shell>
   );
 }
@@ -57,7 +62,7 @@ function Page({ route, packs }: { route: Route; packs: ReturnType<typeof packsFo
     case 'subjects':
       return <SubjectsPage packs={packs} />;
     case 'best':
-      return <BestPage packs={packs} />;
+      return <BestPage packs={packs} subject={route.subject} />;
     case 'section':
       return <SectionPage key={route.packId} packs={packs} packId={route.packId} />;
     case 'task':

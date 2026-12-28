@@ -11,6 +11,8 @@ rules_version = '2';
 //   A teacher        is signed in with Google. A teacher creates sections and tasks, edits and
 //                    deletes their own, and reads their own drafts. Tasks go into a built-in section
 //                    or into a section of the teacher's own.
+//   A learner        signed in with Google (the same sign-in as a teacher) keeps a profile: stars per
+//                    case, the latest runs and the last case. Only they read or write it.
 //   Nobody           reads other people's ratings or write counters, or touches aiLimits
 //                    (only the draftTask Cloud Function does, with the Admin SDK).
 //
@@ -305,6 +307,22 @@ service cloud.firestore {
                exists(statsPath()) ? get(statsPath()).data.ratingSum : 0,
                exists(statsPath()) ? get(statsPath()).data.ratingCount : 0);
       }
+    }
+
+    // ---- Profiles ----
+
+    // A learner's own progress (src/community/profileDoc.ts). Only its owner reads it, so the rules
+    // check its shape and size and space the writes; what is inside matters to nobody else.
+    match /profiles/{uid} {
+      allow get, delete: if teacher() && request.auth.uid == uid;
+
+      allow create, update: if teacher() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['progress', 'runs', 'last', 'updated'])
+        && request.resource.data.progress is map && request.resource.data.progress.size() <= 600
+        && request.resource.data.runs is list && request.resource.data.runs.size() <= 200
+        && request.resource.data.last is string && request.resource.data.last.size() <= 80
+        && request.resource.data.updated == request.time
+        && (resource == null || request.time > resource.data.updated + duration.value(5, 's'));
     }
 
     // ---- Write counters ----

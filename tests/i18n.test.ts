@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { diagnose } from '../src/engine/diagnose';
 import { buildFeedback } from '../src/engine/feedback';
 import { nextReveal, revealText } from '../src/engine/reveal';
 import { linkId, type CausalLink, type Level, type Pack } from '../src/engine/types';
-import { LANGS, makeT, type MsgKey } from '../src/i18n';
+import { LANGS, loadCatalog, makeT, type MsgKey } from '../src/i18n';
 import { en } from '../src/i18n/messages/en';
-import { packs, packsFor, packTranslation } from '../src/packs';
+import { loadPackTexts, packs, packsFor, packTranslation } from '../src/packs';
 import { packText } from '../src/packs/localize';
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -39,6 +39,10 @@ function models(pack: Pack, level: Level): CausalLink[][] {
 }
 
 const others = LANGS.filter((l) => l.id !== 'en');
+
+beforeAll(async () => {
+  for (const { id } of others) await Promise.all([loadCatalog(id), loadPackTexts(id)]);
+});
 
 describe('translations', () => {
   it.each(others)('$id: every message keeps the English placeholders and bold marks', ({ id }) => {
