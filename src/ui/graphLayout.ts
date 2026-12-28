@@ -66,10 +66,13 @@ export function buildGraph(packs: Pack[], tasks: GraphTask[] = [], subjectTitle:
         mechanism[c] = new Set(l.keyPath);
         edges.push({ a: hub, b: c, kind: 'member', pack: p.id });
       });
+      // A teacher's own section numbers its variables (v1, v2...), so two such sections share
+      // none: their ids are kept apart, or every task would join every other one.
+      const own = (v: string) => (/^v\d+$/.test(v) ? `${p.id}:${v}` : v);
       for (const x of tasks) {
         if (x.packId !== p.id) continue;
         const c = nodes.push({ key: `t:${x.id}`, kind: 'teacher', subject, packs: [p.id], taskId: x.id, title: x.title }) - 1;
-        mechanism[c] = new Set(x.keyPath);
+        mechanism[c] = new Set(x.keyPath.map(own));
         edges.push({ a: hub, b: c, kind: 'member', pack: p.id });
       }
     }

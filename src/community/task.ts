@@ -47,12 +47,24 @@ export function goodUrl(url: string): boolean {
 
 /**
  * Every public teacher task is on the map of cases, up to this many per section, the best rated
- * first; one that enough people rated poorly leaves it.
+ * first; one that enough people rated poorly leaves it. However many sections a subject gets, the
+ * whole map keeps at most GRAPH_PER_SUBJECT of a subject's tasks, and its own page GRAPH_ON_SUBJECT,
+ * so the map stays legible as teachers add more.
  */
 export const GRAPH_PER_SECTION = 8;
+export const GRAPH_PER_SUBJECT = 12;
+export const GRAPH_ON_SUBJECT = 36;
+/** A task's rating with two average votes added, so one five does not beat many fours. */
+export const ratingScore = (t: { ratingSum: number; ratingCount: number }) => (t.ratingSum + 3 * 2) / (t.ratingCount + 2);
 export const GRAPH_POOR = { ratings: 3, average: 2.5 } as const;
 
-export type Status = 'public' | 'draft';
+/**
+ * Who sees a task or a section: everyone, where it is listed (public); only those who have its
+ * link, such as a teacher's own class (link); or only its author (draft).
+ */
+export type Status = 'public' | 'link' | 'draft';
+export const STATUSES: readonly Status[] = ['public', 'link', 'draft'];
+export const isStatus = (x: unknown): x is Status => x === 'public' || x === 'link' || x === 'draft';
 
 /** What the teacher writes. */
 export interface TaskFields {
@@ -274,7 +286,7 @@ export function fromDoc(id: string, d: Record<string, unknown>): CommunityTask |
   if (
     !str(d.packId) ||
     !isLang(d.lang) ||
-    (d.status !== 'public' && d.status !== 'draft') ||
+    !isStatus(d.status) ||
     !str(d.ownerUid) ||
     !str(d.ownerName) ||
     !str(d.title) ||

@@ -2,7 +2,7 @@ import { linkId, type Pack, type Sign, type Strength } from '../engine/types';
 import { isLang, type Lang } from '../i18n';
 import { DISCIPLINES, isDiscipline, type DisciplineId } from '../packs/disciplines';
 import { spamProblems } from './spam';
-import { cleanMaterials, goodUrl, LIMITS, type Material, type Problem, type Status } from './task';
+import { cleanMaterials, goodUrl, isStatus, LIMITS, type Material, type Problem, type Status } from './task';
 
 // A section written by a teacher: a theme in one of the subjects, with its own model of causes,
 // drawn on the board. Tasks are then written on that model exactly as on the built-in sections.
@@ -181,7 +181,7 @@ export function sectionFromDoc(id: string, d: Record<string, unknown>): CloudSec
   if (
     !isDiscipline(String(d.discipline)) ||
     !isLang(d.lang) ||
-    (d.status !== 'public' && d.status !== 'draft') ||
+    !isStatus(d.status) ||
     !str(d.ownerUid) ||
     !str(d.ownerName) ||
     !str(d.title) ||

@@ -25,6 +25,14 @@ export function Game({ packs, packId, caseNumber }: { packs: Pack[]; packId?: st
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const level = pack.levels[levelIndex] ?? pack.levels[0];
   useEffect(() => saveLastCase(playHref(pack.id, levelIndex + 1)), [pack.id, levelIndex]);
+  // An address with a section or case that does not exist opens the nearest one: the address
+  // then says which, so a shared link is not misread.
+  useEffect(() => {
+    if (packId !== undefined && (packId !== pack.id || caseNumber !== levelIndex + 1)) {
+      window.history.replaceState(null, '', playHref(pack.id, levelIndex + 1));
+    }
+    // Only the address the page opened with.
+  }, []);
 
   const award = (levelId: string, stars: number) => setProgress(awardStars(levelId, stars));
 

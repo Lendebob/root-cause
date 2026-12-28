@@ -146,7 +146,13 @@ export function HomePage({ packs }: { packs: Pack[] }) {
                 {d.sections[0] && <ModelMark model={d.sections[0]} size={36} />}
                 <span className="task-main">
                   <span className="task-title">{t(`discipline.${d.id}`)}</span>
-                  <span className="task-sub">{d.sections.map((p) => p.title).join(' · ')}</span>
+                  <span className="task-sub">
+                    {d.sections
+                      .slice(0, 2)
+                      .map((p) => p.title)
+                      .join(' · ')}
+                    {d.sections.length > 2 && ` · +${d.sections.length - 2}`}
+                  </span>
                 </span>
                 <Meter
                   value={d.sections.reduce((n, p) => n + starsIn(progress, p), 0)}

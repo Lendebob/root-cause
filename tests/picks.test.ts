@@ -7,6 +7,7 @@ import { bestHref, newTaskHref, parseRoute } from '../src/ui/route';
 const entry = (key: string, ratingSum: number, ratingCount: number): Entry => ({
   key,
   title: key,
+  packId: 'lake',
   sectionTitle: 'S',
   discipline: 'biology',
   subject: 'biology',

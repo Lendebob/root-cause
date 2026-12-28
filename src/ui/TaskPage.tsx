@@ -74,7 +74,7 @@ export function TaskPage({ packs, taskId }: { packs: Pack[]; taskId: string }) {
         </a>
         <span className="task-by">
           {t('task.by', { name: task.ownerName || t('section.teacher') })}
-          {task.status === 'draft' && <span className="badge">{t('teach.draft')}</span>}
+          {task.status !== 'public' && <span className={`badge status-${task.status}`}>{t(`status.${task.status}`)}</span>}
         </span>
         <Rate task={ratings ? { ...task, ...ratings } : task} onRated={setRatings} />
       </header>

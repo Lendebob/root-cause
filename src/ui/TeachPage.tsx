@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { cloudEnabled, deleteSection, deleteTask, errorCode, listMine, listMySections, useUser } from '../community/cloud';
-import { signInAs, signOutAndSave } from './profileSync';
+import { signInAs } from './profileSync';
+import { SignOutButton } from './SignOutButton';
 import { useRole } from './me';
 import type { CloudSection } from '../community/section';
 import type { CommunityTask } from '../community/task';
@@ -8,6 +9,8 @@ import type { Pack } from '../engine/types';
 import { htmlLang } from '../i18n';
 import { DISCIPLINES } from '../packs/disciplines';
 import { Icon } from './Icon';
+import { CopyLink } from './ShareLink';
+import { ListMore, ListSearch, useListView } from './ListTools';
 import { editSectionHref, editTaskHref, newSectionHref, newTaskHref, profileHref, sectionHref, taskHref } from './route';
 import { Rating } from './SectionPage';
 import { useSettings } from './settings';
@@ -167,6 +170,9 @@ function MyTasks({ packs }: { packs: Pack[] }) {
   const [tasks, setTasks] = useState<CommunityTask[] | 'loading' | 'error'>('loading');
   const [sections, setSections] = useState<CloudSection[] | 'loading' | 'error'>('loading');
   const [confirming, setConfirming] = useState<string | null>(null);
+  const titleOf = (id: string) =>
+    packs.find((p) => p.id === id)?.title ?? (Array.isArray(sections) ? sections.find((x) => x.id === id)?.title : undefined) ?? id;
+  const view = useListView(Array.isArray(tasks) ? tasks : [], (x) => `${x.title} ${titleOf(x.packId)}`, 10);
 
   useEffect(() => {
     let live = true;
@@ -202,15 +208,10 @@ function MyTasks({ packs }: { packs: Pack[] }) {
     }
   };
 
-  const titleOf = (id: string) =>
-    packs.find((p) => p.id === id)?.title ?? (Array.isArray(sections) ? sections.find((x) => x.id === id)?.title : undefined) ?? id;
-
   return (
     <main className="page">
       <PageHead title={t('teach.title')} lead={t('teach.signedIn')}>
-        <button type="button" className="secondary" onClick={() => void signOutAndSave()}>
-          {t('teach.signOut')}
-        </button>
+        <SignOutButton />
       </PageHead>
 
       <section className="task-group">
@@ -273,8 +274,9 @@ function MyTasks({ packs }: { packs: Pack[] }) {
                     {t(`discipline.${x.discipline}`)} · {t('model.size', { vars: x.variables.length, links: x.links.length })}
                   </span>
                 </span>
-                <span className={`badge${x.status === 'draft' ? '' : ' on'}`}>{x.status === 'draft' ? t('teach.draft') : t('model.public')}</span>
+                <span className={`badge status-${x.status}${x.status === 'draft' ? '' : ' on'}`}>{t(`status.${x.status}`)}</span>
                 <span className="row-actions">
+                  {x.status !== 'draft' && <CopyLink href={sectionHref(x.id)} label={t('share.short')} />}
                   <a className="secondary" href={newTaskHref(x.id)}>
                     <Icon name="plus" size={18} /> {t('model.writeTask')}
                   </a>
@@ -306,9 +308,10 @@ function MyTasks({ packs }: { packs: Pack[] }) {
         {tasks === 'loading' && <p className="empty">{t('section.loading')}</p>}
         {tasks === 'error' && <p className="empty">{t('section.error')}</p>}
         {Array.isArray(tasks) && tasks.length === 0 && <p className="empty">{t('teach.none')}</p>}
+        {Array.isArray(tasks) && tasks.length > 0 && <ListSearch view={view} label={t('list.searchTasks')} min={10} />}
         {Array.isArray(tasks) && tasks.length > 0 && (
           <ul className="task-list">
-            {tasks.map((x) => (
+            {view.shown.map((x) => (
               <li key={x.id} className="task-row static">
                 <span className="task-main" lang={htmlLang(x.lang)}>
                   <a className="task-title" href={taskHref(x.id)}>
@@ -316,9 +319,10 @@ function MyTasks({ packs }: { packs: Pack[] }) {
                   </a>
                   <span className="task-sub">{titleOf(x.packId)}</span>
                 </span>
-                <span className={`badge${x.status === 'draft' ? '' : ' on'}`}>{x.status === 'draft' ? t('teach.draft') : t('teach.public')}</span>
+                <span className={`badge status-${x.status}${x.status === 'draft' ? '' : ' on'}`}>{t(`status.${x.status}`)}</span>
                 <Rating task={x} />
                 <span className="row-actions">
+                  {x.status !== 'draft' && <CopyLink href={taskHref(x.id)} label={t('share.short')} />}
                   <a className="secondary" href={editTaskHref(x.id)}>
                     {t('teach.edit')}
                   </a>
@@ -336,6 +340,7 @@ function MyTasks({ packs }: { packs: Pack[] }) {
             ))}
           </ul>
         )}
+        <ListMore view={view} />
       </section>
       <Privacy />
     </main>

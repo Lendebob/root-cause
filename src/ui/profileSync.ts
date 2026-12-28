@@ -20,6 +20,25 @@ let lastWrite = 0;
 /** The role of the sign-in button pressed, for an account that has none yet. */
 let pending: Role | null = null;
 
+// Whose data the device holds. Another account's never joins this one's profile, whatever order
+// sign-in and sign-out finish in; a guest's (no owner) does, so play before signing in is kept.
+const OWNER = 'rootcause.deviceOwner';
+function owner(): string | null {
+  try {
+    return localStorage.getItem(OWNER);
+  } catch {
+    return null;
+  }
+}
+function setOwner(id: string | null) {
+  try {
+    if (id) localStorage.setItem(OWNER, id);
+    else localStorage.removeItem(OWNER);
+  } catch {
+    // Without storage there is nothing left on the device to mix up.
+  }
+}
+
 const onDevice = (): Profile => ({ progress: loadProgress(), runs: loadJournal(), last: lastCaseHref() ?? '', role: loadRole() ?? '', name: loadName(), nameChanges: loadNameChanges() });
 
 async function join(id: string) {
@@ -27,6 +46,8 @@ async function join(id: string) {
   try {
     const cloud = cleanProfile(await loadProfile());
     if (uid !== id) return;
+    const prev = owner();
+    if (prev && prev !== id) forget();
     known = cloud;
     const merged = mergeProfiles(onDevice(), cloud);
     saveProgress(merged.progress);
@@ -35,6 +56,7 @@ async function join(id: string) {
     saveRole(cloud.role || pending || merged.role || null);
     pending = null;
     setName(merged.name, merged.nameChanges);
+    setOwner(id);
     // The profile has been read: pages that wait for it (the role chooser) can show.
     notifyChange();
     schedule();
@@ -55,6 +77,8 @@ async function flush() {
   if (!uid) return;
   // Never write before the profile was read, or a new device would wipe what the profile holds.
   if (!known) return join(uid);
+  // Never write what another account left on the device.
+  if (owner() !== uid) return;
   const now = onDevice();
   const out = { ...now, runs: now.runs.slice(-PROFILE_LIMITS.runs) };
   if (sameProfile(out, known)) return;
@@ -71,6 +95,12 @@ function leave() {
   uid = null;
   known = null;
   window.clearTimeout(timer);
+  forget();
+}
+
+/** Clears an account's data from the device: it lives in the account's profile. */
+function forget() {
+  setOwner(null);
   saveProgress({});
   clearJournal();
   clearLastCase();

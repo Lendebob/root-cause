@@ -2493,6 +2493,57 @@ body.in-game .shell-main {
   font-weight: 600;
 }
 
+/* Something the author should know before saving, not a blocker. */
+.form-warn {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  font-size: 0.875rem;
+  color: var(--ink);
+  background: var(--hover);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+}
+
+/* The address to send, after saving. */
+.share-link {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.share-link p {
+  margin: 0;
+}
+
+.share-link {
+  min-width: 0;
+  font-weight: 400;
+}
+
+.share-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.share-row input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.share-row button,
+.row-actions button.secondary:has(svg) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
 /* Stars earned in a section, as a figure and a bar. */
 .meter {
   display: inline-flex;
@@ -2711,6 +2762,18 @@ a.task-title {
 .badge.on {
   color: var(--pos);
   border-color: var(--pos);
+}
+
+/* Shared by link: open to whoever has it, so neither public green nor draft grey. */
+.badge.status-link {
+  color: var(--accent);
+  border-color: currentColor;
+}
+
+.muted .badge,
+.task-by .badge {
+  margin-inline-start: 8px;
+  vertical-align: 1px;
 }
 
 .rating {
@@ -3902,6 +3965,16 @@ a.task-title {
   font-family: var(--display);
   font-size: 1.25rem;
   font-weight: 500;
+}
+
+.strip-subject a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.strip-subject a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .strip-card h3 a {
@@ -5495,6 +5568,7 @@ details.howto[open] > summary {
 .check-ok.next-step {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 8px;
 }
 
@@ -5504,5 +5578,262 @@ details.howto[open] > summary {
 }
 
 .check-ok.next-step .primary {
+  align-items: center;
   justify-content: center;
+  text-align: center;
+}
+
+/* ---- Long lists: search, the next page, and section cards ---- */
+
+.list-search input,
+.share-row input {
+  min-height: 2.5rem;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+}
+
+.list-search input:focus-visible,
+.share-row input:focus-visible {
+  outline: 2px solid var(--accent-fg);
+  outline-offset: 0;
+  border-color: var(--accent-fg);
+}
+
+.list-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 16px 0 12px;
+}
+
+.list-search input {
+  flex: 1 1 18rem;
+  max-width: 32rem;
+  min-width: 0;
+}
+
+.list-search.wide {
+  margin-top: 24px;
+}
+
+.list-search.wide input {
+  max-width: 40rem;
+}
+
+.list-more {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.list-more .muted {
+  font-weight: 400;
+}
+
+.section-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 12px 16px;
+  color: inherit;
+  text-decoration: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition: border-color 120ms var(--ease), background-color 120ms var(--ease);
+}
+
+.section-card:hover {
+  background: var(--hover);
+  border-color: var(--accent-fg);
+}
+
+.section-card .model-mark {
+  flex: none;
+}
+
+.section-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.section-card-title {
+  font-weight: 600;
+  color: var(--accent-fg);
+  overflow-wrap: anywhere;
+}
+
+.section-card-meta {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.section-card .meter {
+  margin-top: 4px;
+}
+
+/* A subject's tile: its name goes to the subject's page, its count says how much is in it. */
+.tile-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.tile-head h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tile-head h2 a:hover {
+  color: var(--accent-fg);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.tile-count {
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-weight: 600;
+  color: var(--accent-fg);
+  text-decoration: none;
+}
+
+.tile-all:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── The case map (CaseGraph), full screen. On the overall map a press lifts the same figure into a
+   fixed overlay over the page (`expandable`); its close button or Esc puts it back. The open button is
+   the keyboard's way in and shows only when it has the focus. The stage also gets the board's dots. ── */
+/* The task board's dot paper behind the map (its canvas is transparent); none in high contrast. */
+.graph-stage {
+  background-image: radial-gradient(var(--dots) 1.3px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+
+:root[data-theme='contrast'] .graph-stage {
+  background-image: none;
+}
+
+.graph.is-expandable .graph-stage,
+.graph.is-expandable .graph-stage.over-link {
+  cursor: zoom-in;
+}
+
+.graph.is-expandable .graph-stage.dragging {
+  cursor: grabbing;
+}
+
+.graph-open {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+}
+
+.graph-open:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.graph.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  background: var(--paper);
+  overscroll-behavior: contain;
+}
+
+.graph-full-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.graph-full-title {
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.graph-full-bar .secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: auto;
+}
+
+.graph.is-full .graph-stage {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  touch-action: none;
+}
+
+.graph.is-full .graph-legend {
+  margin-top: 0;
+}
+
+@media (max-width: 640px) {
+  .graph.is-full {
+    gap: 8px;
+    padding: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .graph.is-full {
+    animation: graph-full-in 200ms var(--ease);
+  }
+}
+
+@keyframes graph-full-in {
+  from {
+    opacity: 0;
+  }
 }

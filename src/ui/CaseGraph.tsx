@@ -12,11 +12,18 @@ const EDGE_ALPHA: Record<EdgeKind, number> = { member: 0.6, shared: 0.22, bridge
 const EDGE_WIDTH: Record<EdgeKind, number> = { member: 1.5, shared: 0.75, bridge: 1 };
 const CAMERA = 4;
 const SPIN = 0.1; // radians a second
-const IDLE_MS = 2500;
+/** How soon the turn starts again once the pointer has left the map, or a touch on it has ended. */
+const IDLE_MS = 500;
 /** How long the camera takes to close in on a subject, or to step back to the whole map. */
 const ZOOM_MS = 450;
 /** A stage narrower than this (a phone) is seen more from above and keeps less room at the sides. */
 const NARROW = 720;
+/** How far the wheel (or a pinch) enlarges the map beyond its fit. */
+const MAX_ZOOM = 6;
+/** Zoomed in, the map spreads out much more than its dots grow: scale ** this. */
+const DOT_GROWTH = 0.35;
+/** After a click opens the map full screen, the rest of a double click is not taken for a press inside. */
+const CALM_MS = 500;
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -33,6 +40,12 @@ interface View {
   up: number;
   /** For a cluster, each node's reach sideways (h) and up (y), so its height fits at any tilt. */
   pts?: { h: number; y: number }[];
+}
+/** The wheel's zoom over the camera's framing: a scale about the stage's centre, moved by (x, y) px. */
+interface Lens {
+  s: number;
+  x: number;
+  y: number;
 }
 /** How tall the framed part stands at a tilt with this cosine and sine, whatever the turn. */
 const tallOf = (v: View, cp: number, sp: number) =>
@@ -70,7 +83,16 @@ interface Palette {
   packs: Map<string, string>;
 }
 
-export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphTask[] }) {
+export function CaseGraph({
+  packs,
+  tasks = [],
+  expandable = false,
+}: {
+  packs: Pack[];
+  tasks?: GraphTask[];
+  /** The overall map: in its place on the page a press opens it full screen, and the wheel scrolls the page. */
+  expandable?: boolean;
+}) {
   const { t, theme, lang } = useSettings();
   const graph = useMemo(
     () => buildGraph(packs, tasks, (d) => (isDiscipline(d) ? t(`discipline.${d}`) : d)),
@@ -88,10 +110,19 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
 
   // The subject the camera has closed in on, for the bar that leads back to the whole map.
   const [zoom, setZoom] = useState<string | null>(null);
+  // Whether the wheel has enlarged the map, for the same way back.
+  const [scaled, setScaled] = useState(false);
+  // Full screen: the same figure, lifted into a fixed overlay; `place` keeps its room on the page.
+  const [expanded, setExpanded] = useState(false);
+  const [place, setPlace] = useState<CSSProperties>({});
+  const fig = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const probes = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const closer = useRef<HTMLButtonElement>(null);
+  const byButton = useRef(false);
 
   // Everything the drawing loop reads, kept out of React state so turning the map never re-renders.
   const reach = useMemo(() => extent(positions), [positions]);
@@ -103,11 +134,15 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
     t,
     palette: null as Palette | null,
     redraw: () => {},
-    /** Frames a subject's cluster, or the whole map with null. */
+    /** Frames a subject's cluster, or the whole map with null; either way the wheel's zoom eases out. */
     zoomTo: (_key: string | null) => {},
     /** Keeps the framing when the map gains nodes (teacher tasks arrive after the first frame). */
     refit: () => {},
     onZoom: setZoom,
+    onScaled: setScaled,
+    /** In its place on the page, an expandable map opens full screen on a press and leaves the wheel alone. */
+    opens: false,
+    expand: () => {},
   });
   live.current.graph = graph;
   live.current.positions = positions;
@@ -145,6 +180,17 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       from: null as unknown as View,
       to: null as unknown as View,
       t0: 0,
+      /** The wheel's zoom now, and where a camera move started it from (it eases out as the move goes). */
+      lens: { s: 1, x: 0, y: 0 } as Lens,
+      lens0: { s: 1, x: 0, y: 0 } as Lens,
+      scaled: false,
+      /** Pointers down on the map, for a two-finger pinch, and the fingers' last distance (0: no pinch). */
+      fingers: new Map<number, { x: number; y: number }>(),
+      pinch: 0,
+      /** After a wheel step, the pointer's spot, to name what is under it now. */
+      rehit: null as null | { x: number; y: number },
+      /** Until then a press does nothing: the map has just opened full screen under it. */
+      calm: 0,
     };
 
     const viewOf = (key: string | null): View => {
@@ -161,6 +207,10 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
     state.from = state.to = viewOf(null);
     /** How far the camera is from its last move to its target, 0 to 1. */
     const progress = (now: number) => (reduced.matches ? 1 : Math.min(1, (now - state.t0) / ZOOM_MS));
+    /** The wheel's zoom as drawn: mid-move it eases from where the move began to where it is now. */
+    const lensAt = (k: number): Lens =>
+      k >= 1 ? state.lens : { s: lerp(state.lens0.s, state.lens.s, k), x: lerp(state.lens0.x, state.lens.x, k), y: lerp(state.lens0.y, state.lens.y, k) };
+    const zoomed = () => state.lens.s > 1.001;
 
     const spinning = () =>
       !reduced.matches &&
@@ -168,6 +218,8 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       !document.hidden &&
       !state.inside &&
       !state.drag &&
+      // Fingers still down, as in a pinch, hold it too.
+      state.fingers.size === 0 &&
       performance.now() > state.idleUntil;
 
     const project = (v: View, k: number, tall: number) => {
@@ -187,6 +239,9 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       // Fit the framed part to the stage at the current tilt, with room for labels at the sides.
       const margin = state.w < NARROW ? 24 : 96;
       const r = Math.min((state.w / 2 - margin) / (v.side * 1.12), (state.h / 2 - 28) / (tall * 1.12));
+      // Then the wheel's zoom: positions spread by its scale, dots grow far less.
+      const lens = lensAt(k);
+      const grow = Math.pow(lens.s, DOT_GROWTH);
       for (let i = 0; i < n; i++) {
         const x = (p[i * 3] - v.c[0]) / v.radius;
         const y = (p[i * 3 + 1] - v.c[1]) / v.radius;
@@ -197,10 +252,10 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
         const z2 = y * sp + z1 * cp;
         // Close in on a cluster, another subject's nodes may pass behind the camera: they hide.
         const s = CAMERA + z2 > 0.4 ? CAMERA / (CAMERA + z2) : 0;
-        state.sx[i] = state.w / 2 + x1 * r * s;
-        state.sy[i] = state.h / 2 + y2 * r * s;
+        state.sx[i] = state.w / 2 + lens.x + x1 * r * s * lens.s;
+        state.sy[i] = state.h / 2 + lens.y + y2 * r * s * lens.s;
         state.sz[i] = z2;
-        state.ss[i] = s;
+        state.ss[i] = s * grow;
         const subject = g.nodes[i]?.subject;
         const was = !state.from.key || subject === state.from.key ? 1 : 0;
         const will = !state.to.key || subject === state.to.key ? 1 : 0;
@@ -279,19 +334,18 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
         ctx.stroke();
       }
 
-      // Subject names carry a label, and so does the case under the pointer; a paper halo keeps
-      // them readable.
+      // Subject names always carry a label; a case or a teacher's task is named only under the
+      // pointer (on a touch screen, once tapped). A paper halo keeps them readable, and they keep
+      // their pixel size at any zoom.
       // A label goes right of its dot, else left, below or above it: the first spot on the stage that
       // overlaps no label placed before. With no free spot it waits until the turn makes room. The
       // node under the pointer goes first, then subjects in a fixed order, so labels keep their places.
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      // Closed in on a subject, every one of its cases is named too, in a fixed order.
       const rank = (i: number) => (i === focus ? 0 : g.nodes[i].kind === 'subject' ? 1 : 2);
-      const every = state.to.key !== null && k >= 1;
       const labelled = g.nodes
         .map((_, i) => i)
-        .filter((i) => vis[i] > 0.5 && (g.nodes[i].kind === 'subject' || i === focus || every))
+        .filter((i) => vis[i] > 0.5 && (g.nodes[i].kind === 'subject' || i === focus))
         .sort((a, b) => rank(a) - rank(b));
       const small = state.w < NARROW ? 1 : 0;
       const placed: Box[] = [];
@@ -331,6 +385,16 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       state.last = now;
       if (spinning()) state.yaw += dt * SPIN;
       draw();
+      // After a wheel step, whatever is now under the pointer is the one named.
+      const spot = state.rehit;
+      if (spot) {
+        state.rehit = null;
+        const i = hit(spot.x, spot.y);
+        if (i !== state.hover) setHover(i);
+      }
+      // The named node's tip goes with it as the map turns or zooms (a tapped one, on a touch screen).
+      if (state.hover >= 0) showTip(state.hover);
+      if (state.raf) return;
       if (spinning() || progress(now) < 1) state.raf = requestAnimationFrame(frame);
       else state.last = 0;
     };
@@ -338,12 +402,26 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       if (!state.raf && state.visible) state.raf = requestAnimationFrame(frame);
     };
     live.current.redraw = redraw;
+    /** Sets the wheel's zoom, kept so the enlarged map always covers the stage (at 1 it sits centred). */
+    const setLens = (s: number, x: number, y: number) => {
+      const mx = ((s - 1) * state.w) / 2;
+      const my = ((s - 1) * state.h) / 2;
+      state.lens = { s, x: Math.max(-mx, Math.min(mx, x)), y: Math.max(-my, Math.min(my, y)) };
+      if (zoomed() !== state.scaled) {
+        state.scaled = zoomed();
+        live.current.onScaled(state.scaled);
+      }
+    };
     const zoomTo = (key: string | null) => {
-      if (key === state.to.key) return;
+      if (key === state.to.key && !zoomed()) return;
       const now = performance.now();
+      const k = ease(progress(now));
       // From wherever the camera is now, even halfway through another move.
-      state.from = mixView(state.from, state.to, ease(progress(now)));
+      state.from = mixView(state.from, state.to, k);
       state.to = viewOf(key);
+      // The wheel's zoom eases out on the same move, so the framing is the camera's own.
+      state.lens0 = lensAt(k);
+      setLens(1, 0, 0);
       state.t0 = now;
       live.current.onZoom(state.to.key);
       // The dot under the pointer moves away: its tip and highlight go.
@@ -364,16 +442,31 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       window.clearTimeout(state.timer);
       state.timer = window.setTimeout(redraw, IDLE_MS + 50);
     };
+    /** Zooms by f about the stage point (x, y), which stays where it is; false at either end of the range. */
+    const zoomAt = (x: number, y: number, f: number) => {
+      const s = Math.min(MAX_ZOOM, Math.max(1, state.lens.s * f));
+      if (Math.abs(s - state.lens.s) < 1e-4) return false;
+      const k = s / state.lens.s;
+      const [cx, cy] = [state.w / 2, state.h / 2];
+      setLens(s, x - cx - (x - cx - state.lens.x) * k, y - cy - (y - cy - state.lens.y) * k);
+      pauseThenSpin();
+      redraw();
+      return true;
+    };
 
     const resize = () => {
       const rect = box.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       // On a phone the first view looks down on the disc, so it fills a narrow, tall stage.
       if (state.w === 0 && rect.width > 0 && rect.width < NARROW) state.pitch = -0.9;
+      const [w0, h0] = [state.w, state.h];
       state.w = rect.width;
       state.h = rect.height;
       el.width = Math.round(rect.width * dpr);
       el.height = Math.round(rect.height * dpr);
+      // The wheel's zoom keeps its spot as the stage changes size; a named node's tip would be left behind.
+      if (w0 > 0 && h0 > 0) setLens(state.lens.s, (state.lens.x * state.w) / w0, (state.lens.y * state.h) / h0);
+      setHover(-1);
       redraw();
     };
 
@@ -428,18 +521,44 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       redraw();
     };
 
-    const local = (e: PointerEvent) => {
+    const local = (e: MouseEvent) => {
       const rect = el.getBoundingClientRect();
       return { x: e.clientX - rect.left, y: e.clientY - rect.top };
     };
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
       const { x, y } = local(e);
+      // A first pointer starts afresh, so a finger whose lift went unseen cannot linger.
+      if (e.isPrimary) state.fingers.clear();
+      state.fingers.set(e.pointerId, { x, y });
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        // A pointer the browser no longer tracks simply goes uncaptured.
+      }
+      // A second finger makes the gesture a pinch: no turn and no tap from here on.
+      if (state.fingers.size > 1) {
+        state.drag = null;
+        box.classList.remove('dragging');
+        setHover(-1);
+        const [a, b] = [...state.fingers.values()];
+        state.pinch = !live.current.opens && state.fingers.size === 2 ? Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) : 0;
+        return;
+      }
       state.drag = { x, y, yaw: state.yaw, pitch: state.pitch, moved: false };
-      el.setPointerCapture(e.pointerId);
     };
     const onMove = (e: PointerEvent) => {
       const { x, y } = local(e);
+      if (state.fingers.has(e.pointerId)) state.fingers.set(e.pointerId, { x, y });
+      if (state.fingers.size > 1) {
+        if (state.pinch > 0 && state.fingers.size === 2) {
+          const [a, b] = [...state.fingers.values()];
+          const apart = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+          zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, apart / state.pinch);
+          state.pinch = apart;
+        }
+        return;
+      }
       const d = state.drag;
       if (d) {
         if (!d.moved && Math.hypot(x - d.x, y - d.y) > 4) {
@@ -454,17 +573,40 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
         }
         return;
       }
+      // A touch has no hover: its names come from taps.
+      if (e.pointerType === 'touch') return;
       setHover(hit(x, y));
     };
     const onUp = (e: PointerEvent) => {
+      state.fingers.delete(e.pointerId);
+      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      // One finger of a pinch lifts: the other neither turns the map nor taps.
+      if (state.fingers.size > 0) {
+        state.pinch = 0;
+        return;
+      }
+      state.pinch = 0;
       const d = state.drag;
       state.drag = null;
       box.classList.remove('dragging');
-      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
       pauseThenSpin();
       if (d && !d.moved) {
+        // In its place on the page, the overall map opens full screen wherever it is pressed.
+        if (live.current.opens) {
+          setHover(-1);
+          state.calm = performance.now() + CALM_MS;
+          live.current.expand();
+          return;
+        }
+        if (performance.now() < state.calm) return;
         const { x, y } = local(e);
         const i = hit(x, y);
+        // A touch screen has no hover: a first tap on a dot names it and a second acts on it, and a
+        // tap beside it takes the name away.
+        if (e.pointerType === 'touch' && i !== state.hover) {
+          setHover(i);
+          return;
+        }
         const g = live.current.graph;
         const n = i >= 0 ? g.nodes[i] : null;
         // With several subjects, a subject's dot closes in on its cluster; a second press, or one
@@ -480,26 +622,57 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
         if (n?.kind === 'teacher' && n.taskId) window.location.hash = taskHref(n.taskId);
       }
     };
-    const onCancel = () => {
+    const onCancel = (e: PointerEvent) => {
+      state.fingers.delete(e.pointerId);
+      state.pinch = 0;
       state.drag = null;
       box.classList.remove('dragging');
       pauseThenSpin();
     };
+    // Over the stage (its buttons included) the turn waits; it starts again soon after the pointer
+    // leaves, or after a touch ends.
     const onEnter = (e: PointerEvent) => {
       if (e.pointerType !== 'touch') state.inside = true;
     };
     const onLeave = () => {
       state.inside = false;
-      if (!state.drag) setHover(-1);
       pauseThenSpin();
+    };
+    // A finger leaves the screen after every tap: the name it showed stays until the next tap.
+    const onOut = (e: PointerEvent) => {
+      if (!state.drag && e.pointerType !== 'touch') setHover(-1);
+    };
+    // The wheel zooms toward the pointer; a trackpad's pinch comes as a wheel with ctrl held. In its
+    // place on the page the overall map leaves the wheel to the page, and at either end of the range
+    // the wheel goes on to scroll it.
+    const onWheel = (e: WheelEvent) => {
+      if (live.current.opens || e.deltaY === 0) return;
+      if (progress(performance.now()) < 1) {
+        e.preventDefault();
+        return;
+      }
+      const { x, y } = local(e);
+      const step = e.deltaY * (e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.002) * (e.ctrlKey ? 10 : 1);
+      const done = zoomAt(x, y, Math.pow(2, -step));
+      if (done) state.rehit = { x, y };
+      if (done || e.ctrlKey) e.preventDefault();
+    };
+    // A double click beside the dots steps back to the whole map.
+    const onDouble = (e: MouseEvent) => {
+      if (live.current.opens) return;
+      const { x, y } = local(e);
+      if (hit(x, y) < 0) zoomTo(null);
     };
 
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerup', onUp);
     el.addEventListener('pointercancel', onCancel);
-    el.addEventListener('pointerenter', onEnter);
-    el.addEventListener('pointerleave', onLeave);
+    el.addEventListener('pointerleave', onOut);
+    box.addEventListener('pointerenter', onEnter);
+    box.addEventListener('pointerleave', onLeave);
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('dblclick', onDouble);
 
     const sizes = new ResizeObserver(resize);
     sizes.observe(box);
@@ -525,8 +698,11 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerup', onUp);
       el.removeEventListener('pointercancel', onCancel);
-      el.removeEventListener('pointerenter', onEnter);
-      el.removeEventListener('pointerleave', onLeave);
+      el.removeEventListener('pointerleave', onOut);
+      box.removeEventListener('pointerenter', onEnter);
+      box.removeEventListener('pointerleave', onLeave);
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('dblclick', onDouble);
       live.current.redraw = () => {};
       live.current.zoomTo = () => {};
       live.current.refit = () => {};
@@ -569,71 +745,158 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
     live.current.zoomTo(null);
     stage.current?.focus({ preventScroll: true });
   };
+  // The figure's room on the page is kept while it is lifted out, so nothing under it moves.
+  const expand = (fromButton: boolean) => {
+    const box = fig.current;
+    byButton.current = fromButton;
+    setPlace(box ? { height: box.offsetHeight, marginTop: getComputedStyle(box).marginTop } : {});
+    setExpanded(true);
+  };
+  // Back in its place, the overall map shows all of itself again: there it can be neither framed nor zoomed.
+  const collapse = () => {
+    live.current.zoomTo(null);
+    setExpanded(false);
+  };
+  live.current.opens = expandable && !expanded;
+  live.current.expand = () => expand(false);
+
+  // Full screen, the page under the map stands still and the focus goes in; on the way out it comes
+  // back to the open button for the keyboard, else to the map.
+  useEffect(() => {
+    if (!expanded) return;
+    const body = document.body.style;
+    const was = body.overflow;
+    body.overflow = 'hidden';
+    closer.current?.focus();
+    return () => {
+      body.overflow = was;
+      (byButton.current ? opener.current : stage.current)?.focus({ preventScroll: true });
+    };
+  }, [expanded]);
+
+  // Esc steps out of a subject or a zoom first, then out of full screen; Tab stays inside.
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (zoom || scaled) zoomOut();
+        else collapse();
+      }
+      if (e.key === 'Tab' && fig.current) {
+        const items = Array.from(fig.current.querySelectorAll<HTMLElement>('button, a[href]'));
+        const at = document.activeElement as HTMLElement | null;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (first && (!at || !items.includes(at) || at === (e.shiftKey ? first : last))) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [expanded, zoom, scaled]);
+
+  const hint = expandable && !expanded ? 'land.graph.hintFull' : subjects > 1 ? 'land.graph.hint' : 'land.graph.hintOne';
   return (
-    <figure
-      className="graph"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && zoom) zoomOut();
-      }}
+    <div
+      className="graph-slot"
+      style={expanded ? place : undefined}
+      role={expanded ? 'dialog' : undefined}
+      aria-modal={expanded || undefined}
+      aria-label={expanded ? t('home.map') : undefined}
     >
-      <div className="graph-stage" ref={stage} tabIndex={-1}>
-        <div className="graph-zoom" aria-live="polite">
-          {zoom && (
-            <>
-              <button type="button" className="secondary" onClick={zoomOut}>
-                <Icon name="back" size={16} />
-                {t('land.graph.all')}
-              </button>
-              <b>{zoomTitle}</b>
-              <a href={bestSubjectHref(zoom)}>{t('land.graph.open')}</a>
-            </>
-          )}
-        </div>
-        <canvas
-          ref={canvas}
-          role="img"
-          aria-label={t('land.graph.aria', { cases, subjects })}
-        />
-        <div className="graph-tip" ref={tip} aria-hidden="true">
-          <b />
-          <span />
-        </div>
-      </div>
-      <div ref={probes} hidden>
-        {packs.map((p) => (
-          <span
-            key={p.id}
-            data-pack={p.id}
-            className="accented graph-probe"
-            style={{ '--accent': p.accent ?? '#2453c0' } as CSSProperties}
-          />
-        ))}
-      </div>
-      <figcaption className="graph-legend">
-        <span className="key">
-          <span className="dot dot-subject" aria-hidden="true" />
-          {t('land.graph.subject')}
-        </span>
-        <span className="key">
-          <span className="dot dot-case" aria-hidden="true" />
-          {t('land.graph.case')}
-        </span>
-        {tasks.length > 0 && (
-          <span className="key">
-            <span className="dot dot-teacher" aria-hidden="true" />
-            {t('land.graph.teacher')}
-          </span>
+      <figure
+        ref={fig}
+        className={expanded ? 'graph is-full' : expandable ? 'graph is-expandable' : 'graph'}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && !expanded && (zoom || scaled)) zoomOut();
+        }}
+      >
+        {expanded && (
+          <div className="graph-full-bar">
+            <span className="graph-full-title">{t('home.map')}</span>
+            <button type="button" className="secondary" ref={closer} onClick={collapse} aria-keyshortcuts="Escape">
+              <svg className="icon" width={16} height={16} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+              {t('land.graph.close')}
+            </button>
+          </div>
         )}
-        <span className="key">
-          <span className="line" aria-hidden="true" />
-          {t('land.graph.shared')}
-        </span>
-        <span className="key">
-          <span className="line line-bridge" aria-hidden="true" />
-          {t('land.graph.bridge')}
-        </span>
-        <span className="graph-hint">{t(subjects > 1 ? 'land.graph.hint' : 'land.graph.hintOne')}</span>
-      </figcaption>
-    </figure>
+        <div className="graph-stage" ref={stage} tabIndex={-1}>
+          {/* A press anywhere opens the map; this is the keyboard's way, shown when it has the focus. */}
+          {expandable && !expanded && (
+            <button type="button" className="secondary graph-open" ref={opener} onClick={() => expand(true)}>
+              {t('land.graph.expand')}
+            </button>
+          )}
+          <div className="graph-zoom" aria-live="polite">
+            {zoom ? (
+              <>
+                <button type="button" className="secondary" onClick={zoomOut}>
+                  <Icon name="back" size={16} />
+                  {t('land.graph.all')}
+                </button>
+                <b>{zoomTitle}</b>
+                <a href={bestSubjectHref(zoom)}>{t('land.graph.open')}</a>
+              </>
+            ) : (
+              scaled && (
+                <button type="button" className="secondary" onClick={zoomOut}>
+                  <Icon name="back" size={16} />
+                  {t('land.graph.all')}
+                </button>
+              )
+            )}
+          </div>
+          <canvas
+            ref={canvas}
+            role="img"
+            aria-label={t('land.graph.aria', { cases, subjects })}
+          />
+          <div className="graph-tip" ref={tip} aria-hidden="true">
+            <b />
+            <span />
+          </div>
+        </div>
+        <div ref={probes} hidden>
+          {packs.map((p) => (
+            <span
+              key={p.id}
+              data-pack={p.id}
+              className="accented graph-probe"
+              style={{ '--accent': p.accent ?? '#2453c0' } as CSSProperties}
+            />
+          ))}
+        </div>
+        <figcaption className="graph-legend">
+          <span className="key">
+            <span className="dot dot-subject" aria-hidden="true" />
+            {t('land.graph.subject')}
+          </span>
+          <span className="key">
+            <span className="dot dot-case" aria-hidden="true" />
+            {t('land.graph.case')}
+          </span>
+          {tasks.length > 0 && (
+            <span className="key">
+              <span className="dot dot-teacher" aria-hidden="true" />
+              {t('land.graph.teacher')}
+            </span>
+          )}
+          <span className="key">
+            <span className="line" aria-hidden="true" />
+            {t('land.graph.shared')}
+          </span>
+          <span className="key">
+            <span className="line line-bridge" aria-hidden="true" />
+            {t('land.graph.bridge')}
+          </span>
+          <span className="graph-hint">{t(hint)}</span>
+        </figcaption>
+      </figure>
+    </div>
   );
 }

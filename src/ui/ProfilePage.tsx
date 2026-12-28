@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { cloudEnabled, errorCode, useUser } from '../community/cloud';
-import { profileRead, signInAs, signOutAndSave } from './profileSync';
+import { profileRead, signInAs } from './profileSync';
+import { SignOutButton } from './SignOutButton';
 import { canRename, loadName, loadNameChanges, NAME_CHANGES, NAME_MAX, rename, saveRole, useRole, type Role } from './me';
 import { download, TaskReportButton } from './TaskReport';
 import type { Pack } from '../engine/types';
@@ -84,9 +85,7 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
                   {t('profile.myWork')}
                 </a>
               )}
-              <button type="button" className="secondary" onClick={() => void signOutAndSave()}>
-                {t('teach.signOut')}
-              </button>
+              <SignOutButton />
             </>
           ) : (
             cloudEnabled &&

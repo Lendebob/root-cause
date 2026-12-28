@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties } from 'react';
-import { cleanMaterials, GRAPH_PER_SECTION, onGraph } from '../community/task';
+import { cleanMaterials, GRAPH_ON_SUBJECT, GRAPH_PER_SECTION, GRAPH_PER_SUBJECT, onGraph, ratingScore } from '../community/task';
 import type { Pack, Source } from '../engine/types';
 import { htmlLang } from '../i18n';
 import { disciplinesOf, isDiscipline } from '../packs/disciplines';
@@ -9,17 +9,18 @@ import { Icon } from './Icon';
 import { ModelMark } from './ModelMark';
 import { MaterialList, materialsOf } from './Materials';
 import { loadJournal } from './journal';
-import { bestOf, resumeOf, startedFrom, TIERS, type Ranked } from './picks';
+import { bestOf, resumeOf, startedFrom, TIERS, type Entry, type Ranked } from './picks';
 import { loadProgress, type Progress } from './progress';
 import { useStoreVersion } from './store';
 import { Stars } from './ResultsPanel';
-import { bestHref, bestSubjectHref, playHref, sectionHref, taskHref, teachHref, welcomeHref } from './route';
+import { bestHref, bestSubjectHref, sectionHref, teachHref, welcomeHref } from './route';
 import { useRole } from './me';
 import { Rating } from './SectionPage';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
 import { Meter, starsIn } from './SubjectsPage';
-import { useCatalog } from './useCatalog';
+import { useCatalog, weighSections, type Catalog } from './useCatalog';
+import { ListMore, ListSearch, useListView } from './ListTools';
 import { accentOf } from './useSection';
 
 /**
@@ -36,14 +37,23 @@ export function BestPage({ packs, subject }: { packs: Pack[]; subject?: string }
   const subjects = disciplinesOf(all);
   const one = subjects.find((d) => d.id === subject);
   const best = useMemo(() => bestOf(one ? entries.filter((e) => e.discipline === one.id) : entries), [entries, one]);
-  const rated: GraphTask[] = useMemo(
-    () =>
-      // Each section's list is already the best rated first.
-      [...teacherTasks.values()]
-        .flatMap((list) => list.filter(onGraph).slice(0, GRAPH_PER_SECTION))
-        .filter((x) => !one || one.sections.some((p) => p.id === x.packId))
-        .map((x) => ({ id: x.id, packId: x.packId, title: x.title, keyPath: x.keyPath })),
-    [teacherTasks, one],
+  const rated: GraphTask[] = useMemo(() => {
+    // Each section's list is already the best rated first; then a subject keeps its best few.
+    const subjectOf = new Map(all.map((p) => [p.id, p.discipline]));
+    const cap = one ? GRAPH_ON_SUBJECT : GRAPH_PER_SUBJECT;
+    const taken = new Map<string, number>();
+    return [...teacherTasks.values()]
+      .flatMap((list) => list.filter(onGraph).slice(0, GRAPH_PER_SECTION))
+      .filter((x) => !one || one.sections.some((p) => p.id === x.packId))
+      .sort((a, b) => ratingScore(b) - ratingScore(a) || b.updatedAt - a.updatedAt)
+      .filter((x) => {
+        const d = subjectOf.get(x.packId) ?? '';
+        const n = taken.get(d) ?? 0;
+        taken.set(d, n + 1);
+        return n < cap;
+      })
+      .map((x) => ({ id: x.id, packId: x.packId, title: x.title, keyPath: x.keyPath }));
+  }, [teacherTasks, one, all],
   );
   // Continue within the subject on its page: its last started case, or its next one.
   const resume = useMemo(() => {
@@ -69,7 +79,7 @@ export function BestPage({ packs, subject }: { packs: Pack[]; subject?: string }
     <section className="home-band" aria-labelledby="home-map">
       <h2 id="home-map">{t('home.map')}</h2>
       <p className="band-lead">{t('home.mapLead')}</p>
-      <CaseGraph key={one?.id ?? 'all'} packs={one ? one.sections : all} tasks={rated} />
+      <CaseGraph key={one?.id ?? 'all'} packs={one ? one.sections : all} tasks={rated} expandable={!one} />
     </section>
   );
 
@@ -88,9 +98,14 @@ export function BestPage({ packs, subject }: { packs: Pack[]; subject?: string }
           <Stat value={`${one.sections.reduce((n, p) => n + starsIn(progress, p), 0)} / ${max}`} label={t('home.stat.stars')} />
         </dl>
         <BestOfTheBest ranked={best} />
+        <section className="home-band" aria-labelledby="best-sections">
+          <h2 id="best-sections">{t('best.sections')}</h2>
+          <p className="band-lead">{t('best.sectionsLead')}</p>
+          <SubjectSections sections={one.sections} catalog={catalog} progress={progress} />
+        </section>
         <section className="home-band" aria-labelledby="best-all">
           <h2 id="best-all">{t('best.allTasks')}</h2>
-          <SubjectTasks sections={one.sections} catalog={catalog} progress={progress} />
+          <SubjectTaskList entries={entries.filter((e) => e.discipline === one.id)} progress={progress} />
         </section>
         {map}
         <SubjectMaterials sections={one.sections} teacherTasks={teacherTasks} />
@@ -153,62 +168,78 @@ function Stat({ value, label }: { value: number | string; label: string }) {
   );
 }
 
-/** Every case and teacher task in a subject's sections, section by section. */
-function SubjectTasks({ sections, catalog, progress }: { sections: Pack[]; catalog: ReturnType<typeof useCatalog>; progress: Progress }) {
+/** A subject's sections as cards: ours first, then the teachers' with the most tasks. */
+function SubjectSections({ sections, catalog, progress }: { sections: Pack[]; catalog: Catalog; progress: Progress }) {
   const { t } = useSettings();
-  const { teacherTasks, ratings } = catalog;
+  const list = weighSections(sections, catalog);
+  const view = useListView(list, (x) => `${x.pack.title} ${x.cloud?.ownerName ?? ''} ${x.cloud?.about ?? x.pack.audience}`, 6);
   return (
-    <div className="subject-tasks">
-      {sections.map((p) => {
-        const own = teacherTasks.get(p.id) ?? [];
-        const cloud = catalog.sections.find((s) => s.id === p.id);
-        if (cloud && own.length === 0) return null;
-        return (
-          <div key={p.id} className="section-block">
-            <h3>
-              <a href={sectionHref(p.id)}>{p.title}</a>
-              <span className="muted"> · {cloud ? t('model.by', { name: cloud.ownerName || t('section.teacher') }) : t('home.ours')}</span>
-            </h3>
-            <ol className="task-list compact">
-              {p.levels.map((l, i) => (
-                <li key={l.id}>
-                  <a className="task-row" href={playHref(p.id, i + 1)}>
-                    <span className="task-num">{i + 1}</span>
-                    <span className="task-main">
-                      <span className="task-title">{l.title}</span>
-                    </span>
-                    {ratings[l.id] && <Rating task={ratings[l.id]} />}
-                    <Stars n={progress[l.id] ?? 0} />
-                    <Icon name="next" />
-                  </a>
-                </li>
-              ))}
-              {own.map((x) => (
-                <li key={x.id}>
-                  <a className="task-row" href={taskHref(x.id)}>
-                    <span className="task-num teacher" aria-hidden="true">
-                      <Icon name="teach" size={18} />
-                    </span>
-                    <span className="task-main" lang={htmlLang(x.lang)}>
-                      <span className="task-title">{x.title}</span>
-                      <span className="task-sub">{x.ownerName || t('section.teacher')}</span>
-                    </span>
-                    <Rating task={x} />
-                    <Stars n={progress[`c-${x.id}`] ?? 0} />
-                    <Icon name="next" />
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </div>
-        );
-      })}
-    </div>
+    <>
+      <ListSearch view={view} label={t('list.searchSections')} min={6} />
+      <ul className="section-cards">
+        {view.shown.map(({ pack, cloud, tasks }) => (
+          <li key={pack.id}>
+            <a className="section-card" href={sectionHref(pack.id)}>
+              <ModelMark model={pack} size={52} />
+              <span className="section-card-text">
+                <span className="section-card-title" lang={cloud ? htmlLang(cloud.lang) : undefined}>
+                  {pack.title}
+                </span>
+                <span className="section-card-meta">
+                  {cloud ? t('model.by', { name: cloud.ownerName || t('section.teacher') }) : t('home.ours')} ·{' '}
+                  {t('section.cases', { n: pack.levels.length + tasks })}
+                </span>
+                {pack.levels.length > 0 && <Meter value={starsIn(progress, pack)} max={pack.levels.length * 3} />}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <ListMore view={view} />
+    </>
   );
 }
 
-/** The sources of a subject's sections and the materials its teachers added. */
-function SubjectMaterials({ sections, teacherTasks }: { sections: Pack[]; teacherTasks: ReturnType<typeof useCatalog>['teacherTasks'] }) {
+/** Every case and teacher task of a subject in one list: ours first, searchable, a page at a time. */
+function SubjectTaskList({ entries, progress }: { entries: Entry[]; progress: Progress }) {
+  const { t } = useSettings();
+  const view = useListView(entries, (e) => `${e.title} ${e.sectionTitle} ${e.author ?? ''}`, 12);
+  return (
+    <>
+      <ListSearch view={view} label={t('list.searchTasks')} min={12} />
+      <ol className="task-list compact">
+        {view.shown.map((e) => (
+          <li key={e.key}>
+            <a className="task-row" href={e.href}>
+              {e.author === undefined ? (
+                <span className="task-num">{e.num}</span>
+              ) : (
+                <span className="task-num teacher" aria-hidden="true">
+                  <Icon name="teach" size={18} />
+                </span>
+              )}
+              <span className="task-main">
+                <span className="task-title" lang={e.lang ? htmlLang(e.lang) : undefined}>
+                  {e.title}
+                </span>
+                <span className="task-sub">
+                  {e.sectionTitle}
+                  {e.author !== undefined && ` · ${e.author || t('section.teacher')}`}
+                </span>
+              </span>
+              {(e.author !== undefined || e.ratingCount > 0) && <Rating task={e} />}
+              <Stars n={progress[e.key] ?? 0} />
+              <Icon name="next" />
+            </a>
+          </li>
+        ))}
+      </ol>
+      <ListMore view={view} />
+    </>
+  );
+}
+
+function SubjectMaterials({ sections, teacherTasks }: { sections: Pack[]; teacherTasks: Catalog['teacherTasks'] }) {
   const { t } = useSettings();
   const items = materialsOf(
     sections.flatMap((p) => [...(p.materials ?? []), ...(teacherTasks.get(p.id) ?? []).flatMap((x) => cleanMaterials(x.materials).map(toSource))]),

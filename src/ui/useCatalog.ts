@@ -66,3 +66,22 @@ export function useCatalog(packs: Pack[]): Catalog {
   const entries = useMemo(() => entriesOf(packs, ratings, teacherTasks, all), [packs, ratings, teacherTasks, all]);
   return { all, sections, teacherTasks, ratings, entries };
 }
+
+export interface Weighed {
+  pack: Pack;
+  /** The teacher's section behind the pack; none for ours. */
+  cloud?: CloudSection;
+  /** How many of the teachers' tasks it has. */
+  tasks: number;
+}
+
+/** A subject's sections in the order to show them: ours, then the teachers' with the most tasks, newest first. */
+export function weighSections(sections: Pack[], catalog: Pick<Catalog, 'sections' | 'teacherTasks'>): Weighed[] {
+  const byId = new Map(catalog.sections.map((s) => [s.id, s]));
+  const list = sections.map((pack) => ({ pack, cloud: byId.get(pack.id), tasks: catalog.teacherTasks.get(pack.id)?.length ?? 0 }));
+  const ours = list.filter((x) => !x.cloud);
+  const theirs = list
+    .filter((x) => x.cloud)
+    .sort((a, b) => b.tasks - a.tasks || (b.cloud?.updatedAt ?? 0) - (a.cloud?.updatedAt ?? 0));
+  return [...ours, ...theirs];
+}

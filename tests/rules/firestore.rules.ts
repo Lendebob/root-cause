@@ -152,6 +152,16 @@ describe('tasks', () => {
     await denied(writeRating(bob, 'bob', id, 5));
   });
 
+  it('opens a task shared by link for anyone with its id, and never lists it', async () => {
+    const id = await writeTask(as('lena'), 'lena', task({ status: 'link', title: 'For my class only' }));
+    expect((await getDoc(doc(guest, 'tasks', id))).exists()).toBe(true);
+    const pub = await getDocs(query(collection(guest, 'tasks'), where('packId', '==', 'lake'), where('status', '==', 'public')));
+    expect(pub.docs.map((d) => d.id)).not.toContain(id);
+    await denied(getDocs(query(collection(guest, 'tasks'), where('status', '==', 'link'))));
+    // A learner who has the link may rate it.
+    expect(await writeRating(as('max'), 'max', id, 4)).toEqual({ ratingSum: 4, ratingCount: 1 });
+  });
+
   it('refuses links, missing parts and fields of its own', async () => {
     await denied(writeTask(as('e1'), 'e1', task({ brief: `${task().brief} More at https://spam.example` })));
     await denied(writeTask(as('e2'), 'e2', task({ ownerName: 'cheap-pills.shop' })));
@@ -444,6 +454,20 @@ describe('sections written by teachers', () => {
     await denied(deleteDoc(doc(as('ursula'), 'sections', 'tina_s1')));
     expect(await writeSection(tina, 'tina', section({ title: 'The printing press in Europe' }), 'tina_s1')).toBe('tina_s1');
     await denied(updateDoc(doc(tina, 'sections', 'tina_s1'), { ownerUid: 'ursula' }));
+  });
+
+  it('open a section shared by link for anyone with its id, and never list it', async () => {
+    const id = await writeSection(as('nina'), 'nina', section({ status: 'link', title: 'Our class river' }));
+    expect((await getDoc(doc(guest, 'sections', id))).exists()).toBe(true);
+    const pub = await getDocs(query(collection(guest, 'sections'), where('status', '==', 'public')));
+    expect(pub.docs.map((d) => d.id)).not.toContain(id);
+    await denied(getDocs(query(collection(guest, 'sections'), where('status', '==', 'link'))));
+    // Its tasks shared by link are listed for whoever opens it, and only within it.
+    await later('nina');
+    const mine = await writeTask(as('nina'), 'nina', task({ packId: id, status: 'link', keyPath: ['v1', 'v2', 'v3'], change: { var: 'v1', dir: 1 }, target: 'v3', extras: [] }));
+    const inside = await getDocs(query(collection(guest, 'tasks'), where('packId', '==', id), where('status', '==', 'link')));
+    expect(inside.docs.map((d) => d.id)).toEqual([mine]);
+    await denied(getDocs(query(collection(guest, 'tasks'), where('packId', '==', 'lake'), where('status', '==', 'link'))));
   });
 
   it('keep drafts to their author, and list the public ones for everyone', async () => {

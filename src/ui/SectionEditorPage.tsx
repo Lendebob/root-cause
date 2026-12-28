@@ -25,6 +25,7 @@ import { clearDraft, handOff, ideaOf, keepIdea, loadDraft, runJob, takeResult, u
 import { EditorTabs, TabPanel, tabOfProblem } from './EditorTabs';
 import type { LinkEdge, VarNode } from './flowTypes';
 import { Icon } from './Icon';
+import { ShareLink, StatusPicker } from './ShareLink';
 import { LevelContext, type LevelCtx } from './levelContext';
 import { editSectionHref, newTaskHref, sectionHref, teachHref } from './route';
 import { useSettings } from './settings';
@@ -68,7 +69,10 @@ function Loader({ packs, sectionId, discipline }: { packs: Pack[]; sectionId?: s
   if (typeof loaded === 'string') {
     return (
       <main className="page">
-        <PageHead title={t('model.title')} lead={loaded === 'loading' ? t('section.loading') : t('model.missing')}>
+        <PageHead
+          title={loaded === 'loading' ? t('model.editTitle') : t('section.missing')}
+          lead={loaded === 'loading' ? t('section.loading') : t('model.missing')}
+        >
           <a className="secondary" href={teachHref}>
             {t('editor.back')}
           </a>
@@ -276,15 +280,11 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
             <Field label={t('model.ownerName')} hint={t('editor.nameHint')}>
               <input value={f.ownerName} maxLength={L.name} autoComplete="off" onChange={(e) => set({ ownerName: e.target.value })} />
             </Field>
-            <div className="segmented wide" role="radiogroup" aria-label={t('editor.publish')}>
-              {(['public', 'draft'] as const).map((s) => (
-                <label key={s} className={f.status === s ? 'on' : ''}>
-                  <input type="radio" name="status" checked={f.status === s} onChange={() => set({ status: s })} />
-                  {s === 'public' ? t('editor.public') : t('editor.draft')}
-                </label>
-              ))}
-            </div>
-            <p className="muted small">{f.status === 'public' ? t('model.publicHint') : t('model.draftHint')}</p>
+            <StatusPicker
+              value={f.status}
+              onChange={(status) => set({ status })}
+              hints={{ public: t('model.publicHint'), link: t('model.linkHint'), draft: t('model.draftHint') }}
+            />
           </fieldset>
           </TabPanel>
         </div>
@@ -309,7 +309,13 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
             <SignInToPublish />
           ) : (
             <button type="button" className="primary wide big" disabled={!ready || saving.kind === 'saving'} onClick={() => void save()}>
-              {saving.kind === 'saving' ? t('editor.saving') : f.status === 'public' ? t('model.savePublic') : t('editor.saveDraft')}
+              {saving.kind === 'saving'
+                ? t('editor.saving')
+                : f.status === 'public'
+                  ? t('model.savePublic')
+                  : f.status === 'link'
+                    ? t('model.saveLink')
+                    : t('editor.saveDraft')}
             </button>
           )}
           {saving.kind === 'saved' && (
@@ -335,6 +341,7 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
               <p className="saved-links">
                 <a href={sectionHref(saving.id)}>{t('model.open')}</a>
               </p>
+              {base.status !== 'draft' && <ShareLink href={sectionHref(saving.id)} status={base.status} />}
             </div>
           )}
           {saving.kind === 'error' && (

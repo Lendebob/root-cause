@@ -183,11 +183,16 @@ const parse = (snap: { id: string; data: () => Record<string, unknown> | undefin
 };
 const only = (xs: (CommunityTask | null)[]) => xs.filter((x): x is CommunityTask => x !== null);
 
-/** The public tasks of a section. */
-export async function listSection(packId: string): Promise<CommunityTask[]> {
+/**
+ * The public tasks of a section. A section shared by link (`linked`) also lists its tasks shared
+ * by link: whoever has the section's link has theirs too.
+ */
+export async function listSection(packId: string, linked = false): Promise<CommunityTask[]> {
   const { collection, getDocs, limit, query, where } = await fs();
-  const q = query(collection(await db(), 'tasks'), where('packId', '==', packId), where('status', '==', 'public'), limit(100));
-  return only((await getDocs(q)).docs.map(parse));
+  const tasks = collection(await db(), 'tasks');
+  const of = (status: 'public' | 'link') => getDocs(query(tasks, where('packId', '==', packId), where('status', '==', status), limit(100)));
+  const snaps = await Promise.all(linked ? [of('public'), of('link')] : [of('public')]);
+  return only(snaps.flatMap((s) => s.docs.map(parse)));
 }
 
 /** Public tasks with enough ratings to be considered for the map. */

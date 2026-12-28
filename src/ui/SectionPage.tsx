@@ -1,30 +1,30 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { aiEnabled, aiProvider, caseTotals, cloudEnabled, listSection, useUser, type Totals } from '../community/cloud';
 import { useRole } from './me';
-import { average, checkTask, toFields, type CommunityTask } from '../community/task';
+import { average, checkTask, ratingScore, toFields, type CommunityTask } from '../community/task';
 import type { Pack } from '../engine/types';
 import { htmlLang, LANGS, oneDecimal } from '../i18n';
 import { isDiscipline } from '../packs/disciplines';
 import { Icon } from './Icon';
 import { ModelMark } from './ModelMark';
 import { MaterialList } from './Materials';
-import { loadProgress } from './progress';
+import { ListMore, ListSearch, useListView } from './ListTools';
+import { loadProgress, type Progress } from './progress';
 import { useStoreVersion } from './store';
 import { Stars } from './ResultsPanel';
-import { editSectionHref, newTaskHref, playHref, subjectsHref, taskHref } from './route';
+import { bestSubjectHref, editSectionHref, newTaskHref, playHref, subjectsHref, taskHref } from './route';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
 import { Meter, starsIn } from './SubjectsPage';
 import { useSection } from './useSection';
 
 /** Tasks people liked first: the average pulled towards 3 until a task has a few ratings. */
-const score = (t: CommunityTask) => (t.ratingSum + 3 * 2) / (t.ratingCount + 2);
 
 /** Only tasks that still pass every check are listed; a task stored by going around the site is skipped. */
 export function playable(pack: Pack, tasks: CommunityTask[]): CommunityTask[] {
   return tasks
     .filter((x) => x.packId === pack.id && checkTask(pack, toFields(x), x.id).problems.length === 0)
-    .sort((a, b) => score(b) - score(a) || b.updatedAt - a.updatedAt);
+    .sort((a, b) => ratingScore(b) - ratingScore(a) || b.updatedAt - a.updatedAt);
 }
 
 export function Rating({ task }: { task: Pick<CommunityTask, 'ratingSum' | 'ratingCount'> }) {
@@ -56,17 +56,18 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
   const [loaded, setLoaded] = useState<Loaded>(cloudEnabled ? 'loading' : 'off');
   const [caseRatings, setCaseRatings] = useState<Record<string, Totals>>({});
   const builtin = found.kind === 'builtin' ? found.pack : null;
+  const shared = found.kind === 'cloud' && found.section.status === 'link';
 
   useEffect(() => {
     if (!cloudEnabled) return;
     let live = true;
-    listSection(packId)
+    listSection(packId, shared)
       .then((xs) => live && setLoaded(xs))
       .catch(() => live && setLoaded('error'));
     return () => {
       live = false;
     };
-  }, [packId]);
+  }, [packId, shared]);
 
   useEffect(() => {
     if (!builtin) return;
@@ -108,7 +109,7 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
         trail={
           <>
             <a href={subjectsHref}>{t('nav.subjects')}</a> <span aria-hidden="true">/</span>{' '}
-            {isDiscipline(pack.discipline) ? t(`discipline.${pack.discipline}`) : pack.subject}
+            {isDiscipline(pack.discipline) ? <a href={bestSubjectHref(pack.discipline)}>{t(`discipline.${pack.discipline}`)}</a> : pack.subject}
           </>
         }
         title={pack.title}
@@ -124,7 +125,10 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
         lead={
           <>
             <p lang={cloud ? htmlLang(cloud.lang) : undefined}>{pack.intro}</p>
-            <p className="muted">{cloud ? t('model.by', { name: cloud.ownerName || t('section.teacher') }) : pack.audience}</p>
+            <p className="muted">
+              {cloud ? t('model.by', { name: cloud.ownerName || t('section.teacher') }) : pack.audience}
+              {cloud && cloud.status !== 'public' && <span className={`badge status-${cloud.status}`}>{t(`status.${cloud.status}`)}</span>}
+            </p>
           </>
         }
       >
@@ -195,32 +199,7 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
             )}
           </p>
         )}
-        {tasks.length > 0 && (
-          <ul className="task-list">
-            {tasks.map((x) => (
-              <li key={x.id}>
-                <a className="task-row" href={taskHref(x.id)}>
-                  <span className="task-num teacher" aria-hidden="true">
-                    <Icon name="teach" size={18} />
-                  </span>
-                  <span className="task-main" lang={htmlLang(x.lang)}>
-                    <span className="task-title">{x.title}</span>
-                    <span className="task-sub">{x.brief}</span>
-                  </span>
-                  <span className="task-meta">
-                    <span>{x.ownerName || t('section.teacher')}</span>
-                    <span className="lang-code" title={LANGS.find((l) => l.id === x.lang)?.name}>
-                      {langCode(x.lang)}
-                    </span>
-                  </span>
-                  <Rating task={x} />
-                  <Stars n={progress[`c-${x.id}`] ?? 0} />
-                  <Icon name="next" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        {tasks.length > 0 && <TeacherTasks tasks={tasks} progress={progress} />}
       </section>
 
       {(pack.materials?.length ?? 0) > 0 && (
@@ -239,5 +218,41 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
         </p>
       )}
     </main>
+  );
+}
+
+/** The teachers' tasks of a section, best first: searchable once there are many, a page at a time. */
+function TeacherTasks({ tasks, progress }: { tasks: CommunityTask[]; progress: Progress }) {
+  const { t } = useSettings();
+  const view = useListView(tasks, (x) => `${x.title} ${x.brief} ${x.ownerName}`, 12);
+  return (
+    <>
+      <ListSearch view={view} label={t('list.searchTasks')} min={12} />
+      <ul className="task-list">
+        {view.shown.map((x) => (
+          <li key={x.id}>
+            <a className="task-row" href={taskHref(x.id)}>
+              <span className="task-num teacher" aria-hidden="true">
+                <Icon name="teach" size={18} />
+              </span>
+              <span className="task-main" lang={htmlLang(x.lang)}>
+                <span className="task-title">{x.title}</span>
+                <span className="task-sub">{x.brief}</span>
+              </span>
+              <span className="task-meta">
+                <span>{x.ownerName || t('section.teacher')}</span>
+                <span className="lang-code" title={LANGS.find((l) => l.id === x.lang)?.name}>
+                  {langCode(x.lang)}
+                </span>
+              </span>
+              <Rating task={x} />
+              <Stars n={progress[`c-${x.id}`] ?? 0} />
+              <Icon name="next" />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <ListMore view={view} />
+    </>
   );
 }

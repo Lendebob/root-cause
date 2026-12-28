@@ -2,14 +2,15 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import { aiEnabled, aiProvider, draftWithAi, errorCode, getTask, saveTask, useUser, waitBeforeWrite } from '../community/cloud';
 import { IDEA_MAX } from '../community/gemini';
 import { parseDraft } from '../community/draft';
-import { chainsFor, checkTask, emptyFields, fullEffect, LIMITS, targetsFor, toFields, type Material, type TaskFields } from '../community/task';
+import { chainsFor, checkTask, emptyFields, fullEffect, LIMITS, targetsFor, toFields, type Material, type Status, type TaskFields } from '../community/task';
 import type { Pack, Sign } from '../engine/types';
 import { htmlLang, isLang, LANGS, type Lang } from '../i18n';
 import { isDiscipline } from '../packs/disciplines';
 import { clearDraft, ideaOf, keepIdea, loadDraft, runJob, takeResult, takeStart, useJob, wantsStart, useKeepDraft } from './editorKeep';
 import { EditorTabs, TabPanel, tabOfProblem } from './EditorTabs';
 import { Icon } from './Icon';
-import { editTaskHref, sectionHref, taskHref, teachHref } from './route';
+import { ShareLink, StatusPicker } from './ShareLink';
+import { bestSubjectHref, editTaskHref, sectionHref, taskHref, teachHref } from './route';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
 import { SignInToPublish, TeacherGate } from './TeachPage';
@@ -48,7 +49,10 @@ function Loader({ packs, packId, taskId, ai }: { packs: Pack[]; packId?: string;
     const waiting = loaded === 'loading' || found.kind === 'loading';
     return (
       <main className="page">
-        <PageHead title={t('editor.title')} lead={waiting ? t('section.loading') : t('editor.missing')}>
+        <PageHead
+          title={waiting ? (taskId ? t('editor.editTitle') : t('editor.title')) : t('task.missingTitle')}
+          lead={waiting ? t('section.loading') : t('editor.missing')}
+        >
           <a className="secondary" href={teachHref}>
             {t('editor.back')}
           </a>
@@ -56,7 +60,17 @@ function Loader({ packs, packId, taskId, ai }: { packs: Pack[]; packId?: string;
       </main>
     );
   }
-  return <Form key={taskId ?? packId} pack={pack} builtin={found.kind === 'builtin'} initial={loaded} taskId={taskId} ai={ai} />;
+  return (
+    <Form
+      key={taskId ?? packId}
+      pack={pack}
+      builtin={found.kind === 'builtin'}
+      sectionStatus={found.kind === 'cloud' ? found.section.status : 'public'}
+      initial={loaded}
+      taskId={taskId}
+      ai={ai}
+    />
+  );
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
@@ -73,7 +87,22 @@ export const count = (s: string) => [...s.trim()].length;
 
 type Saving = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; id: string } | { kind: 'error'; text: string };
 
-function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boolean; initial: TaskFields; taskId?: string; ai?: boolean }) {
+function Form({
+  pack,
+  builtin,
+  sectionStatus,
+  initial,
+  taskId,
+  ai,
+}: {
+  pack: Pack;
+  builtin: boolean;
+  /** Who sees the task's section: a task is never seen by more people than its section. */
+  sectionStatus: Status;
+  initial: TaskFields;
+  taskId?: string;
+  ai?: boolean;
+}) {
   const { t } = useSettings();
   const user = useUser();
   const guest = typeof user !== 'object' || !user || !user.teacher;
@@ -119,7 +148,8 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
   const toggleExtra = (v: string) =>
     set({ extras: f.extras.includes(v) ? f.extras.filter((x) => x !== v) : f.extras.length < LIMITS.extras ? [...f.extras, v] : f.extras });
   const setHint = (i: number, text: string) => set({ hints: f.hints.map((h, j) => (j === i ? text : h)) });
-  const subject = isDiscipline(pack.discipline) ? t(`discipline.${pack.discipline}`) : pack.subject;
+  const subjectName = isDiscipline(pack.discipline) ? t(`discipline.${pack.discipline}`) : pack.subject;
+  const subject = isDiscipline(pack.discipline) ? <a href={bestSubjectHref(pack.discipline)}>{subjectName}</a> : subjectName;
 
   const save = async () => {
     setSaving({ kind: 'saving' });
@@ -154,7 +184,7 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
             <a href={sectionHref(pack.id)}>{pack.title}</a>
           </>
         }
-        title={`${id ? t('editor.editTitle') : t('editor.title')} · ${subject}`}
+        title={`${id ? t('editor.editTitle') : t('editor.title')} · ${subjectName}`}
         lead={t('editor.lead')}
       />
 
@@ -320,15 +350,14 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
             <Field label={t('editor.name')} hint={t('editor.nameHint')}>
               <input value={f.ownerName} maxLength={LIMITS.name} autoComplete="off" onChange={(e) => set({ ownerName: e.target.value })} />
             </Field>
-            <div className="segmented wide" role="radiogroup" aria-label={t('editor.publish')}>
-              {(['public', 'draft'] as const).map((s) => (
-                <label key={s} className={f.status === s ? 'on' : ''}>
-                  <input type="radio" name="status" checked={f.status === s} onChange={() => set({ status: s })} />
-                  {s === 'public' ? t('editor.public') : t('editor.draft')}
-                </label>
-              ))}
-            </div>
-            <p className="muted small">{f.status === 'public' ? t('editor.publicHint') : t('editor.draftHint')}</p>
+            <StatusPicker
+              value={f.status}
+              onChange={(status) => set({ status })}
+              hints={{ public: t('editor.publicHint'), link: t('editor.linkHint'), draft: t('editor.draftHint') }}
+            />
+            {/* The section decides who can open it, and so its tasks. */}
+            {sectionStatus === 'draft' && f.status !== 'draft' && <p className="form-warn">{t('editor.sectionDraft')}</p>}
+            {sectionStatus === 'link' && f.status === 'public' && <p className="form-warn">{t('editor.sectionLink')}</p>}
           </fieldset>
           </TabPanel>
         </div>
@@ -353,13 +382,22 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
             <SignInToPublish />
           ) : (
             <button type="button" className="primary wide big" disabled={!ready || saving.kind === 'saving'} onClick={() => void save()}>
-              {saving.kind === 'saving' ? t('editor.saving') : f.status === 'public' ? t('editor.savePublic') : t('editor.saveDraft')}
+              {saving.kind === 'saving'
+                ? t('editor.saving')
+                : f.status === 'public'
+                  ? t('editor.savePublic')
+                  : f.status === 'link'
+                    ? t('editor.saveLink')
+                    : t('editor.saveDraft')}
             </button>
           )}
           {saving.kind === 'saved' && (
-            <p className="check-ok" role="status">
-              {t('editor.saved')} <a href={taskHref(saving.id)}>{t('editor.open')}</a>
-            </p>
+            <div className="check-ok next-step" role="status">
+              <p>
+                {t('editor.saved')} <a href={taskHref(saving.id)}>{t('editor.open')}</a>
+              </p>
+              {base.status !== 'draft' && <ShareLink href={taskHref(saving.id)} status={base.status} />}
+            </div>
           )}
           {saving.kind === 'error' && (
             <p className="form-error" role="alert">

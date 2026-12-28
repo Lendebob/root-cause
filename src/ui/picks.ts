@@ -15,6 +15,11 @@ export interface Entry {
   /** The progress key: a case id ("lake-2") or "c-" and a teacher task's id. */
   key: string;
   title: string;
+  /** The section's id, and the case's number in it for one of ours. */
+  packId: string;
+  num?: number;
+  /** The teacher who wrote it; none for our cases. */
+  author?: string;
   sectionTitle: string;
   discipline: string;
   /** The section's own name for its subject, for a subject outside the school list. */
@@ -33,6 +38,8 @@ export function entriesOf(packs: Pack[], ratings: Record<string, Totals>, teache
     p.levels.map((l, i) => ({
       key: l.id,
       title: l.title,
+      packId: p.id,
+      num: i + 1,
       sectionTitle: p.title,
       discipline: p.discipline,
       subject: p.subject,
@@ -46,6 +53,8 @@ export function entriesOf(packs: Pack[], ratings: Record<string, Totals>, teache
     (teacherTasks.get(p.id) ?? []).map((x) => ({
       key: `c-${x.id}`,
       title: x.title,
+      packId: p.id,
+      author: x.ownerName,
       sectionTitle: p.title,
       discipline: p.discipline,
       subject: p.subject,

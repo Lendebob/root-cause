@@ -8,7 +8,7 @@ import { LiveChain } from './LiveChain';
 import { ModelMark } from './ModelMark';
 import { SignMark, VERDICT_MARK } from './ResultsPanel';
 import { RichText } from './RichText';
-import { bestHref, playHref, sectionHref, teachHref } from './route';
+import { bestHref, bestSubjectHref, playHref, sectionHref, teachHref } from './route';
 import { useSettings } from './settings';
 
 const REPO = 'https://github.com/Lendebob/root-cause';
@@ -264,7 +264,7 @@ export function Landing({ packs }: { packs: Pack[] }) {
                   style={{ '--accent': p.accent ?? '#2453c0', '--i': i } as CSSProperties}
                 >
                   <ModelMark model={p} size={44} />
-                  <p className="strip-subject">{isDiscipline(d.id) ? t(`discipline.${d.id}`) : p.subject}</p>
+                  <p className="strip-subject">{isDiscipline(d.id) ? <a href={bestSubjectHref(d.id)}>{t(`discipline.${d.id}`)}</a> : p.subject}</p>
                   <h3>
                     <a href={sectionHref(p.id)}>{p.title}</a>
                   </h3>
