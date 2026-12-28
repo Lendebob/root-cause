@@ -48,10 +48,12 @@ function app(): Promise<FirebaseApp> {
   appPromise ??= (async () => {
     const { initializeApp } = await import('firebase/app');
     const a = initializeApp(firebaseConfig);
-    // App Check proves requests come from this site, so the database can't be scripted from elsewhere.
+    // App Check proves requests come from this site, so the database and the Gemini quota can't be
+    // used from elsewhere. The key is a Google Cloud Fraud Defense (reCAPTCHA Enterprise) site key;
+    // it needs no secret, and AI Logic refuses requests without a token.
     if (env.VITE_RECAPTCHA_SITE_KEY) {
-      const { initializeAppCheck, ReCaptchaV3Provider } = await import('firebase/app-check');
-      initializeAppCheck(a, { provider: new ReCaptchaV3Provider(env.VITE_RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
+      const { initializeAppCheck, ReCaptchaEnterpriseProvider } = await import('firebase/app-check');
+      initializeAppCheck(a, { provider: new ReCaptchaEnterpriseProvider(env.VITE_RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
     }
     return a;
   })();

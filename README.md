@@ -219,11 +219,14 @@ faked ratings, anonymous raters, teacher sections and closed collections.
 3. Add a web app and copy its config into `.env.local` (template: `.env.example`).
 4. Deploy the rules and indexes: `npx firebase login`, then
    `npx firebase deploy --only firestore:rules,firestore:indexes --project <project-id>`.
-5. Optional, recommended: App Check with reCAPTCHA v3. Put the site key in `.env.local`, then
-   enforce App Check for Firestore in the console.
+5. Recommended, and needed for the Gemini helper: App Check with Google Cloud Fraud Defense
+   (reCAPTCHA Enterprise). Create a website key for your domain in the Google Cloud console of
+   the same project, register the web app in App Check > Fraud Defense with that site key (no
+   secret is needed), and put the site key in `.env.local` as `VITE_RECAPTCHA_SITE_KEY`.
+   Enforcing App Check for Firestore is optional.
 6. Optional, the AI helper. On Spark: in the console open AI Logic, choose the Gemini Developer
-   API and turn it on (this creates the Gemini API key inside Firebase), then
-   `VITE_AI_HELPER=gemini` in `.env.local`; App Check is recommended against misuse of the quota.
+   API and turn it on (this creates the Gemini API key inside Firebase and enforces App Check for
+   AI Logic, so step 5 is required), then `VITE_AI_HELPER=gemini` in `.env.local`.
    With Claude instead (Blaze plan and an Anthropic API key):
    `npx firebase functions:secrets:set ANTHROPIC_API_KEY --project <project-id>`,
    `npm --prefix functions install`, `npx firebase deploy --only functions --project <project-id>`,
