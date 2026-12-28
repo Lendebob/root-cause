@@ -12,7 +12,8 @@ import { bestOf, resumeOf, startedFrom, TIERS, type Ranked } from './picks';
 import { loadProgress, type Progress } from './progress';
 import { useStoreVersion } from './store';
 import { Stars } from './ResultsPanel';
-import { bestHref, bestSubjectHref, playHref, sectionHref, taskHref, welcomeHref } from './route';
+import { bestHref, bestSubjectHref, playHref, sectionHref, taskHref, teachHref, welcomeHref } from './route';
+import { useRole } from './me';
 import { Rating } from './SectionPage';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
@@ -26,6 +27,7 @@ import { accentOf } from './useSection';
  */
 export function BestPage({ packs, subject }: { packs: Pack[]; subject?: string }) {
   const { t } = useSettings();
+  const role = useRole();
   const version = useStoreVersion();
   const progress = useMemo(loadProgress, [version]);
   const catalog = useCatalog(packs);
@@ -51,11 +53,17 @@ export function BestPage({ packs, subject }: { packs: Pack[]; subject?: string }
     return resumeOf(own, mine, started);
   }, [packs, one, progress]);
 
-  const head = (
-    <a className="primary" href={resume.href}>
-      {resume.begun ? t('home.continue', { title: resume.title }) : t('home.start')}
-    </a>
-  );
+  // A teacher on a subject's page goes on to write for it; a learner, to the next case in it.
+  const head =
+    role === 'teacher' ? (
+      <a className="primary" href={teachHref}>
+        <Icon name="plus" size={18} /> {t('section.write')}
+      </a>
+    ) : (
+      <a className="primary" href={resume.href}>
+        {resume.begun ? t('home.continue', { title: resume.title }) : t('home.start')}
+      </a>
+    );
   const map = (
     <section className="home-band" aria-labelledby="home-map">
       <h2 id="home-map">{t('home.map')}</h2>
@@ -68,7 +76,7 @@ export function BestPage({ packs, subject }: { packs: Pack[]; subject?: string }
     const tasks = one.sections.reduce((n, p) => n + (teacherTasks.get(p.id) ?? []).length, 0);
     const max = one.sections.reduce((n, p) => n + p.levels.length * 3, 0);
     return (
-      <main className="page home accented" style={{ '--accent': accentOf(packs, one.id) ?? '#19699c' } as CSSProperties}>
+      <main className="page home accented" style={{ '--accent': accentOf(packs, one.id) ?? '#1c5f9e' } as CSSProperties}>
         <PageHead trail={<a href={bestHref}>{t('nav.best')}</a>} title={t(`discipline.${one.id}`)} lead={t('best.subjectLead')}>
           {head}
         </PageHead>
@@ -89,24 +97,15 @@ export function BestPage({ packs, subject }: { packs: Pack[]; subject?: string }
     );
   }
 
-  const cases = packs.reduce((n, p) => n + p.levels.length, 0);
-  const teacherCount = [...teacherTasks.values()].reduce((n, xs) => n + xs.length, 0);
-  const stars = Object.values(progress).reduce((n, s) => n + s, 0);
   return (
     <main className="page home">
+      {/* A shop window: what is best and where it lives. Going on with a case, and one's own
+          figures, are on Home. */}
       <PageHead title={t('nav.best')} lead={t('best.lead')}>
-        {head}
         <a className="secondary" href={welcomeHref}>
           {t('home.about')}
         </a>
       </PageHead>
-
-      <dl className="home-stats">
-        <Stat value={subjects.length} label={t('land.stat.subjects')} />
-        <Stat value={cases} label={t('home.stat.ours')} />
-        <Stat value={teacherCount} label={t('home.stat.teachers')} />
-        <Stat value={stars} label={t('home.stat.stars')} />
-      </dl>
 
       <BestOfTheBest ranked={best} />
 
@@ -120,7 +119,7 @@ export function BestPage({ packs, subject }: { packs: Pack[]; subject?: string }
             const max = d.sections.reduce((n, p) => n + p.levels.length * 3, 0);
             return (
               <li key={d.id}>
-                <a className="subject-tile accented" style={{ '--accent': accentOf(packs, d.id) ?? '#19699c' } as CSSProperties} href={bestSubjectHref(d.id)}>
+                <a className="subject-tile accented" style={{ '--accent': accentOf(packs, d.id) ?? '#1c5f9e' } as CSSProperties} href={bestSubjectHref(d.id)}>
                   <span className="subject-tile-head">
                     <span className="subject-tile-name">{t(`discipline.${d.id}`)}</span>
                     <Icon name="next" size={18} />
@@ -233,6 +232,10 @@ function BestOfTheBest({ ranked }: { ranked: Ranked[] }) {
     <section className="home-band" aria-labelledby="best-tiers">
       <h2 id="best-tiers">{t('best.tiers')}</h2>
       <p className="band-lead">{t('best.tiersLead')}</p>
+      <details className="tier-how">
+        <summary>{t('best.tiersHow')}</summary>
+        <p>{t('best.tiersFormula')}</p>
+      </details>
       {ranked.length === 0 ? (
         <p className="tier-empty">{t('best.empty')}</p>
       ) : (

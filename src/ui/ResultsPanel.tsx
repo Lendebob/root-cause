@@ -33,14 +33,15 @@ export function SignMark({ sign }: { sign: Sign }) {
   );
 }
 
-function HowTo({ showStrength, hasLoop, translated }: { showStrength: boolean; hasLoop: boolean; translated: boolean }) {
+function HowTo({ showStrength, hasLoop, translated, guided }: { showStrength: boolean; hasLoop: boolean; translated: boolean; guided: boolean }) {
   const { t, lang } = useSettings();
   const parts = {
     plus: <span className="mini pos">+</span>,
     minus: <span className="mini neg">−</span>,
   };
-  // Open for a newcomer; once a case is solved, one line that opens it again.
-  const [open] = useState(() => !Object.values(loadProgress()).some((n) => n > 0));
+  // Open for a newcomer, unless a guided case's strip above the board already walks through the
+  // same steps; once a case is solved, one line that opens it again.
+  const [open] = useState(() => !guided && !Object.values(loadProgress()).some((n) => n > 0));
   return (
     <div className="howto-wrap">
       <details className="howto" open={open}>
@@ -92,16 +93,18 @@ interface Props {
   onNext?: () => void;
   /** Shown once the case is solved: the rating buttons. */
   rate?: ReactNode;
+  /** A guided first case, whose strip above the board shows the steps. */
+  guided?: boolean;
 }
 
-export function ResultsPanel({ pack, level, run, feedback, links, stars, showStrength, onNext, rate }: Props) {
+export function ResultsPanel({ pack, level, run, feedback, links, stars, showStrength, onNext, rate, guided = false }: Props) {
   const { t } = useSettings();
   const label = (id: string) => pack.variables.find((v) => v.id === id)?.label ?? id;
 
   if (!run) {
     return (
       <aside className="results">
-        <HowTo showStrength={showStrength} hasLoop={!!level.loop} translated={pack.sources.length > 0} />
+        <HowTo showStrength={showStrength} hasLoop={!!level.loop} translated={pack.sources.length > 0} guided={guided} />
       </aside>
     );
   }

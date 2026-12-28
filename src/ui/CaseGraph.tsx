@@ -552,7 +552,7 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
         ink: root.getPropertyValue('--ink').trim() || '#000',
         muted: root.getPropertyValue('--muted').trim() || '#555',
         panel,
-        serif: root.getPropertyValue('--serif').trim() || 'serif',
+        serif: root.getPropertyValue('--display').trim() || 'sans-serif',
         sans: root.getPropertyValue('--sans').trim() || 'sans-serif',
         packs: map,
       };
@@ -605,7 +605,7 @@ export function CaseGraph({ packs, tasks = [] }: { packs: Pack[]; tasks?: GraphT
             key={p.id}
             data-pack={p.id}
             className="accented graph-probe"
-            style={{ '--accent': p.accent ?? '#19699c' } as CSSProperties}
+            style={{ '--accent': p.accent ?? '#1c5f9e' } as CSSProperties}
           />
         ))}
       </div>

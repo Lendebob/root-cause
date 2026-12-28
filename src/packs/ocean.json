@@ -4,7 +4,7 @@
   "title": "The Acidifying Ocean",
   "subject": "Chemistry · Acids and bases",
   "discipline": "chemistry",
-  "audience": "Grades 8–12",
+  "audience": "Grades 8-12",
   "accent": "#06717a",
   "intro": "The sea takes in about a quarter of the carbon dioxide people release each year, and that changes its chemistry. Five cases about acids, bases and the animals that build their shells from seawater.",
   "sources": [
@@ -140,7 +140,7 @@
     {
       "id": "ocean-3",
       "title": "The hatchery",
-      "brief": "In 2008 and 2009, the Whiskey Creek Shellfish Hatchery in Oregon lost up to 75–80% of its oyster larvae. Scientists traced the deaths to the seawater the hatchery pumped in, and to something that happens along that coast every year: upwelling.",
+      "brief": "In 2008 and 2009, the Whiskey Creek Shellfish Hatchery in Oregon lost up to 75-80% of its oyster larvae. Scientists traced the deaths to the seawater the hatchery pumped in, and to something that happens along that coast every year: upwelling.",
       "question": "Build a model that explains how upwelling changes the number of oyster larvae that survive.",
       "vars": ["upwelling", "acid", "carbonate", "larvae", "shells"],
       "intervention": { "var": "upwelling", "dir": 1 },

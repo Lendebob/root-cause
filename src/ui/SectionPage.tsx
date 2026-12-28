@@ -92,13 +92,17 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
   const pack = found.pack;
   const cloud = found.kind === 'cloud' ? found.section : null;
   const own = !!cloud && typeof user === 'object' && user !== null && user.uid === cloud.ownerUid;
-  // A student's account writes nothing; a guest sees the buttons and tries the editor first.
+  // A student's account writes nothing; a guest may try the editor through the line for teachers.
   const canWrite = (!cloud || own) && role !== 'student';
+  // The writing tools are a teacher's: a guest, most likely a student, gets one line for teachers
+  // at the bottom instead, so the page leads with the tasks.
+  const writer = canWrite && (role === 'teacher' || own);
+  const guest = role === null && !own;
   const next = pack.levels.findIndex((l) => (progress[l.id] ?? 0) === 0);
   const tasks = Array.isArray(loaded) ? playable(pack, loaded) : [];
 
   return (
-    <main className="page accented" style={{ '--accent': pack.accent ?? '#19699c' } as CSSProperties}>
+    <main className="page accented" style={{ '--accent': pack.accent ?? '#1c5f9e' } as CSSProperties}>
       <PageHead
         trail={
           <>
@@ -124,12 +128,12 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
             {t('model.start')}
           </a>
         )}
-        {canWrite && (
+        {writer && (
           <a className="secondary big" href={newTaskHref(pack.id)}>
             <Icon name="plus" size={18} /> {t('section.write')}
           </a>
         )}
-        {canWrite && aiEnabled && (builtin || aiProvider === 'gemini') && (
+        {writer && aiEnabled && (builtin || aiProvider === 'gemini') && (
           <a className="secondary big" href={newTaskHref(pack.id, true)}>
             <Icon name="teach" size={18} /> {t('ai.title')}
           </a>
@@ -172,7 +176,7 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
         {loaded === 'error' && <p className="empty">{t('section.error')}</p>}
         {Array.isArray(loaded) && tasks.length === 0 && (
           <p className="empty">
-            {canWrite ? (
+            {writer ? (
               <>
                 {t('section.teachers.none')} <a href={newTaskHref(pack.id)}>{t('section.teachers.first')}</a>
               </>
@@ -216,6 +220,13 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
             <MaterialList items={pack.materials ?? []} ugc />
           </div>
         </section>
+      )}
+
+      {guest && canWrite && (
+        <p className="for-teachers">
+          <Icon name="teach" size={16} />
+          <a href={newTaskHref(pack.id)}>{t('section.forTeachers')}</a>
+        </p>
       )}
     </main>
   );

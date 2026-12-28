@@ -4,7 +4,7 @@
   "title": "Heat on the Move",
   "subject": "Physics · Heat",
   "discipline": "physics",
-  "audience": "Grades 6–9",
+  "audience": "Grades 6-9",
   "intro": "A cooling mug, a wool sweater, a cold bench and a house in winter. Five cases about where heat goes, and about a word that tricks almost everyone: cold.",
   "accent": "#954c28",
   "sources": [
@@ -209,7 +209,7 @@
       "to": "heater",
       "sign": 1,
       "strength": 2,
-      "why": "A higher setting keeps the heater running until the house is warmer. The Department of Energy says that lowering the thermostat by 7–10 °F (about 4–6 °C) for 8 hours a day can save up to 10% a year on heating."
+      "why": "A higher setting keeps the heater running until the house is warmer. The Department of Energy says that lowering the thermostat by 7-10 °F (about 4-6 °C) for 8 hours a day can save up to 10% a year on heating."
     }
   ],
   "levels": [

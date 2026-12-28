@@ -9,7 +9,8 @@ import { hrefOf, resumeOf, slipsFrom, startedFrom, suggestionsFor, type Suggesti
 import { loadProgress } from './progress';
 import { useStoreVersion } from './store';
 import { VERDICT_MARK } from './ResultsPanel';
-import { bestHref, profileHref, sectionHref } from './route';
+import { bestHref, profileHref, sectionHref, teachHref } from './route';
+import { useRole } from './me';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
 import { Meter, starsIn } from './SubjectsPage';
@@ -23,6 +24,7 @@ export function HomePage({ packs }: { packs: Pack[] }) {
   const journal = useMemo(loadJournal, [version]);
   const { entries } = useCatalog(packs);
   const user = useUser();
+  const role = useRole();
   const signedIn = typeof user === 'object' && user !== null && user.teacher;
 
   const started = useMemo(() => startedFrom(journal, progress), [journal, progress]);
@@ -41,9 +43,16 @@ export function HomePage({ packs }: { packs: Pack[] }) {
   return (
     <main className="page home">
       <PageHead title={t('nav.home')} lead={t('me.lead')}>
-        <a className="primary" href={resume.href}>
-          {resume.begun ? t('home.continue', { title: resume.title }) : t('home.start')}
-        </a>
+        {/* A teacher comes here to write, a learner to go on with a case. */}
+        {role === 'teacher' ? (
+          <a className="primary" href={teachHref}>
+            <Icon name="plus" size={18} /> {t('section.write')}
+          </a>
+        ) : (
+          <a className="primary" href={resume.href}>
+            {resume.begun ? t('home.continue', { title: resume.title }) : t('home.start')}
+          </a>
+        )}
         <a className="secondary" href={bestHref}>
           {t('me.toBest')}
         </a>
@@ -63,7 +72,7 @@ export function HomePage({ packs }: { packs: Pack[] }) {
           <dt>{t('me.stat.runs')}</dt>
         </div>
         <div>
-          <dd>{journal.length > 0 ? `${Math.round((deep / journal.length) * 100)}%` : '—'}</dd>
+          <dd>{journal.length > 0 ? `${Math.round((deep / journal.length) * 100)}%` : '0%'}</dd>
           <dt>{t('me.stat.deep')}</dt>
         </div>
       </dl>
@@ -99,22 +108,31 @@ export function HomePage({ packs }: { packs: Pack[] }) {
 
       <section className="home-band" aria-labelledby="me-picks">
         <h2 id="me-picks">{t('me.picks')}</h2>
-        <p className="band-lead">{t('me.picksLead')}</p>
-        <ul className="pick-grid">
-          {suggestions.map((s) => (
-            <li key={s.key}>
-              <a className="pick-card accented" style={{ '--accent': s.accent } as CSSProperties} href={s.href}>
-                <span className="pick-why">{why(s, t, lang)}</span>
-                <span className="pick-title" lang={s.lang ? htmlLang(s.lang) : undefined}>
-                  {s.title}
-                </span>
-                <span className="pick-sub">
-                  {isDiscipline(s.discipline) ? t(`discipline.${s.discipline}`) : s.subject} · {s.sectionTitle}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        {/* One heading per reason, so the cards need not each repeat it; only a rating is the card's own. */}
+        {PICK_GROUPS.map((key) => {
+          const group = suggestions.filter((s) => s.why.key === key);
+          if (group.length === 0) return null;
+          return (
+            <div key={key} className="pick-group">
+              <h3>{t(`me.group.${key}`)}</h3>
+              <ul className="pick-grid">
+                {group.map((s) => (
+                  <li key={s.key}>
+                    <a className="pick-card accented" style={{ '--accent': s.accent } as CSSProperties} href={s.href}>
+                      {s.why.key === 'loved' && <span className="pick-why">{why(s, t, lang)}</span>}
+                      <span className="pick-title" lang={s.lang ? htmlLang(s.lang) : undefined}>
+                        {s.title}
+                      </span>
+                      <span className="pick-sub">
+                        {isDiscipline(s.discipline) ? t(`discipline.${s.discipline}`) : s.subject} · {s.sectionTitle}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
       </section>
 
       <section className="home-band" aria-labelledby="me-subjects">
@@ -123,7 +141,7 @@ export function HomePage({ packs }: { packs: Pack[] }) {
           {disciplinesOf(packs).flatMap((d) =>
             d.sections.map((p) => (
               <li key={p.id}>
-                <a className="task-row accented" style={{ '--accent': p.accent ?? '#19699c' } as CSSProperties} href={sectionHref(p.id)}>
+                <a className="task-row accented" style={{ '--accent': p.accent ?? '#1c5f9e' } as CSSProperties} href={sectionHref(p.id)}>
                   <span className="task-main">
                     <span className="task-title">{t(`discipline.${d.id}`)}</span>
                     <span className="task-sub">{p.title}</span>
@@ -158,6 +176,8 @@ export function HomePage({ packs }: { packs: Pack[] }) {
     </main>
   );
 }
+
+const PICK_GROUPS = ['next', 'loved', 'new'] as const;
 
 function why(s: Suggestion, t: ReturnType<typeof useSettings>['t'], lang: Lang): string {
   switch (s.why.key) {

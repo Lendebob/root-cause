@@ -151,7 +151,7 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
 
   const ready = problems.length === 0;
   const problemsOn = (x: string) => problems.filter((p) => tabOfProblem(p.key) === x).length;
-  const accent = accentOf(packs, f.discipline) ?? '#19699c';
+  const accent = accentOf(packs, f.discipline) ?? '#1c5f9e';
 
   return (
     <main className="page editor accented" style={{ '--accent': accent } as CSSProperties}>

@@ -1,7 +1,7 @@
 {
   "title": "Le Dust Bowl",
   "subject": "Histoire · Les années 1930",
-  "audience": "12–18 ans",
+  "audience": "12-18 ans",
   "intro": "Dans les années 1930, des tempêtes de terre soufflée par le vent ont assombri le ciel du sud des Grandes Plaines, et beaucoup de familles de fermiers ont abandonné et sont parties. Cinq cas sur ce qui a causé le Dust Bowl, ce qui l’a aggravé et ce que les gens ont fait.",
   "variables": {
     "wheatprice": {

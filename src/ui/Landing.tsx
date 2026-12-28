@@ -257,7 +257,7 @@ export function Landing({ packs }: { packs: Pack[] }) {
                   key={p.id}
                   role="listitem"
                   className="strip-card accented rise"
-                  style={{ '--accent': p.accent ?? '#19699c', '--i': i } as CSSProperties}
+                  style={{ '--accent': p.accent ?? '#1c5f9e', '--i': i } as CSSProperties}
                 >
                   <p className="strip-subject">{isDiscipline(d.id) ? t(`discipline.${d.id}`) : p.subject}</p>
                   <h3>
@@ -281,32 +281,29 @@ export function Landing({ packs }: { packs: Pack[] }) {
           </p>
         </section>
 
-        <section className="band two-col rise" id="teachers">
-          <div>
-            <h2>{t('land.teachers.title')}</h2>
-            <dl className="features">
-              {(['1', '2', '3', '4'] as const).map((n) => (
-                <div key={n}>
-                  <dt>{t(`land.t.${n}t`)}</dt>
-                  <dd>{t(`land.t.${n}`)}</dd>
-                </div>
-              ))}
-            </dl>
-            <a className="secondary" href={teachHref}>
-              {t('land.teachers.go')}
-            </a>
-          </div>
-          <div>
-            <h2>{t('land.access.title')}</h2>
-            <dl className="features">
-              {(['1', '2', '3'] as const).map((n) => (
-                <div key={n}>
-                  <dt>{t(`land.a.${n}t`)}</dt>
-                  <dd>{t(`land.a.${n}`)}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+        {/* Two groups of short cards instead of two columns of paragraphs: one line each. */}
+        <section className="band rise" id="teachers">
+          <h2>{t('land.teachers.title')}</h2>
+          <ul className="feature-cards">
+            {(['1', '2', '3', '4'] as const).map((n) => (
+              <li key={n}>
+                <h3>{t(`land.t.${n}t`)}</h3>
+                <p>{t(`land.t.${n}`)}</p>
+              </li>
+            ))}
+          </ul>
+          <a className="secondary" href={teachHref}>
+            {t('land.teachers.go')}
+          </a>
+          <h2 className="feature-next">{t('land.access.title')}</h2>
+          <ul className="feature-cards">
+            {(['1', '2', '3'] as const).map((n) => (
+              <li key={n}>
+                <h3>{t(`land.a.${n}t`)}</h3>
+                <p>{t(`land.a.${n}`)}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="cta rise">

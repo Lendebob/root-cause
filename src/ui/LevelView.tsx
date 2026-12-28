@@ -623,6 +623,7 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
           showStrength={showStrength}
           onNext={onNext}
           rate={rate}
+          guided={guided}
         />
       </main>
     </LevelContext.Provider>

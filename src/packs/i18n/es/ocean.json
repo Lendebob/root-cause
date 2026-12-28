@@ -1,7 +1,7 @@
 {
   "title": "El océano que se acidifica",
   "subject": "Química · Ácidos y bases",
-  "audience": "13–18 años",
+  "audience": "13-18 años",
   "intro": "El mar absorbe cerca de una cuarta parte del dióxido de carbono que la gente emite cada año, y eso cambia su química. Cinco casos sobre ácidos, bases y los animales que construyen sus conchas con el agua de mar.",
   "variables": {
     "co2": {
@@ -74,7 +74,7 @@
     },
     "ocean-3": {
       "title": "El criadero",
-      "brief": "En 2008 y 2009, el criadero de mariscos Whiskey Creek, en Oregón, perdió hasta el 75–80 % de sus larvas de ostra. Los científicos relacionaron las muertes con el agua de mar que bombeaba el criadero, y con algo que pasa en esa costa cada año: el afloramiento.",
+      "brief": "En 2008 y 2009, el criadero de mariscos Whiskey Creek, en Oregón, perdió hasta el 75-80 % de sus larvas de ostra. Los científicos relacionaron las muertes con el agua de mar que bombeaba el criadero, y con algo que pasa en esa costa cada año: el afloramiento.",
       "question": "Construye un modelo que explique cómo cambia el número de larvas de ostra que sobreviven cuando hay afloramiento.",
       "hints": [
         "El afloramiento sube agua desde el fondo del océano. ¿Qué descubrieron los científicos sobre el pH de esa agua?",

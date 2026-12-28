@@ -1,7 +1,7 @@
 {
   "title": "L’océan qui s’acidifie",
   "subject": "Chimie · Acides et bases",
-  "audience": "13–18 ans",
+  "audience": "13-18 ans",
   "intro": "La mer absorbe environ un quart du dioxyde de carbone que les humains rejettent chaque année, et cela change sa chimie. Cinq cas sur les acides, les bases et les animaux qui construisent leur coquille à partir de l’eau de mer.",
   "variables": {
     "co2": {
@@ -74,7 +74,7 @@
     },
     "ocean-3": {
       "title": "L’écloserie",
-      "brief": "En 2008 et 2009, l’écloserie de coquillages Whiskey Creek, dans l’Oregon, a perdu jusqu’à 75–80 % de ses larves d’huîtres. Les chercheurs ont relié ces morts à l’eau de mer que pompait l’écloserie, et à un phénomène qui revient chaque année sur cette côte : la remontée d’eau profonde.",
+      "brief": "En 2008 et 2009, l’écloserie de coquillages Whiskey Creek, dans l’Oregon, a perdu jusqu’à 75-80 % de ses larves d’huîtres. Les chercheurs ont relié ces morts à l’eau de mer que pompait l’écloserie, et à un phénomène qui revient chaque année sur cette côte : la remontée d’eau profonde.",
       "question": "Construis un modèle qui explique comment la remontée d’eau profonde change le nombre de larves d’huîtres qui survivent.",
       "hints": [
         "La remontée amène de l’eau du fond de l’océan. Qu’ont découvert les chercheurs sur le pH de cette eau ?",

@@ -1,7 +1,7 @@
 {
   "title": "Le lac vert",
   "subject": "Biologie · Écologie",
-  "audience": "12–16 ans",
+  "audience": "12-16 ans",
   "intro": "Chaque été, le lac Marlow devient vert, puis les poissons commencent à mourir. Cinq cas, un lac : découvre pourquoi, et s’il peut être sauvé.",
   "variables": {
     "fert": {

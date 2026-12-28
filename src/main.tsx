@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@xyflow/react/dist/style.css';
-import '@fontsource-variable/source-serif-4';
+import '@fontsource-variable/jost';
 import './styles.css';
 import App from './App';
 import { initialLang } from './i18n';

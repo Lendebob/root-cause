@@ -36,7 +36,7 @@ export function entriesOf(packs: Pack[], ratings: Record<string, Totals>, teache
       sectionTitle: p.title,
       discipline: p.discipline,
       subject: p.subject,
-      accent: p.accent ?? '#19699c',
+      accent: p.accent ?? '#1c5f9e',
       href: playHref(p.id, i + 1),
       ratingSum: ratings[l.id]?.ratingSum ?? 0,
       ratingCount: ratings[l.id]?.ratingCount ?? 0,
@@ -49,7 +49,7 @@ export function entriesOf(packs: Pack[], ratings: Record<string, Totals>, teache
       sectionTitle: p.title,
       discipline: p.discipline,
       subject: p.subject,
-      accent: p.accent ?? '#19699c',
+      accent: p.accent ?? '#1c5f9e',
       href: taskHref(x.id),
       ratingSum: x.ratingSum,
       ratingCount: x.ratingCount,
@@ -127,7 +127,7 @@ export function suggestionsFor(packs: Pack[], progress: Progress, tried: Set<str
     sectionTitle: p.title,
     discipline: p.discipline,
     subject: p.subject,
-    accent: p.accent ?? '#19699c',
+    accent: p.accent ?? '#1c5f9e',
     href: playHref(p.id, i + 1),
   });
 

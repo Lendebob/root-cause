@@ -213,7 +213,7 @@ function MyTasks({ packs }: { packs: Pack[] }) {
             const ours = packs.filter((p) => p.discipline === d);
             const mine = Array.isArray(sections) ? sections.filter((x) => x.discipline === d) : [];
             return (
-              <article key={d} className="subject-pick accented" style={{ '--accent': accentOf(packs, d) ?? '#19699c' } as CSSProperties}>
+              <article key={d} className="subject-pick accented" style={{ '--accent': accentOf(packs, d) ?? '#1c5f9e' } as CSSProperties}>
                 <h3>{t(`discipline.${d}`)}</h3>
                 <ul>
                   {ours.map((p) => (

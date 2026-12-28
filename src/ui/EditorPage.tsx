@@ -146,7 +146,7 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
   const problemsOn = (x: string) => checked.problems.filter((p) => tabOfProblem(p.key) === x).length;
 
   return (
-    <main className="page editor accented" style={{ '--accent': pack.accent ?? '#19699c' } as CSSProperties}>
+    <main className="page editor accented" style={{ '--accent': pack.accent ?? '#1c5f9e' } as CSSProperties}>
       <PageHead
         trail={
           <>

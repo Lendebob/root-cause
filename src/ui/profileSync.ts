@@ -118,6 +118,9 @@ export function startProfileSync(): void {
       remember(false);
       leave();
     } else if (!google) {
+      // A session that ended without a sign-out here (it expired, or another tab signed out)
+      // leaves the device as a sign-out does: the account's data lives in its profile.
+      if (remembered()) leave();
       remember(false);
       saveRole(null);
     }
