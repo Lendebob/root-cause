@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { draftPrompt, draftSchema } from '../src/community/gemini';
 import { checkSection, emptySection, nextVarId, sectionFromDoc, sectionPack, toStored, type SectionFields } from '../src/community/section';
 import { checkTask, emptyFields } from '../src/community/task';
 import { validatePack } from '../src/engine/validate';
@@ -65,6 +66,16 @@ describe('teacher sections', () => {
     expect(sectionFromDoc('x', { ...stored, ownerUid: 'tina', labels: stored.labels.slice(1) })).toBeNull();
     expect(sectionFromDoc('x', { ...stored, ownerUid: 'tina', labels: ['x'.repeat(61), ...stored.labels.slice(1)] })).toBeNull();
     expect(sectionFromDoc('x', { ...stored, ownerUid: 'tina', discipline: 'astrology' })).toBeNull();
+  });
+
+  it('gives the AI helper its own model, so drafts work in teacher sections too', () => {
+    const pack = sectionPack({ id: 'tina_s1', ...press() }, '#2f6f8f');
+    const prompt = draftPrompt(pack, 'en');
+    expect(prompt).toContain('"The printing press"');
+    expect(prompt).toContain('- v2: Price of books');
+    expect(prompt).toContain('- v1 -> v2 (more causes less)');
+    expect(prompt).not.toContain('Rulers feared');
+    expect(draftSchema(pack).properties.change.properties.var.enum).toEqual(['v1', 'v2', 'v3', 'v4']);
   });
 
   it('becomes a pack the engine and the task checks accept', () => {

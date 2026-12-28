@@ -3,6 +3,7 @@ import { packsFor } from './packs';
 import { EditorPage } from './ui/EditorPage';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { Game } from './ui/Game';
+import { BestPage } from './ui/BestPage';
 import { HomePage } from './ui/HomePage';
 import { Landing } from './ui/Landing';
 import { ProfilePage } from './ui/ProfilePage';
@@ -55,6 +56,8 @@ function Page({ route, packs }: { route: Route; packs: ReturnType<typeof packsFo
       return <Game key={`${route.packId ?? ''}/${route.caseNumber ?? ''}`} packs={packs} packId={route.packId} caseNumber={route.caseNumber} />;
     case 'subjects':
       return <SubjectsPage packs={packs} />;
+    case 'best':
+      return <BestPage packs={packs} />;
     case 'section':
       return <SectionPage key={route.packId} packs={packs} packId={route.packId} />;
     case 'task':
@@ -62,7 +65,7 @@ function Page({ route, packs }: { route: Route; packs: ReturnType<typeof packsFo
     case 'teach':
       return <TeachPage packs={packs} />;
     case 'edit':
-      return <EditorPage key={`${route.packId ?? ''}/${route.taskId ?? ''}`} packs={packs} packId={route.packId} taskId={route.taskId} />;
+      return <EditorPage key={`${route.packId ?? ''}/${route.taskId ?? ''}`} packs={packs} packId={route.packId} taskId={route.taskId} ai={route.ai} />;
     case 'model':
       return <SectionEditorPage key={route.sectionId ?? `new/${route.discipline ?? ''}`} packs={packs} sectionId={route.sectionId} discipline={route.discipline} />;
     case 'welcome':

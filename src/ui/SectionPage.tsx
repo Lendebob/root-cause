@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { caseTotals, cloudEnabled, listSection, useUser, type Totals } from '../community/cloud';
+import { aiEnabled, aiProvider, caseTotals, cloudEnabled, listSection, useUser, type Totals } from '../community/cloud';
 import { average, checkTask, toFields, type CommunityTask } from '../community/task';
 import type { Pack } from '../engine/types';
 import { htmlLang, LANGS } from '../i18n';
@@ -121,6 +121,11 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
         {canWrite && (
           <a className="secondary big" href={newTaskHref(pack.id)}>
             <Icon name="plus" size={18} /> {t('section.write')}
+          </a>
+        )}
+        {canWrite && aiEnabled && (builtin || aiProvider === 'gemini') && (
+          <a className="secondary big" href={newTaskHref(pack.id, true)}>
+            <Icon name="teach" size={18} /> {t('ai.title')}
           </a>
         )}
         {own && cloud && (

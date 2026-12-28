@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 
 // Hash routes keep the build a plain static folder:
-//   #/                     home: every task, the map of cases and the materials
+//   #/                     home: this browser's started tasks, numbers and what to try next
+//   #/best                 BEST: the best-rated tasks, every task, the map of cases, the materials
 //   #/welcome              the landing page, behind the Root Cause mark
 //   #/profile              progress on this browser, and the teacher's account
 //   #/subjects             every subject and its sections
@@ -9,13 +10,14 @@ import { useEffect, useState } from 'react';
 //   #/play[/pack[/case]]   the game, with cases counted from 1
 //   #/task/<id>            a task written by a teacher
 //   #/teach                a teacher's own tasks
-//   #/teach/new/<pack>     a new task in a section
+//   #/teach/new/<pack>[/ai] a new task in a section; /ai opens it at the AI helper
 //   #/teach/edit/<id>      editing a task
 //   #/teach/section[/<id>] a new section with its own model, or editing one
 //   #/teach/section/new/<subject>  a new section in a given subject
 // Any other hash goes home.
 export type Route =
   | { page: 'home' }
+  | { page: 'best' }
   | { page: 'welcome' }
   | { page: 'profile' }
   | { page: 'subjects' }
@@ -23,7 +25,7 @@ export type Route =
   | { page: 'play'; packId?: string; caseNumber?: number }
   | { page: 'task'; taskId: string }
   | { page: 'teach' }
-  | { page: 'edit'; packId?: string; taskId?: string }
+  | { page: 'edit'; packId?: string; taskId?: string; ai?: boolean }
   | { page: 'model'; sectionId?: string; discipline?: string };
 
 export type Page = Route['page'];
@@ -42,6 +44,8 @@ export function parseRoute(hash: string): Route {
     }
     case 'subjects':
       return { page: 'subjects' };
+    case 'best':
+      return { page: 'best' };
     case 'welcome':
       return { page: 'welcome' };
     case 'profile':
@@ -55,7 +59,7 @@ export function parseRoute(hash: string): Route {
       return taskId ? { page: 'task', taskId } : { page: 'subjects' };
     }
     case 'teach':
-      if (parts[1] === 'new' && id(parts[2])) return { page: 'edit', packId: id(parts[2]) };
+      if (parts[1] === 'new' && id(parts[2])) return parts[3] === 'ai' ? { page: 'edit', packId: id(parts[2]), ai: true } : { page: 'edit', packId: id(parts[2]) };
       if (parts[1] === 'edit' && id(parts[2])) return { page: 'edit', taskId: id(parts[2]) };
       if (parts[1] === 'section' && parts[2] === 'new') return id(parts[3]) ? { page: 'model', discipline: id(parts[3]) } : { page: 'model' };
       if (parts[1] === 'section') return id(parts[2]) ? { page: 'model', sectionId: id(parts[2]) } : { page: 'model' };
@@ -71,10 +75,11 @@ export const subjectsHref = '#/subjects';
 export const sectionHref = (packId: string) => `#/section/${packId}`;
 export const taskHref = (taskId: string) => `#/task/${taskId}`;
 export const teachHref = '#/teach';
-export const newTaskHref = (packId: string) => `#/teach/new/${packId}`;
+export const newTaskHref = (packId: string, ai = false) => `#/teach/new/${packId}${ai ? '/ai' : ''}`;
 export const editTaskHref = (taskId: string) => `#/teach/edit/${taskId}`;
 export const newSectionHref = (discipline?: string) => (discipline ? `#/teach/section/new/${discipline}` : '#/teach/section');
 export const homeHref = '#/';
+export const bestHref = '#/best';
 export const welcomeHref = '#/welcome';
 export const profileHref = '#/profile';
 export const editSectionHref = (sectionId: string) => `#/teach/section/${sectionId}`;

@@ -1,8 +1,10 @@
 // One line-icon set, drawn on a 24-unit grid with a 1.6 stroke. Icons take the colour of their text.
-export type IconName = 'home' | 'try' | 'subjects' | 'teach' | 'settings' | 'plus' | 'next' | 'star' | 'back' | 'user' | 'book';
+export type IconName = 'home' | 'best' | 'try' | 'subjects' | 'teach' | 'settings' | 'plus' | 'next' | 'star' | 'back' | 'user' | 'book';
 
 const PATHS: Record<IconName, string> = {
   home: 'M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z',
+  // A cup on a short stand.
+  best: 'M7.5 4h9v4.5a4.5 4.5 0 0 1-9 0zM7.5 6H4.5a3 3 0 0 0 3.2 3.6M16.5 6h3a3 3 0 0 1-3.2 3.6M12 13v3.5M8.5 20h7M9.5 16.5h5V20h-5z',
   // The game's own sign: a cause, an arrow, an effect.
   try: 'M7.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM21.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM8.5 12h6.5M12.5 9l3 3-3 3',
   subjects: 'M4.5 4h6v6h-6zM13.5 4h6v6h-6zM4.5 14h6v6h-6zM13.5 14h6v6h-6z',
@@ -29,9 +31,9 @@ export function Mark() {
   return (
     <svg className="mark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
       <rect width="32" height="32" rx="8" fill="var(--rail-tile)" />
-      <circle cx="9" cy="16" r="3.5" fill="var(--rail-fg)" />
-      <path d="M13.5 16h6.5M17.5 12.5 21 16l-3.5 3.5" fill="none" stroke="var(--rail-fg)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="24.5" cy="16" r="3.5" fill="var(--rail-mark)" />
+      <circle className="mark-cause" cx="9" cy="16" r="3.5" fill="var(--rail-fg)" />
+      <path className="mark-arrow" pathLength={1} d="M13.5 16h6.5M17.5 12.5 21 16l-3.5 3.5" fill="none" stroke="var(--rail-fg)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle className="mark-effect" cx="24.5" cy="16" r="3.5" fill="var(--rail-mark)" />
     </svg>
   );
 }

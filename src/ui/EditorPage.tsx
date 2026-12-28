@@ -13,7 +13,7 @@ import { PageHead } from './Shell';
 import { TeacherGate } from './TeachPage';
 import { useSection } from './useSection';
 
-export function EditorPage(props: { packs: Pack[]; packId?: string; taskId?: string }) {
+export function EditorPage(props: { packs: Pack[]; packId?: string; taskId?: string; ai?: boolean }) {
   return (
     <TeacherGate>
       <Loader {...props} />
@@ -21,7 +21,7 @@ export function EditorPage(props: { packs: Pack[]; packId?: string; taskId?: str
   );
 }
 
-function Loader({ packs, packId, taskId }: { packs: Pack[]; packId?: string; taskId?: string }) {
+function Loader({ packs, packId, taskId, ai }: { packs: Pack[]; packId?: string; taskId?: string; ai?: boolean }) {
   const { t, lang } = useSettings();
   const user = useUser();
   const uid = typeof user === 'object' && user ? user.uid : '';
@@ -54,7 +54,7 @@ function Loader({ packs, packId, taskId }: { packs: Pack[]; packId?: string; tas
       </main>
     );
   }
-  return <Form key={taskId ?? packId} pack={pack} builtin={found.kind === 'builtin'} initial={loaded} taskId={taskId} />;
+  return <Form key={taskId ?? packId} pack={pack} builtin={found.kind === 'builtin'} initial={loaded} taskId={taskId} ai={ai} />;
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
@@ -71,7 +71,7 @@ export const count = (s: string) => [...s.trim()].length;
 
 type Saving = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; id: string } | { kind: 'error'; text: string };
 
-function Form({ pack, builtin, initial, taskId }: { pack: Pack; builtin: boolean; initial: TaskFields; taskId?: string }) {
+function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boolean; initial: TaskFields; taskId?: string; ai?: boolean }) {
   const { t } = useSettings();
   const [f, setF] = useState<TaskFields>(initial);
   const [id, setId] = useState(taskId);
@@ -140,7 +140,7 @@ function Form({ pack, builtin, initial, taskId }: { pack: Pack; builtin: boolean
       <div className="editor-grid">
         <div className="editor-form">
           {/* Gemini gets the section's model from the page; the Cloud Function knows the built-in sections only. */}
-          {aiEnabled && (builtin || aiProvider === 'gemini') && <AiHelper pack={pack} lang={f.lang} onDraft={(d) => set(d)} />}
+          {aiEnabled && (builtin || aiProvider === 'gemini') && <AiHelper pack={pack} lang={f.lang} onDraft={(d) => set(d)} focus={ai} />}
 
           <fieldset className="form-group">
             <legend>{t('editor.story')}</legend>
@@ -341,7 +341,7 @@ function Form({ pack, builtin, initial, taskId }: { pack: Pack; builtin: boolean
   );
 }
 
-function AiHelper({ pack, lang, onDraft }: { pack: Pack; lang: Lang; onDraft: (d: Partial<TaskFields>) => void }) {
+function AiHelper({ pack, lang, onDraft, focus }: { pack: Pack; lang: Lang; onDraft: (d: Partial<TaskFields>) => void; focus?: boolean }) {
   const { t } = useSettings();
   const [idea, setIdea] = useState('');
   const [state, setState] = useState<'idle' | 'busy' | 'done' | { error: string }>('idle');
@@ -363,7 +363,8 @@ function AiHelper({ pack, lang, onDraft }: { pack: Pack; lang: Lang; onDraft: (d
       <p className="muted small">{t('ai.lead')}</p>
       <p className="muted small">{aiProvider === 'gemini' ? t('ai.privacyGemini') : t('ai.privacyClaude')}</p>
       <Field label={t('ai.idea')} hint={`${count(idea)} / ${IDEA_MAX}`}>
-        <textarea lang={htmlLang(lang)} rows={2} value={idea} maxLength={IDEA_MAX} onChange={(e) => setIdea(e.target.value)} />
+        {/* Opened from a section's "Draft with AI" button: the idea is the first thing to write. */}
+        <textarea lang={htmlLang(lang)} rows={2} value={idea} maxLength={IDEA_MAX} autoFocus={focus} onChange={(e) => setIdea(e.target.value)} />
       </Field>
       <button type="button" className="secondary" disabled={state === 'busy' || count(idea) < 10} onClick={() => void go()}>
         {state === 'busy' ? t('ai.busy') : t('ai.go')}

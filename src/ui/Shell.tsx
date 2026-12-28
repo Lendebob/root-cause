@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Settings } from './Header';
 import { Icon, Mark, type IconName } from './Icon';
-import { homeHref, playHref, profileHref, subjectsHref, teachHref, welcomeHref, type Page } from './route';
+import { bestHref, homeHref, playHref, profileHref, subjectsHref, teachHref, welcomeHref, type Page } from './route';
 import { useSettings } from './settings';
 
 /**
@@ -19,16 +19,60 @@ export function Shell({ page, children }: { page: Page; children: ReactNode }) {
   );
 }
 
+/** Where the open page's item sits in the rail, for the mark that slides to it. */
+type Spot = { x: number; y: number; w: number; h: number };
+
+/** The layout box of `el` inside `root`. Offsets ignore transforms, so the items' entrance and
+ *  press animations never move the mark. */
+function spotIn(el: HTMLElement, root: HTMLElement): Spot {
+  let x = 0;
+  let y = 0;
+  for (let n: HTMLElement | null = el; n && n !== root; n = n.offsetParent as HTMLElement | null) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+  }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+}
+
 function Rail({ page, compact }: { page: Page; compact: boolean }) {
-  const { t } = useSettings();
+  const { t, lang } = useSettings();
+  const nav = useRef<HTMLElement>(null);
+  // The last place stays when no item is open (the landing page), so the mark fades where it was.
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const [shown, setShown] = useState(false);
+  // The first placement must not slide in from the corner; later ones glide.
+  const [placed, setPlaced] = useState(false);
+  useLayoutEffect(() => {
+    const rail = nav.current;
+    if (!rail) return;
+    const place = () => {
+      const on = rail.querySelector<HTMLElement>('.rail-item.on');
+      setShown(!!on);
+      if (on) setSpot(spotIn(on, rail));
+    };
+    place();
+    const sizes = new ResizeObserver(place);
+    sizes.observe(rail);
+    return () => sizes.disconnect();
+  }, [page, compact, lang]);
+  useLayoutEffect(() => {
+    if (!spot || placed) return;
+    const id = requestAnimationFrame(() => setPlaced(true));
+    return () => cancelAnimationFrame(id);
+  }, [spot, placed]);
+  const markStyle = spot
+    ? ({ '--spot-x': `${spot.x}px`, '--spot-y': `${spot.y}px`, width: spot.w, height: spot.h } as CSSProperties)
+    : undefined;
   const items: { href: string; icon: IconName; label: string; on: boolean }[] = [
     { href: homeHref, icon: 'home', label: t('nav.home'), on: page === 'home' },
+    { href: bestHref, icon: 'best', label: t('nav.best'), on: page === 'best' },
     { href: playHref(), icon: 'try', label: t('nav.play'), on: page === 'play' },
     { href: subjectsHref, icon: 'subjects', label: t('nav.subjects'), on: page === 'subjects' || page === 'section' || page === 'task' },
     { href: teachHref, icon: 'teach', label: t('nav.teach'), on: page === 'teach' || page === 'edit' || page === 'model' },
   ];
   return (
-    <nav className="rail" aria-label={t('nav.main')}>
+    <nav ref={nav} className={`rail${spot ? ' has-spot' : ''}${placed ? ' placed' : ''}`} aria-label={t('nav.main')}>
+      <span className={`rail-spot${shown ? ' shown' : ''}`} style={markStyle} aria-hidden="true" />
       <a className={`rail-brand${page === 'welcome' ? ' on' : ''}`} href={welcomeHref} aria-label={t('app.about')} aria-current={page === 'welcome' ? 'page' : undefined} title={compact ? 'Root Cause' : undefined}>
         <Mark />
         <span className="rail-word">Root Cause</span>

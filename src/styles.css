@@ -4216,3 +4216,384 @@ a.task-title {
     display: none;
   }
 }
+
+/* ── The rail in motion. One mark slides to the open page's item; the logo's arrow draws itself
+   from cause to effect on hover; the settings slide out of the rail. Without motion the mark
+   simply sits on the open item. ── */
+.rail-items,
+.rail-foot {
+  position: relative;
+  z-index: 1;
+}
+
+.rail-spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 10px;
+  background: var(--rail-on);
+  box-shadow: inset 3px 0 0 var(--rail-mark);
+  opacity: 0;
+  transform: translate(var(--spot-x, 0), var(--spot-y, 0));
+  pointer-events: none;
+}
+
+.rail-spot.shown {
+  opacity: 1;
+}
+
+/* The mark draws the open item; the item itself stays clear so the two never double up. */
+.rail.has-spot .rail-item.on {
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .rail-spot {
+    box-shadow: inset 0 -3px 0 var(--rail-mark);
+  }
+}
+
+.mark-effect {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rail.placed .rail-spot {
+    transition:
+      transform 320ms var(--ease),
+      opacity 160ms var(--ease);
+  }
+
+  .rail-item:active {
+    transform: scale(0.97);
+  }
+
+  .rail-item {
+    transition:
+      background-color 120ms var(--ease),
+      color 120ms var(--ease),
+      transform 120ms var(--ease);
+  }
+
+  /* Once, when the site opens: the items come in one after another. */
+  .rail-items > li,
+  .rail-foot > .rail-item {
+    animation: rail-in 360ms var(--ease) backwards;
+  }
+
+  .rail-items > li:nth-child(2) { animation-delay: 40ms; }
+  .rail-items > li:nth-child(3) { animation-delay: 80ms; }
+  .rail-items > li:nth-child(4) { animation-delay: 120ms; }
+  .rail-foot > .rail-item:nth-child(1) { animation-delay: 160ms; }
+  .rail-foot > .rail-item:nth-child(2) { animation-delay: 200ms; }
+
+  .rail-brand:hover .mark-arrow,
+  .rail-brand:focus-visible .mark-arrow {
+    stroke-dasharray: 1;
+    animation: mark-draw 420ms var(--ease) both;
+  }
+
+  .rail-brand:hover .mark-effect,
+  .rail-brand:focus-visible .mark-effect {
+    animation: mark-pop 360ms var(--ease) 300ms both;
+  }
+
+  .settings-pop {
+    transition:
+      opacity 160ms var(--ease),
+      transform 160ms var(--ease),
+      overlay 160ms var(--ease) allow-discrete,
+      display 160ms var(--ease) allow-discrete;
+  }
+
+  .settings-pop:not(:popover-open) {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+
+  @starting-style {
+    .settings-pop:popover-open {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 760px) {
+  .rail-items > li,
+  .rail-foot > .rail-item {
+    animation-name: rail-in-top;
+  }
+
+  .settings-pop:not(:popover-open) {
+    transform: translateY(-8px);
+  }
+
+  @starting-style {
+    .settings-pop:popover-open {
+      transform: translateY(-8px);
+    }
+  }
+}
+
+@keyframes rail-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+@keyframes rail-in-top {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes mark-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mark-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* BEST: the ten best-rated tasks as a tier list. The tiers use the neutral ramp, strongest at S;
+   each card keeps its subject's colour as a left edge. */
+.tier-list {
+  margin-top: 20px;
+}
+
+.tier {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.tier + .tier {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.tier-mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  font-family: var(--serif-latin);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1;
+  border-radius: 12px;
+}
+
+.tier-s .tier-mark { background: var(--ink); color: var(--paper); }
+.tier-a .tier-mark { background: var(--line-strong); color: var(--ink); }
+.tier-b .tier-mark { background: var(--none-bg); color: var(--ink); }
+.tier-c .tier-mark { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+.tier-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tier-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  min-height: 56px;
+  padding: 10px 14px 10px 12px;
+  color: inherit;
+  text-decoration: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent-fg);
+  border-radius: 12px;
+  transition: border-color 120ms var(--ease);
+}
+
+.tier-card:hover {
+  border-color: var(--accent-fg);
+}
+
+.tier-rank {
+  flex: none;
+  width: 1.5em;
+  font-family: var(--serif-latin);
+  font-size: 1.25rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.tier-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tier-title {
+  font-weight: 600;
+}
+
+.tier-sub {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.tier-empty {
+  margin-top: 16px;
+  padding: 20px;
+  color: var(--muted);
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+}
+
+/* Home: what to try next, as cards topped with the subject's colour. */
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 16px;
+  color: inherit;
+  text-decoration: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--accent-fg);
+  border-radius: 12px;
+  box-shadow: 0 2px 0 var(--line);
+  transition: border-color 120ms var(--ease);
+}
+
+.pick-card:hover {
+  border-color: var(--accent-fg);
+}
+
+.pick-why {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--accent-fg);
+}
+
+.pick-title {
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.pick-sub {
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.task-row > .report-mark {
+  flex: none;
+  margin: 0;
+}
+
+.task-row.accented {
+  border-left: 4px solid var(--accent-fg);
+}
+
+.slip-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.slip-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.home-note {
+  margin-top: 40px;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 640px) {
+  .tier {
+    grid-template-columns: 44px 1fr;
+    gap: 12px;
+  }
+
+  .tier-mark {
+    width: 44px;
+    height: 44px;
+    font-size: 1.375rem;
+  }
+
+  .task-row .meter {
+    min-width: 6rem;
+  }
+}
+
+/* Seven places in the top bar: tighter on small phones so the last one stays inside. */
+@media (max-width: 420px) {
+  .rail {
+    gap: 2px;
+    padding: 6px 4px;
+  }
+
+  .rail-items,
+  .rail-foot {
+    gap: 0;
+  }
+
+  .rail-item {
+    width: 40px;
+  }
+
+  .rail-brand {
+    padding: 0 2px;
+  }
+}
+
+@media (max-width: 360px) {
+  .rail-item {
+    width: 36px;
+  }
+}

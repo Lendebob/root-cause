@@ -6,7 +6,7 @@ import { disciplinesOf, isDiscipline } from '../packs/disciplines';
 import { LiveChain } from './LiveChain';
 import { SignMark, VERDICT_MARK } from './ResultsPanel';
 import { RichText } from './RichText';
-import { homeHref, playHref, sectionHref, teachHref } from './route';
+import { bestHref, playHref, sectionHref, teachHref } from './route';
 import { useSettings } from './settings';
 
 const REPO = 'https://github.com/Lendebob/root-cause';
@@ -144,7 +144,7 @@ export function Landing({ packs }: { packs: Pack[] }) {
               <a className="primary big" href={playHref()}>
                 {t('land.play')}
               </a>
-              <a className="secondary big" href={homeHref}>
+              <a className="secondary big" href={bestHref}>
                 {t('land.all')}
               </a>
               <a className="text-link" href="#how" onClick={scrollTo('how')}>
@@ -272,7 +272,7 @@ export function Landing({ packs }: { packs: Pack[] }) {
             )}
           </div>
           <p className="band-more">
-            <a className="secondary" href={homeHref}>
+            <a className="secondary" href={bestHref}>
               {t('land.subjects.all')}
             </a>
           </p>

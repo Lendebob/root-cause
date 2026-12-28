@@ -1,214 +1,166 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { caseTotals, cloudEnabled, listPublic, listSections, type Totals } from '../community/cloud';
-import { sectionPack, type CloudSection } from '../community/section';
-import { cleanMaterials, onGraph, type CommunityTask } from '../community/task';
-import type { Pack, Source } from '../engine/types';
+import { useMemo, type CSSProperties } from 'react';
+import type { Pack } from '../engine/types';
 import { htmlLang } from '../i18n';
-import { disciplinesOf } from '../packs/disciplines';
-import { CaseGraph } from './CaseGraph';
-import type { GraphTask } from './graphLayout';
+import { disciplinesOf, isDiscipline } from '../packs/disciplines';
 import { Icon } from './Icon';
-import { MaterialList, materialsOf } from './Materials';
+import { loadJournal } from './journal';
+import { hrefOf, resumeOf, slipsFrom, startedFrom, suggestionsFor, type Suggestion } from './picks';
 import { loadProgress } from './progress';
-import { Stars } from './ResultsPanel';
-import { playHref, sectionHref, taskHref, welcomeHref } from './route';
-import { playable, Rating } from './SectionPage';
+import { VERDICT_MARK } from './ResultsPanel';
+import { bestHref, profileHref, sectionHref } from './route';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
-import { accentOf } from './useSection';
+import { Meter, starsIn } from './SubjectsPage';
+import { useCatalog } from './useCatalog';
 
-interface Community {
-  sections: CloudSection[];
-  tasks: CommunityTask[];
-}
-
-/** Teachers' public sections and tasks; empty while loading or without Firebase. */
-function useCommunity(): Community {
-  const [data, setData] = useState<Community>({ sections: [], tasks: [] });
-  useEffect(() => {
-    if (!cloudEnabled) return;
-    let live = true;
-    Promise.all([listSections().catch(() => []), listPublic().catch(() => [])]).then(
-      ([sections, tasks]) => live && setData({ sections, tasks }),
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-  return data;
-}
-
-function useCaseRatings(packs: Pack[]): Record<string, Totals> {
-  const [ratings, setRatings] = useState<Record<string, Totals>>({});
-  useEffect(() => {
-    if (!cloudEnabled) return;
-    let live = true;
-    caseTotals(packs.flatMap((p) => p.levels.map((l) => l.id)))
-      .then((x) => live && setRatings(x))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [packs]);
-  return ratings;
-}
-
-type Filter = 'all' | string;
-
-/** Home: every task of every subject, the map of how they connect, and the materials behind them. */
+/** Home: this browser's own progress. What was started, how it went, and what to try next. */
 export function HomePage({ packs }: { packs: Pack[] }) {
   const { t } = useSettings();
   const progress = useMemo(loadProgress, []);
-  const { sections, tasks } = useCommunity();
-  const ratings = useCaseRatings(packs);
-  const [filter, setFilter] = useState<Filter>('all');
+  const journal = useMemo(loadJournal, []);
+  const { entries } = useCatalog(packs);
 
-  // Teachers' sections become packs, so their tasks are checked and listed like any other.
-  const sectionPacks = useMemo(() => sections.map((s) => sectionPack(s, accentOf(packs, s.discipline))), [sections, packs]);
-  const all = useMemo(() => [...packs, ...sectionPacks], [packs, sectionPacks]);
-  const subjects = disciplinesOf(all);
-  const teacherTasks = useMemo(() => new Map(all.map((p) => [p.id, playable(p, tasks)])), [all, tasks]);
-  const rated: GraphTask[] = useMemo(
-    () => [...teacherTasks.values()].flat().filter(onGraph).map((x) => ({ id: x.id, packId: x.packId, title: x.title, keyPath: x.keyPath })),
-    [teacherTasks],
+  const started = useMemo(() => startedFrom(journal, progress), [journal, progress]);
+  const suggestions = useMemo(
+    () => suggestionsFor(packs, progress, new Set(journal.map((r) => r.task)), new Set(started.map((s) => s.task)), entries),
+    [packs, progress, journal, started, entries],
   );
+  const slips = useMemo(() => slipsFrom(journal), [journal]);
 
-  const cases = packs.reduce((n, p) => n + p.levels.length, 0);
-  const teacherCount = [...teacherTasks.values()].reduce((n, xs) => n + xs.length, 0);
-  const stars = Object.values(progress).reduce((n, s) => n + s, 0);
-  const next = nextCase(packs, progress);
-  const shown = subjects.filter((d) => filter === 'all' || d.id === filter);
+  const levels = packs.flatMap((p) => p.levels);
+  const solved = levels.filter((l) => (progress[l.id] ?? 0) > 0).length;
+  const stars = levels.reduce((n, l) => n + (progress[l.id] ?? 0), 0);
+  const deep = journal.filter((r) => r.verdict === 'deep').length;
+  const resume = resumeOf(packs, progress, started);
 
   return (
     <main className="page home">
-      <PageHead title={t('home.title')} lead={t('home.lead')}>
-        <a className="primary" href={next ? playHref(next.pack.id, next.n) : playHref()}>
-          {next && stars > 0 ? t('home.continue', { title: next.title }) : t('home.start')}
+      <PageHead title={t('nav.home')} lead={t('me.lead')}>
+        <a className="primary" href={resume.href}>
+          {resume.begun ? t('home.continue', { title: resume.title }) : t('home.start')}
         </a>
-        <a className="secondary" href={welcomeHref}>
-          {t('home.about')}
+        <a className="secondary" href={bestHref}>
+          {t('me.toBest')}
         </a>
       </PageHead>
 
       <dl className="home-stats">
         <div>
-          <dd>{subjects.length}</dd>
-          <dt>{t('land.stat.subjects')}</dt>
-        </div>
-        <div>
-          <dd>{cases}</dd>
-          <dt>{t('home.stat.ours')}</dt>
-        </div>
-        <div>
-          <dd>{teacherCount}</dd>
-          <dt>{t('home.stat.teachers')}</dt>
+          <dd>{solved}</dd>
+          <dt>{t('me.stat.solved', { total: levels.length })}</dt>
         </div>
         <div>
           <dd>{stars}</dd>
-          <dt>{t('home.stat.stars')}</dt>
+          <dt>{t('me.stat.stars', { total: levels.length * 3 })}</dt>
+        </div>
+        <div>
+          <dd>{journal.length}</dd>
+          <dt>{t('me.stat.runs')}</dt>
+        </div>
+        <div>
+          <dd>{journal.length > 0 ? `${Math.round((deep / journal.length) * 100)}%` : '—'}</dd>
+          <dt>{t('me.stat.deep')}</dt>
         </div>
       </dl>
 
-      <section className="home-band" aria-labelledby="home-map">
-        <h2 id="home-map">{t('home.map')}</h2>
-        <p className="band-lead">{t('home.mapLead')}</p>
-        <CaseGraph packs={all} tasks={rated} />
-      </section>
-
-      <section className="home-band" aria-labelledby="home-all">
-        <div className="home-band-head">
-          <h2 id="home-all">{t('home.all')}</h2>
-          <div className="filter-chips" role="group" aria-label={t('home.filter')}>
-            {[{ id: 'all', name: t('home.filterAll') }, ...subjects.map((d) => ({ id: d.id, name: t(`discipline.${d.id}`) }))].map((c) => (
-              <button key={c.id} type="button" className={`chip-toggle${filter === c.id ? ' on' : ''}`} aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>
-                {c.name}
-              </button>
-            ))}
-          </div>
-        </div>
-        {shown.map((d) => (
-          <section key={d.id} className="subject-block accented" style={{ '--accent': accentOf(packs, d.id) ?? '#19699c' } as CSSProperties}>
-            <h3 className="subject-name">{t(`discipline.${d.id}`)}</h3>
-            {d.sections.map((p) => {
-              const own = teacherTasks.get(p.id) ?? [];
-              const cloud = sections.find((s) => s.id === p.id);
-              if (cloud && own.length === 0) return null;
+      {started.length > 0 && (
+        <section className="home-band" aria-labelledby="me-started">
+          <h2 id="me-started">{t('me.started')}</h2>
+          <p className="band-lead">{t('me.startedLead')}</p>
+          <ol className="task-list">
+            {started.map((s) => {
+              const href = hrefOf(s, packs);
+              if (!href) return null;
               return (
-                <div key={p.id} className="section-block">
-                  <h4>
-                    <a href={sectionHref(p.id)}>{p.title}</a>
-                    <span className="muted"> · {cloud ? t('model.by', { name: cloud.ownerName || t('section.teacher') }) : t('home.ours')}</span>
-                  </h4>
-                  <ol className="task-list compact">
-                    {p.levels.map((l, i) => (
-                      <li key={l.id}>
-                        <a className="task-row" href={playHref(p.id, i + 1)}>
-                          <span className="task-num">{i + 1}</span>
-                          <span className="task-main">
-                            <span className="task-title">{l.title}</span>
-                          </span>
-                          {ratings[l.id] && <Rating task={ratings[l.id]} />}
-                          <Stars n={progress[l.id] ?? 0} />
-                          <Icon name="next" />
-                        </a>
-                      </li>
-                    ))}
-                    {own.map((x) => (
-                      <li key={x.id}>
-                        <a className="task-row" href={taskHref(x.id)}>
-                          <span className="task-num teacher" aria-hidden="true">
-                            <Icon name="teach" size={18} />
-                          </span>
-                          <span className="task-main" lang={htmlLang(x.lang)}>
-                            <span className="task-title">{x.title}</span>
-                            <span className="task-sub">{x.ownerName || t('section.teacher')}</span>
-                          </span>
-                          <Rating task={x} />
-                          <Stars n={progress[`c-${x.id}`] ?? 0} />
-                          <Icon name="next" />
-                        </a>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
+                <li key={`${s.section}/${s.task}`}>
+                  <a className="task-row" href={href}>
+                    <span className={`report-mark v-${s.last}`} title={t(`fb.${s.last}.title`)} aria-hidden="true">
+                      {VERDICT_MARK[s.last]}
+                    </span>
+                    <span className="task-main">
+                      <span className="task-title">{s.taskTitle}</span>
+                      <span className="task-sub">
+                        {s.sectionTitle} · {t('me.runs', { n: s.runs })} · {t('me.last', { verdict: t(`me.v.${s.last}`) })}
+                      </span>
+                    </span>
+                    <Icon name="next" />
+                  </a>
+                </li>
               );
             })}
-          </section>
-        ))}
+          </ol>
+        </section>
+      )}
+
+      <section className="home-band" aria-labelledby="me-picks">
+        <h2 id="me-picks">{t('me.picks')}</h2>
+        <p className="band-lead">{t('me.picksLead')}</p>
+        <ul className="pick-grid">
+          {suggestions.map((s) => (
+            <li key={s.key}>
+              <a className="pick-card accented" style={{ '--accent': s.accent } as CSSProperties} href={s.href}>
+                <span className="pick-why">{why(s, t)}</span>
+                <span className="pick-title" lang={s.lang ? htmlLang(s.lang) : undefined}>
+                  {s.title}
+                </span>
+                <span className="pick-sub">
+                  {isDiscipline(s.discipline) ? t(`discipline.${s.discipline}`) : s.subject} · {s.sectionTitle}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section className="home-band" aria-labelledby="home-materials">
-        <h2 id="home-materials">{t('mat.allTitle')}</h2>
-        <p className="band-lead">{t('mat.allLead')}</p>
-        <div className="materials-grid">
-          {shown.map((d) => {
-            const items = materialsOf(
-              d.sections.flatMap((p) => (teacherTasks.get(p.id) ?? []).flatMap((x) => cleanMaterials(x.materials).map(toSource))),
-              d.sections.flatMap((p) => p.sources),
-            );
-            if (items.length === 0) return null;
-            return (
-              <section key={d.id} className="materials-card accented" style={{ '--accent': accentOf(packs, d.id) ?? '#19699c' } as CSSProperties}>
-                <h3>
-                  <Icon name="book" size={18} /> {t(`discipline.${d.id}`)}
-                </h3>
-                <MaterialList items={items} ugc={d.sections.some((p) => (teacherTasks.get(p.id) ?? []).length > 0)} />
-              </section>
-            );
-          })}
-        </div>
+      <section className="home-band" aria-labelledby="me-subjects">
+        <h2 id="me-subjects">{t('me.subjects')}</h2>
+        <ol className="task-list">
+          {disciplinesOf(packs).flatMap((d) =>
+            d.sections.map((p) => (
+              <li key={p.id}>
+                <a className="task-row accented" style={{ '--accent': p.accent ?? '#19699c' } as CSSProperties} href={sectionHref(p.id)}>
+                  <span className="task-main">
+                    <span className="task-title">{t(`discipline.${d.id}`)}</span>
+                    <span className="task-sub">{p.title}</span>
+                  </span>
+                  <Meter value={starsIn(progress, p)} max={p.levels.length * 3} />
+                  <Icon name="next" />
+                </a>
+              </li>
+            )),
+          )}
+        </ol>
       </section>
+
+      {slips.length > 0 && (
+        <section className="home-band" aria-labelledby="me-slips">
+          <h2 id="me-slips">{t('me.slips')}</h2>
+          <p className="band-lead">{t('me.slipsLead')}</p>
+          <ul className="slip-list">
+            {slips.map((s) => (
+              <li key={s.name}>
+                <span>{s.name}</span>
+                <span className="muted">{t('me.slipCases', { n: s.cases })}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <p className="home-note muted">
+        {t('me.local')} <a href={profileHref}>{t('me.report')}</a>
+      </p>
     </main>
   );
 }
 
-const toSource = (m: { title: string; url: string }): Source => (m.url ? { title: m.title, url: m.url } : { title: m.title });
-
-/** The first of our cases not solved yet, in the order of the subjects. */
-function nextCase(packs: Pack[], progress: Record<string, number>) {
-  for (const pack of packs) {
-    const i = pack.levels.findIndex((l) => !(progress[l.id] > 0));
-    if (i >= 0) return { pack, n: i + 1, title: pack.levels[i].title };
+function why(s: Suggestion, t: ReturnType<typeof useSettings>['t']): string {
+  switch (s.why.key) {
+    case 'next':
+      return t('me.why.next', { section: s.why.section });
+    case 'loved':
+      return t('me.why.loved', { avg: s.why.average.toFixed(1), n: s.why.count });
+    case 'new':
+      return t('me.why.new');
   }
-  return null;
 }
