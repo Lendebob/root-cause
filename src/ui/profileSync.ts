@@ -1,21 +1,26 @@
-import { cloudEnabled, loadProfile, onUserChange, saveProfile, signOut } from '../community/cloud';
+import { cloudEnabled, loadProfile, onUserChange, saveProfile, signIn, signOut } from '../community/cloud';
 import { cleanProfile, mergeProfiles, PROFILE_LIMITS, sameProfile, type Profile } from '../community/profileDoc';
+import { clearDrafts } from './editorKeep';
 import { clearJournal, loadJournal, replaceJournal } from './journal';
 import { clearLastCase, lastCaseHref, saveLastCase } from './lastCase';
+import { loadName, loadRole, saveName, saveRole, type Role } from './me';
 import { loadProgress, saveProgress } from './progress';
-import { onChange } from './store';
+import { notifyChange, onChange } from './store';
 
-// Keeps a signed-in learner's profile and this device in step. On sign-in the two are merged; after
-// that every change is written to the profile a few seconds later. On sign-out the device forgets
-// it all, since it lives in the profile.
+// Keeps a signed-in profile and this device in step. On sign-in the two are merged; after that every
+// change is written to the profile a few seconds later. On sign-out the device forgets it all, since
+// it lives in the profile. The role comes from the profile once it has one; a new account takes the
+// role of the button its owner signed in with.
 
 let uid: string | null = null;
 /** What the profile holds, as last read or written; null until it has been read. */
 let known: Profile | null = null;
 let timer = 0;
 let lastWrite = 0;
+/** The role of the sign-in button pressed, for an account that has none yet. */
+let pending: Role | null = null;
 
-const onDevice = (): Profile => ({ progress: loadProgress(), runs: loadJournal(), last: lastCaseHref() ?? '' });
+const onDevice = (): Profile => ({ progress: loadProgress(), runs: loadJournal(), last: lastCaseHref() ?? '', role: loadRole() ?? '', name: loadName() });
 
 async function join(id: string) {
   uid = id;
@@ -27,6 +32,11 @@ async function join(id: string) {
     saveProgress(merged.progress);
     replaceJournal(merged.runs);
     if (merged.last) saveLastCase(merged.last);
+    saveRole(cloud.role || pending || merged.role || null);
+    pending = null;
+    saveName(merged.name);
+    // The profile has been read: pages that wait for it (the role chooser) can show.
+    notifyChange();
     schedule();
   } catch {
     // Offline or refused: the device keeps working, and the next change tries again.
@@ -64,6 +74,10 @@ function leave() {
   saveProgress({});
   clearJournal();
   clearLastCase();
+  saveRole(null);
+  saveName('');
+  // A teacher's unpublished drafts are theirs too.
+  clearDrafts();
 }
 
 let started = false;
@@ -103,6 +117,20 @@ export function startProfileSync(): void {
       leave();
     } else if (!google) remember(false);
   }, remembered());
+}
+
+/** Whether the signed-in profile has been read, so its role is known. */
+export const profileRead = () => known !== null;
+
+/** Signs in with Google; an account without a role yet takes this one. */
+export async function signInAs(role: Role): Promise<void> {
+  pending = role;
+  try {
+    await signIn();
+  } catch (e) {
+    pending = null;
+    throw e;
+  }
 }
 
 /** Signs out after the last changes reached the profile. */

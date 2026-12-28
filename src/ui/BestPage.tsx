@@ -211,7 +211,7 @@ function SubjectTasks({ sections, catalog, progress }: { sections: Pack[]; catal
 function SubjectMaterials({ sections, teacherTasks }: { sections: Pack[]; teacherTasks: ReturnType<typeof useCatalog>['teacherTasks'] }) {
   const { t } = useSettings();
   const items = materialsOf(
-    sections.flatMap((p) => (teacherTasks.get(p.id) ?? []).flatMap((x) => cleanMaterials(x.materials).map(toSource))),
+    sections.flatMap((p) => [...(p.materials ?? []), ...(teacherTasks.get(p.id) ?? []).flatMap((x) => cleanMaterials(x.materials).map(toSource))]),
     sections.flatMap((p) => p.sources),
   );
   if (items.length === 0) return null;
@@ -220,7 +220,7 @@ function SubjectMaterials({ sections, teacherTasks }: { sections: Pack[]; teache
       <h2 id="best-materials">{t('best.materials')}</h2>
       <p className="band-lead">{t('mat.allLead')}</p>
       <div className="materials-card">
-        <MaterialList items={items} ugc={sections.some((p) => (teacherTasks.get(p.id) ?? []).length > 0)} />
+        <MaterialList items={items} ugc={sections.some((p) => (p.materials?.length ?? 0) > 0 || (teacherTasks.get(p.id) ?? []).length > 0)} />
       </div>
     </section>
   );

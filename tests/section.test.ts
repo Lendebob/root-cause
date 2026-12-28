@@ -60,6 +60,22 @@ describe('teacher sections', () => {
     expect(back).toMatchObject({ id: 'tina_s1', ownerUid: 'tina', ...press() });
   });
 
+  it('keeps a section\'s materials, reads old sections without them, and shows them with its tasks', () => {
+    const ms = [
+      { title: 'The Printing Revolution in Early Modern Europe', url: '' },
+      { title: 'A museum page on Gutenberg', url: 'https://www.gutenberg-museum.de/en/' },
+    ];
+    const stored = toStored(press({ materials: [...ms, { title: '  ', url: '' }] }));
+    expect(stored.matTitles).toEqual(ms.map((m) => m.title));
+    expect(sectionFromDoc('tina_s1', { ...stored, ownerUid: 'tina' })?.materials).toEqual(ms);
+    const { matTitles: _t, matUrls: _u, ...old } = stored;
+    expect(sectionFromDoc('tina_s1', { ...old, ownerUid: 'tina' })?.materials).toEqual([]);
+    expect(sectionFromDoc('x', { ...stored, ownerUid: 'tina', matUrls: ['http://example.org', ''] })).toBeNull();
+    expect(sectionPack({ id: 'tina_s1', ...press({ materials: ms }) }).materials).toEqual([{ title: ms[0].title }, ms[1]]);
+    expect(checkSection(press({ materials: [{ title: 'A page', url: 'ftp://example.org' }] })).map((p) => p.key)).toContain('check.url');
+    expect(checkSection(press({ materials: Array.from({ length: 7 }, (_, i) => ({ title: `Book ${i + 1}`, url: '' })) })).map((p) => p.key)).toContain('check.material');
+  });
+
   it('skips a stored section that the editor would refuse', () => {
     const stored = toStored(press());
     expect(sectionFromDoc('x', { ...stored, ownerUid: 'tina', links: ['v1>v2:+5', ...stored.links.slice(1)] })).toBeNull();

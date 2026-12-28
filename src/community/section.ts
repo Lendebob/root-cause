@@ -2,7 +2,7 @@ import { linkId, type Pack, type Sign, type Strength } from '../engine/types';
 import { isLang, type Lang } from '../i18n';
 import { DISCIPLINES, isDiscipline, type DisciplineId } from '../packs/disciplines';
 import { spamProblems } from './spam';
-import type { Problem, Status } from './task';
+import { cleanMaterials, goodUrl, LIMITS, type Material, type Problem, type Status } from './task';
 
 // A section written by a teacher: a theme in one of the subjects, with its own model of causes,
 // drawn on the board. Tasks are then written on that model exactly as on the built-in sections.
@@ -47,6 +47,8 @@ export interface SectionFields {
   about: string;
   variables: SectionVariable[];
   links: SectionLink[];
+  /** Books and links for the whole section, shown on its page and with each of its tasks. */
+  materials: Material[];
 }
 
 export interface CloudSection extends SectionFields {
@@ -69,6 +71,7 @@ export function emptySection(lang: Lang, discipline: DisciplineId = DISCIPLINES[
       { id: 'v2', label: '', desc: '' },
     ],
     links: [],
+    materials: [],
   };
 }
 
@@ -90,6 +93,7 @@ export function sectionPack(s: CloudSection | (SectionFields & { id: string }), 
     intro: s.about.trim(),
     accent,
     sources: [],
+    materials: cleanMaterials(s.materials).map((m) => (m.url ? { title: m.title, url: m.url } : { title: m.title })),
     variables: s.variables.map((v) => (v.desc.trim() ? { id: v.id, label: v.label.trim(), desc: v.desc.trim() } : { id: v.id, label: v.label.trim() })),
     links: s.links.map((l) => ({ from: l.from, to: l.to, sign: l.sign, strength: l.strength, why: l.why.trim() })),
     levels: [],
@@ -129,7 +133,14 @@ export function checkSection(f: SectionFields): Problem[] {
   }
   if (f.links.some((l) => len(l.why) < L.why[0] || len(l.why) > L.why[1])) add('model.check.why', { min: L.why[0], max: L.why[1] });
 
-  const texts = [f.title, f.about, f.ownerName, ...f.variables.flatMap((v) => [v.label, v.desc]), ...f.links.map((l) => l.why)];
+  const materials = cleanMaterials(f.materials);
+  if (materials.length > LIMITS.materials || materials.some((m) => len(m.title) < LIMITS.material[0] || len(m.title) > LIMITS.material[1])) {
+    add('check.material', { min: LIMITS.material[0], max: LIMITS.material[1], n: LIMITS.materials });
+  }
+  if (materials.some((m) => m.url && !goodUrl(m.url))) add('check.url');
+
+  // Addresses go in their own field; the titles of materials are checked like any other text.
+  const texts = [f.title, f.about, f.ownerName, ...f.variables.flatMap((v) => [v.label, v.desc]), ...f.links.map((l) => l.why), ...materials.map((m) => m.title)];
   for (const key of spamProblems(texts)) add(key);
   return problems;
 }
@@ -152,6 +163,8 @@ export function toStored(f: SectionFields) {
     descs: f.variables.map((v) => v.desc.trim()),
     links: f.links.map((l) => `${l.from}>${l.to}:${l.sign > 0 ? '+' : '-'}${l.strength}`),
     whys: f.links.map((l) => l.why.trim()),
+    matTitles: cleanMaterials(f.materials).map((m) => m.title),
+    matUrls: cleanMaterials(f.materials).map((m) => m.url),
   };
 }
 
@@ -185,6 +198,12 @@ export function sectionFromDoc(id: string, d: Record<string, unknown>): CloudSec
     return null;
   }
   const { labels, descs, whys } = d;
+  // Sections written before materials existed have none.
+  const titles = d.matTitles ?? [];
+  const urls = d.matUrls ?? [];
+  if (!strs(titles) || !strs(urls) || titles.length !== urls.length || titles.length > LIMITS.materials || urls.some((u) => u !== '' && !goodUrl(u))) {
+    return null;
+  }
   const variables = d.varIds.map((vid, i) => ({ id: vid, label: labels[i], desc: descs[i] }));
   const links: SectionLink[] = [];
   for (const [i, raw] of d.links.entries()) {
@@ -204,6 +223,7 @@ export function sectionFromDoc(id: string, d: Record<string, unknown>): CloudSec
     about: d.about,
     variables,
     links,
+    materials: titles.map((title, i) => ({ title, url: urls[i] })),
     updatedAt: typeof at?.toMillis === 'function' ? at.toMillis() : 0,
   };
   return checkSection(section).length === 0 ? section : null;
@@ -211,6 +231,6 @@ export function sectionFromDoc(id: string, d: Record<string, unknown>): CloudSec
 
 /** The editable part of a section, as stored. */
 export function sectionFields(s: CloudSection): SectionFields {
-  const { discipline, lang, status, ownerName, title, about, variables, links } = s;
-  return { discipline, lang, status, ownerName, title, about, variables, links };
+  const { discipline, lang, status, ownerName, title, about, variables, links, materials } = s;
+  return { discipline, lang, status, ownerName, title, about, variables, links, materials };
 }

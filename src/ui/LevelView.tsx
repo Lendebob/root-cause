@@ -164,6 +164,8 @@ interface Props {
   textLang?: string;
   /** Shown under the results once the case is solved: the rating buttons. */
   rate?: ReactNode;
+  /** Who wrote a teacher's task, kept with each run for the learner's report. */
+  author?: string;
 }
 
 export function LevelView(props: Props) {
@@ -174,7 +176,7 @@ export function LevelView(props: Props) {
   );
 }
 
-function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, caseLabel, textLang, rate }: Props) {
+function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, caseLabel, textLang, rate, author }: Props) {
   const { t, theme } = useSettings();
   const layout = theme === 'contrast' ? WIDE : NORMAL;
   // Chosen once per case: turning the phone mid-case keeps the cards where the learner put them.
@@ -380,6 +382,7 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
       hints: hintsShown,
       reveals: reveals.length,
       seconds: Math.round((Date.now() - openedAt) / 1000),
+      ...(author ? { author } : {}),
     });
     const earned = starsFor(level, diag, reveals.length > 0);
     if (earned > 0) onAward(earned);
@@ -410,7 +413,8 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
   };
 
   const hintsLeft = level.hints.length - hintsShown;
-  const materials = useMemo(() => materialsOf(level.materials, pack.sources), [level.materials, pack.sources]);
+  // The task's own materials, then its teacher's section's, then the built-in section's sources.
+  const materials = useMemo(() => materialsOf(level.materials, [...(pack.materials ?? []), ...pack.sources]), [level.materials, pack.materials, pack.sources]);
   const pendingReveal = useMemo(
     () => (hintsLeft > 0 ? null : nextReveal(pack, level, links)),
     [hintsLeft, pack, level, links],
@@ -538,7 +542,7 @@ function LevelBoard({ pack, level, caseNumber, stars, guided, onAward, onNext, c
           {materials.length > 0 && (
             <section className="materials-box">
               <h2>{t('mat.title')}</h2>
-              <MaterialList items={materials} ugc={level.materials !== undefined} />
+              <MaterialList items={materials} ugc={level.materials !== undefined || (pack.materials?.length ?? 0) > 0} />
             </section>
           )}
         </aside>

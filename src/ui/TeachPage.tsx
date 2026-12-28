@@ -1,13 +1,14 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { cloudEnabled, deleteSection, deleteTask, errorCode, listMine, listMySections, signIn, useUser } from '../community/cloud';
-import { signOutAndSave } from './profileSync';
+import { cloudEnabled, deleteSection, deleteTask, errorCode, listMine, listMySections, useUser } from '../community/cloud';
+import { signInAs, signOutAndSave } from './profileSync';
+import { useRole } from './me';
 import type { CloudSection } from '../community/section';
 import type { CommunityTask } from '../community/task';
 import type { Pack } from '../engine/types';
 import { htmlLang } from '../i18n';
 import { DISCIPLINES } from '../packs/disciplines';
 import { Icon } from './Icon';
-import { editSectionHref, editTaskHref, newSectionHref, newTaskHref, sectionHref, taskHref } from './route';
+import { editSectionHref, editTaskHref, newSectionHref, newTaskHref, profileHref, sectionHref, taskHref } from './route';
 import { Rating } from './SectionPage';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
@@ -21,8 +22,21 @@ import { accentOf } from './useSection';
 export function TeacherGate({ children, demo = false }: { children: ReactNode; demo?: boolean }) {
   const { t } = useSettings();
   const user = useUser();
+  const role = useRole();
   const [error, setError] = useState('');
   const guest = user !== 'loading' && (!user || !user.teacher);
+  // A student's account has no teacher pages; the role is changed on the profile.
+  if (cloudEnabled && !guest && user !== 'loading' && role === 'student') {
+    return (
+      <main className="page">
+        <PageHead title={t('teach.title')} lead={t('role.studentGate')}>
+          <a className="primary big" href={profileHref}>
+            {t('role.toProfile')}
+          </a>
+        </PageHead>
+      </main>
+    );
+  }
   if (cloudEnabled && demo && (guest || user === 'loading')) {
     // The same two slots whether or not the note shows, so signing in keeps what was typed.
     return (
@@ -51,7 +65,7 @@ export function TeacherGate({ children, demo = false }: { children: ReactNode; d
     const go = async () => {
       setError('');
       try {
-        await signIn();
+        await signInAs('teacher');
       } catch (e) {
         const code = errorCode(e);
         if (code !== 'popup-closed-by-user' && code !== 'cancelled-popup-request') setError(t('teach.signInFailed'));
@@ -96,7 +110,7 @@ export function SignInToPublish() {
   const go = async () => {
     setError('');
     try {
-      await signIn();
+      await signInAs('teacher');
     } catch (e) {
       const code = errorCode(e);
       if (code !== 'popup-closed-by-user' && code !== 'cancelled-popup-request') setError(t('teach.signInFailed'));

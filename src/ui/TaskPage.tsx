@@ -12,6 +12,7 @@ import { awardStars, loadProgress, type Progress } from './progress';
 import { editTaskHref, sectionHref, subjectsHref, taskHref } from './route';
 import { RateButtons } from './Rate';
 import { Rating } from './SectionPage';
+import { TaskReportButton } from './TaskReport';
 import { useSettings } from './settings';
 import { PageHead } from './Shell';
 import { useSection } from './useSection';
@@ -61,6 +62,7 @@ export function TaskPage({ packs, taskId }: { packs: Pack[]; taskId: string }) {
   }
 
   const key = checked.level.id;
+  const author = task.ownerName || t('section.teacher');
   const award = (stars: number) => setProgress(awardStars(key, stars));
 
   return (
@@ -86,6 +88,12 @@ export function TaskPage({ packs, taskId }: { packs: Pack[]; taskId: string }) {
         stars={progress[key] ?? 0}
         guided={false}
         onAward={award}
+        author={author}
+        rate={
+          <p className="result-report">
+            <TaskReportButton task={key} taskTitle={checked.level.title} sectionTitle={pack.title} author={author} />
+          </p>
+        }
       />
     </div>
   );

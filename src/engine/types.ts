@@ -103,6 +103,8 @@ export interface Pack {
   intro: string;
   accent?: string;
   sources: Source[];
+  /** Books and links a teacher added to their own section; written by users, so linked with care. */
+  materials?: Source[];
   variables: Variable[];
   links: ExpertLink[];
   levels: Level[];

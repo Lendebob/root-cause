@@ -22,6 +22,8 @@ export interface Run {
   reveals: number;
   /** Seconds since the case was opened. */
   seconds: number;
+  /** Who wrote the task, for a teacher's task: the name shown on it when it was run. */
+  author?: string;
 }
 
 export function loadJournal(): Run[] {

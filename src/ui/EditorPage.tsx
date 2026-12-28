@@ -6,6 +6,8 @@ import { chainsFor, checkTask, emptyFields, fullEffect, LIMITS, targetsFor, toFi
 import type { Pack, Sign } from '../engine/types';
 import { htmlLang, isLang, LANGS, type Lang } from '../i18n';
 import { isDiscipline } from '../packs/disciplines';
+import { clearDraft, ideaOf, keepIdea, loadDraft, runJob, takeResult, useJob, useKeepDraft } from './editorKeep';
+import { EditorTabs, TabPanel, tabOfProblem } from './EditorTabs';
 import { Icon } from './Icon';
 import { editTaskHref, sectionHref, taskHref, teachHref } from './route';
 import { useSettings } from './settings';
@@ -75,10 +77,23 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
   const { t } = useSettings();
   const user = useUser();
   const guest = typeof user !== 'object' || !user || !user.teacher;
-  const [f, setF] = useState<TaskFields>(initial);
+  // The editor's key for what it keeps: a new task per section, or the task being edited.
+  const keyFor = (task?: string) => (task ? `task:${task}` : `task:new/${pack.id}`);
+  const [kept] = useState(() => loadDraft<TaskFields>(keyFor(taskId)));
+  const [base, setBase] = useState<TaskFields>(initial);
+  const [f, setF] = useState<TaskFields>(() => (kept ? { ...initial, ...kept.fields, packId: initial.packId } : initial));
+  const [restored, setRestored] = useState(kept?.at ?? null);
   const [id, setId] = useState(taskId);
   const [saving, setSaving] = useState<Saving>({ kind: 'idle' });
+  const [tab, setTab] = useState<'main' | 'materials' | 'publish'>('main');
   const checked = useMemo(() => checkTask(pack, f), [pack, f]);
+  const draftKey = keyFor(id);
+  useKeepDraft(draftKey, f, base);
+  const startOver = () => {
+    clearDraft(draftKey);
+    setF(base);
+    setRestored(null);
+  };
   const label = (v: string) => pack.variables.find((x) => x.id === v)?.label ?? v;
   const set = (patch: Partial<TaskFields>) => {
     setF((x) => ({ ...x, ...patch }));
@@ -104,7 +119,6 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
   const toggleExtra = (v: string) =>
     set({ extras: f.extras.includes(v) ? f.extras.filter((x) => x !== v) : f.extras.length < LIMITS.extras ? [...f.extras, v] : f.extras });
   const setHint = (i: number, text: string) => set({ hints: f.hints.map((h, j) => (j === i ? text : h)) });
-  const setMaterial = (i: number, patch: Partial<Material>) => set({ materials: f.materials.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
   const subject = isDiscipline(pack.discipline) ? t(`discipline.${pack.discipline}`) : pack.subject;
 
   const save = async () => {
@@ -116,6 +130,10 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
         return;
       }
       const saved = await saveTask(f, id);
+      // Published: nothing is left to keep on this device.
+      clearDraft(draftKey);
+      setBase(f);
+      setRestored(null);
       setId(saved);
       window.history.replaceState(null, '', editTaskHref(saved));
       setSaving({ kind: 'saved', id: saved });
@@ -125,6 +143,7 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
   };
 
   const ready = checked.problems.length === 0;
+  const problemsOn = (x: string) => checked.problems.filter((p) => tabOfProblem(p.key) === x).length;
 
   return (
     <main className="page editor accented" style={{ '--accent': pack.accent ?? '#19699c' } as CSSProperties}>
@@ -139,10 +158,26 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
         lead={t('editor.lead')}
       />
 
+      {restored !== null && <RestoredNote at={restored} onStartOver={startOver} onKeep={() => setRestored(null)} />}
+
+      <EditorTabs
+        base="task"
+        label={t('tabs.label')}
+        active={tab}
+        onSelect={setTab}
+        problemsLabel={(n) => t('check.left', { n })}
+        tabs={[
+          { id: 'main', label: t('tabs.task'), problems: problemsOn('main') },
+          { id: 'materials', label: t('tabs.materials'), problems: problemsOn('materials') },
+          { id: 'publish', label: t('tabs.publish'), problems: problemsOn('publish') },
+        ]}
+      />
+
       <div className="editor-grid">
         <div className="editor-form">
+          <TabPanel base="task" id="main" active={tab}>
           {/* Gemini gets the section's model from the page; the Cloud Function knows the built-in sections only. */}
-          {aiEnabled && (builtin || aiProvider === 'gemini') && <AiHelper pack={pack} lang={f.lang} onDraft={(d) => set(d)} focus={ai} />}
+          {aiEnabled && (builtin || aiProvider === 'gemini') && <AiHelper jobKey={draftKey} pack={pack} lang={f.lang} onDraft={(d) => set(d)} focus={ai} />}
 
           <fieldset className="form-group">
             <legend>{t('editor.story')}</legend>
@@ -273,29 +308,13 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
             )}
           </fieldset>
 
-          <fieldset className="form-group">
-            <legend>{t('mat.title')}</legend>
-            <p className="muted small">{t('mat.lead', { n: LIMITS.materials })}</p>
-            {f.materials.map((m, i) => (
-              <div key={i} className="material-row">
-                <Field label={t('mat.name', { n: i + 1 })}>
-                  <input value={m.title} maxLength={LIMITS.material[1]} placeholder={t('mat.namePh')} onChange={(e) => setMaterial(i, { title: e.target.value })} />
-                </Field>
-                <Field label={t('mat.url')}>
-                  <input type="url" inputMode="url" value={m.url} maxLength={LIMITS.url} placeholder="https://" onChange={(e) => setMaterial(i, { url: e.target.value })} />
-                </Field>
-                <button type="button" className="secondary" onClick={() => set({ materials: f.materials.filter((_, j) => j !== i) })}>
-                  {t('editor.remove')}
-                </button>
-              </div>
-            ))}
-            {f.materials.length < LIMITS.materials && (
-              <button type="button" className="secondary" onClick={() => set({ materials: [...f.materials, { title: '', url: '' }] })}>
-                <Icon name="plus" size={18} /> {t('mat.add')}
-              </button>
-            )}
-          </fieldset>
+          </TabPanel>
 
+          <TabPanel base="task" id="materials" active={tab}>
+            <MaterialsFields materials={f.materials} lead={t('mat.lead', { n: LIMITS.materials })} onChange={(materials) => set({ materials })} />
+          </TabPanel>
+
+          <TabPanel base="task" id="publish" active={tab}>
           <fieldset className="form-group">
             <legend>{t('editor.publish')}</legend>
             <Field label={t('editor.name')} hint={t('editor.nameHint')}>
@@ -311,6 +330,7 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
             </div>
             <p className="muted small">{f.status === 'public' ? t('editor.publicHint') : t('editor.draftHint')}</p>
           </fieldset>
+          </TabPanel>
         </div>
 
         <aside className="editor-check" aria-live="polite">
@@ -352,22 +372,27 @@ function Form({ pack, builtin, initial, taskId, ai }: { pack: Pack; builtin: boo
   );
 }
 
-function AiHelper({ pack, lang, onDraft, focus }: { pack: Pack; lang: Lang; onDraft: (d: Partial<TaskFields>) => void; focus?: boolean }) {
+function AiHelper({ jobKey, pack, lang, onDraft, focus }: { jobKey: string; pack: Pack; lang: Lang; onDraft: (d: Partial<TaskFields>) => void; focus?: boolean }) {
   const { t } = useSettings();
-  const [idea, setIdea] = useState('');
-  const [state, setState] = useState<'idle' | 'busy' | 'done' | { error: string }>('idle');
-  const go = async () => {
-    setState('busy');
-    try {
-      const draft = parseDraft(await draftWithAi({ pack, lang, idea: idea.trim() }), pack);
-      if (!draft) throw new Error('bad-draft');
-      onDraft(draft);
-      setState('done');
-    } catch (e) {
-      const code = errorCode(e);
-      setState({ error: code === 'resource-exhausted' ? t('ai.limit') : t('ai.failed', { code }) });
-    }
-  };
+  const [idea, setIdea] = useState(() => ideaOf(jobKey));
+  const job = useJob(jobKey);
+  const state = job?.state ?? 'idle';
+  // A draft that came while the editor was closed, or just now, goes into the form once.
+  useEffect(() => {
+    if (job?.state !== 'done' || job.result === undefined) return;
+    const draft = takeResult(jobKey) as Partial<TaskFields> | undefined;
+    if (draft) onDraft(draft);
+  }, [job, jobKey, onDraft]);
+  const go = () =>
+    runJob(
+      jobKey,
+      async () => {
+        const draft = parseDraft(await draftWithAi({ pack, lang, idea: idea.trim() }), pack);
+        if (!draft) throw new Error('bad-draft');
+        return draft;
+      },
+      errorCode,
+    );
   return (
     <section className="form-group ai-box">
       <h2>{t('ai.title')}</h2>
@@ -375,11 +400,26 @@ function AiHelper({ pack, lang, onDraft, focus }: { pack: Pack; lang: Lang; onDr
       <p className="muted small">{aiProvider === 'gemini' ? t('ai.privacyGemini') : t('ai.privacyClaude')}</p>
       <Field label={t('ai.idea')} hint={`${count(idea)} / ${IDEA_MAX}`}>
         {/* Opened from a section's "Draft with AI" button: the idea is the first thing to write. */}
-        <textarea lang={htmlLang(lang)} rows={2} value={idea} maxLength={IDEA_MAX} autoFocus={focus} onChange={(e) => setIdea(e.target.value)} />
+        <textarea
+          lang={htmlLang(lang)}
+          rows={2}
+          value={idea}
+          maxLength={IDEA_MAX}
+          autoFocus={focus}
+          onChange={(e) => {
+            setIdea(e.target.value);
+            keepIdea(jobKey, e.target.value);
+          }}
+        />
       </Field>
-      <button type="button" className="secondary" disabled={state === 'busy' || count(idea) < 10} onClick={() => void go()}>
+      <button type="button" className="secondary" disabled={state === 'busy' || count(idea) < 10} onClick={go}>
         {state === 'busy' ? t('ai.busy') : t('ai.go')}
       </button>
+      {state === 'busy' && (
+        <p className="muted small" role="status">
+          {t('ai.away')}
+        </p>
+      )}
       {state === 'done' && (
         <p className="check-ok" role="status">
           {t('ai.done')}
@@ -387,9 +427,75 @@ function AiHelper({ pack, lang, onDraft, focus }: { pack: Pack; lang: Lang; onDr
       )}
       {typeof state === 'object' && (
         <p className="form-error" role="alert">
-          {state.error}
+          {state.error === 'resource-exhausted' ? t('ai.limit') : t('ai.failed', { code: state.error })}
         </p>
       )}
     </section>
+  );
+}
+
+/** The books and links of a task or a section: a title each, and an https address or none. */
+export function MaterialsFields({ materials, lead, onChange }: { materials: Material[]; lead: string; onChange: (ms: Material[]) => void }) {
+  const { t } = useSettings();
+  const setOne = (i: number, patch: Partial<Material>) => onChange(materials.map((m, j) => (j === i ? { ...m, ...patch } : m)));
+  return (
+    <fieldset className="form-group">
+      <legend>{t('mat.title')}</legend>
+      <p className="muted small">{lead}</p>
+      {materials.map((m, i) => (
+        <div key={i} className="material-row">
+          <Field label={t('mat.name', { n: i + 1 })}>
+            <input value={m.title} maxLength={LIMITS.material[1]} placeholder={t('mat.namePh')} onChange={(e) => setOne(i, { title: e.target.value })} />
+          </Field>
+          <Field label={t('mat.url')}>
+            <input type="url" inputMode="url" value={m.url} maxLength={LIMITS.url} placeholder="https://" onChange={(e) => setOne(i, { url: e.target.value })} />
+          </Field>
+          <button type="button" className="secondary" onClick={() => onChange(materials.filter((_, j) => j !== i))}>
+            {t('editor.remove')}
+          </button>
+        </div>
+      ))}
+      {materials.length < LIMITS.materials && (
+        <button type="button" className="secondary" onClick={() => onChange([...materials, { title: '', url: '' }])}>
+          <Icon name="plus" size={18} /> {t('mat.add')}
+        </button>
+      )}
+    </fieldset>
+  );
+}
+
+/** Says the form was filled from what this device kept, with a way back to a clean start. */
+export function RestoredNote({ at, onStartOver, onKeep }: { at: number; onStartOver: () => void; onKeep: () => void }) {
+  const { t, lang } = useSettings();
+  const [asking, setAsking] = useState(false);
+  const when = new Intl.DateTimeFormat(htmlLang(lang), { dateStyle: 'short', timeStyle: 'short' }).format(at);
+  return (
+    <aside className="demo-note restored-note" aria-label={t('draft.title')}>
+      <Icon name="check" size={18} />
+      <p>
+        <strong>{t('draft.title')}</strong> {t('draft.lead', { when })}
+      </p>
+      {/* Two steps instead of a browser dialog: the first click asks, the second clears. */}
+      {asking ? (
+        <p className="row-actions" role="group" aria-label={t('draft.ask')}>
+          <span>{t('draft.ask')}</span>
+          <button type="button" className="danger" onClick={onStartOver}>
+            {t('draft.yes')}
+          </button>
+          <button type="button" className="secondary" onClick={() => setAsking(false)}>
+            {t('profile.cancel')}
+          </button>
+        </p>
+      ) : (
+        <p className="row-actions">
+          <button type="button" className="secondary" onClick={onKeep}>
+            {t('draft.keep')}
+          </button>
+          <button type="button" className="secondary" onClick={() => setAsking(true)}>
+            {t('draft.reset')}
+          </button>
+        </p>
+      )}
+    </aside>
   );
 }

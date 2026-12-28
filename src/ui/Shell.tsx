@@ -3,6 +3,7 @@ import { usePageHeading } from './heading';
 import { Settings } from './Header';
 import { Icon, Mark, type IconName } from './Icon';
 import { lastCaseHref } from './lastCase';
+import { useRole } from './me';
 import { bestHref, homeHref, playHref, profileHref, subjectsHref, teachHref, welcomeHref, type Page } from './route';
 import { useSettings } from './settings';
 
@@ -38,6 +39,7 @@ function spotIn(el: HTMLElement, root: HTMLElement): Spot {
 
 function Rail({ page, compact }: { page: Page; compact: boolean }) {
   const { t, lang } = useSettings();
+  const role = useRole();
   const nav = useRef<HTMLElement>(null);
   // The last place stays when no item is open (the landing page), so the mark fades where it was.
   const [spot, setSpot] = useState<Spot | null>(null);
@@ -65,13 +67,14 @@ function Rail({ page, compact }: { page: Page; compact: boolean }) {
   const markStyle = spot
     ? ({ '--spot-x': `${spot.x}px`, '--spot-y': `${spot.y}px`, width: spot.w, height: spot.h } as CSSProperties)
     : undefined;
-  const items: { href: string; icon: IconName; label: string; on: boolean }[] = [
+  const all: { href: string; icon: IconName; label: string; on: boolean }[] = [
     { href: homeHref, icon: 'home', label: t('nav.home'), on: page === 'home' },
     { href: bestHref, icon: 'best', label: t('nav.best'), on: page === 'best' },
     { href: lastCaseHref() ?? playHref(), icon: 'try', label: t('nav.play'), on: page === 'play' || page === 'task' },
     { href: subjectsHref, icon: 'subjects', label: t('nav.subjects'), on: page === 'subjects' || page === 'section' },
     { href: teachHref, icon: 'teach', label: t('nav.teach'), on: page === 'teach' || page === 'edit' || page === 'model' },
   ];
+  const items = all.filter((i) => i.href !== teachHref || role !== 'student');
   return (
     <nav ref={nav} className={`rail${spot ? ' has-spot' : ''}${placed ? ' placed' : ''}`} aria-label={t('nav.main')}>
       <span className={`rail-spot${shown ? ' shown' : ''}`} style={markStyle} aria-hidden="true" />

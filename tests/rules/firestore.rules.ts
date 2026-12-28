@@ -270,6 +270,14 @@ describe('learner profiles', () => {
     await setDoc(doc(dana, 'profiles', 'dana'), profile({ progress: { 'lake-1': 3, 'lake-2': 1 } }));
   });
 
+  it('keep the role chosen at sign-in and the name for reports', async () => {
+    const ivy = as('ivy');
+    await setDoc(doc(ivy, 'profiles', 'ivy'), profile({ role: 'student', name: 'Ivy Chen' }));
+    expect((await getDoc(doc(ivy, 'profiles', 'ivy'))).data()).toMatchObject({ role: 'student', name: 'Ivy Chen' });
+    await aged('ivy');
+    await setDoc(doc(ivy, 'profiles', 'ivy'), profile({ role: 'teacher', name: '' }));
+  });
+
   it('space writes at least 5 seconds apart', async () => {
     const erin = as('erin');
     await setDoc(doc(erin, 'profiles', 'erin'), profile());
@@ -289,6 +297,8 @@ describe('learner profiles', () => {
     await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ runs: Array.from({ length: 201 }, () => run) })));
     await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ last: 'x'.repeat(81) })));
     await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ updated: new Date('2020-01-01') })));
+    await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ role: 'admin' })));
+    await denied(setDoc(doc(hal, 'profiles', 'hal'), profile({ name: 'x'.repeat(81) })));
     await setDoc(doc(hal, 'profiles', 'hal'), profile({ runs: Array.from({ length: 200 }, () => run) }));
   });
 });
@@ -379,6 +389,29 @@ describe('sections written by teachers', () => {
         tx.set(doc(raw, 'sections', 's8_s1'), { ...toStored(section()), ownerUid: 's8', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), featured: true });
       }),
     );
+  });
+
+  it('keep a section\'s materials to titles without links, each with an https address or none', async () => {
+    const id = await writeSection(as('sm1'), 'sm1', section({
+      materials: [
+        { title: 'The Printing Revolution in Early Modern Europe', url: '' },
+        { title: 'A museum page on Gutenberg', url: 'https://www.gutenberg-museum.de/en/' },
+      ],
+    }));
+    expect((await getDoc(doc(guest, 'sections', id))).data()).toMatchObject({
+      matTitles: ['The Printing Revolution in Early Modern Europe', 'A museum page on Gutenberg'],
+      matUrls: ['', 'https://www.gutenberg-museum.de/en/'],
+    });
+    await denied(writeSection(as('sm2'), 'sm2', section({ materials: [{ title: 'A page', url: 'http://example.org/page' }] })));
+    await denied(writeSection(as('sm3'), 'sm3', section({ materials: [{ title: 'Buy at cheap-pills.shop', url: '' }] })));
+    // A section from before materials, with neither list, is still a section.
+    const { matTitles: _t, matUrls: _u, ...old } = toStored(section());
+    const raw = as('sm4');
+    await runTransaction(raw, async (tx) => {
+      tx.set(doc(raw, 'limits', 'sm4'), { last: serverTimestamp(), count: 1 });
+      tx.set(doc(raw, 'sections', 'sm4_s1'), { ...old, ownerUid: 'sm4', createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    });
+    expect((await getDoc(doc(guest, 'sections', 'sm4_s1'))).exists()).toBe(true);
   });
 
   it('let only the author edit or delete', async () => {

@@ -15,11 +15,14 @@ import { aiEnabled, aiProvider, draftSectionWithAi, errorCode, getSection, saveS
 import { IDEA_MAX } from '../community/gemini';
 import { parseSectionDraft, type SectionDraft } from '../community/sectionDraft';
 import { checkSection, emptySection, nextVarId, SECTION_LIMITS, sectionFields, type SectionFields, type SectionLink } from '../community/section';
+import { LIMITS } from '../community/task';
 import { linkId, type Pack, type Sign, type Strength } from '../engine/types';
 import { htmlLang, isLang, LANGS, type Lang } from '../i18n';
 import { DISCIPLINES, isDiscipline, type DisciplineId } from '../packs/disciplines';
 import { CausalEdgeView, EdgeMarkers } from './CausalEdge';
-import { count, Field } from './EditorPage';
+import { count, Field, MaterialsFields, RestoredNote } from './EditorPage';
+import { clearDraft, ideaOf, keepIdea, loadDraft, runJob, takeResult, useJob, useKeepDraft } from './editorKeep';
+import { EditorTabs, TabPanel, tabOfProblem } from './EditorTabs';
 import type { LinkEdge, VarNode } from './flowTypes';
 import { Icon } from './Icon';
 import { LevelContext, type LevelCtx } from './levelContext';
@@ -82,12 +85,26 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
   const { t } = useSettings();
   const user = useUser();
   const guest = typeof user !== 'object' || !user || !user.teacher;
-  const [f, setF] = useState<SectionFields>(initial);
+  // The editor's key for what it keeps: the new section, or the section being edited.
+  const keyFor = (section?: string) => (section ? `section:${section}` : 'section:new');
+  const [kept] = useState(() => loadDraft<SectionFields>(keyFor(sectionId)));
+  const [base, setBase] = useState<SectionFields>(initial);
+  const [f, setF] = useState<SectionFields>(() => (kept ? { ...initial, ...kept.fields } : initial));
+  const [restored, setRestored] = useState(kept?.at ?? null);
   const [id, setId] = useState(sectionId);
   const [saving, setSaving] = useState<Saving>({ kind: 'idle' });
+  const [tab, setTab] = useState<'main' | 'materials' | 'publish'>('main');
   // A draft from the AI helper replaces the whole model, so the board starts again with it.
   const [board, setBoard] = useState(0);
   const problems = useMemo(() => checkSection(f), [f]);
+  const draftKey = keyFor(id);
+  useKeepDraft(draftKey, f, base);
+  const startOver = () => {
+    clearDraft(draftKey);
+    setF(base);
+    setRestored(null);
+    setBoard((n) => n + 1);
+  };
   const set = (patch: Partial<SectionFields>) => {
     setF((x) => ({ ...x, ...patch }));
     setSaving({ kind: 'idle' });
@@ -120,6 +137,10 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
         return;
       }
       const saved = await saveSection(f, id);
+      // Published: nothing is left to keep on this device.
+      clearDraft(draftKey);
+      setBase(f);
+      setRestored(null);
       setId(saved);
       window.history.replaceState(null, '', editSectionHref(saved));
       setSaving({ kind: 'saved', id: saved });
@@ -129,6 +150,7 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
   };
 
   const ready = problems.length === 0;
+  const problemsOn = (x: string) => problems.filter((p) => tabOfProblem(p.key) === x).length;
   const accent = accentOf(packs, f.discipline) ?? '#19699c';
 
   return (
@@ -139,10 +161,27 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
         lead={t('model.lead')}
       />
 
+      {restored !== null && <RestoredNote at={restored} onStartOver={startOver} onKeep={() => setRestored(null)} />}
+
+      <EditorTabs
+        base="section"
+        label={t('tabs.label')}
+        active={tab}
+        onSelect={setTab}
+        problemsLabel={(n) => t('check.left', { n })}
+        tabs={[
+          { id: 'main', label: t('tabs.model'), problems: problemsOn('main') },
+          { id: 'materials', label: t('tabs.materials'), problems: problemsOn('materials') },
+          { id: 'publish', label: t('tabs.publish'), problems: problemsOn('publish') },
+        ]}
+      />
+
       <div className="editor-grid">
         <div className="editor-form">
+          <TabPanel base="section" id="main" active={tab}>
           {aiEnabled && aiProvider === 'gemini' && (
             <AiModelHelper
+              jobKey={draftKey}
               discipline={f.discipline}
               lang={f.lang}
               filled={f.links.length > 0 || f.variables.some((v) => v.label.trim())}
@@ -222,6 +261,13 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
             <LinkList f={f} labelOf={labelOf} setLinks={setLinks} />
           </fieldset>
 
+          </TabPanel>
+
+          <TabPanel base="section" id="materials" active={tab}>
+            <MaterialsFields materials={f.materials} lead={t('mat.sectionLead', { n: LIMITS.materials })} onChange={(materials) => set({ materials })} />
+          </TabPanel>
+
+          <TabPanel base="section" id="publish" active={tab}>
           <fieldset className="form-group">
             <legend>{t('editor.publish')}</legend>
             <Field label={t('model.ownerName')} hint={t('editor.nameHint')}>
@@ -237,6 +283,7 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
             </div>
             <p className="muted small">{f.status === 'public' ? t('model.publicHint') : t('model.draftHint')}</p>
           </fieldset>
+          </TabPanel>
         </div>
 
         <aside className="editor-check" aria-live="polite">
@@ -282,25 +329,45 @@ function ModelForm({ packs, initial, sectionId }: { packs: Pack[]; initial: Sect
 }
 
 /** A whole model from a topic. It replaces what is on the board, so with a model there it asks twice. */
-function AiModelHelper({ discipline, lang, filled, onDraft }: { discipline: string; lang: Lang; filled: boolean; onDraft: (d: SectionDraft) => void }) {
+function AiModelHelper({
+  jobKey,
+  discipline,
+  lang,
+  filled,
+  onDraft,
+}: {
+  jobKey: string;
+  discipline: string;
+  lang: Lang;
+  filled: boolean;
+  onDraft: (d: SectionDraft) => void;
+}) {
   const { t } = useSettings();
-  const [idea, setIdea] = useState('');
-  const [state, setState] = useState<'idle' | 'confirm' | 'busy' | 'done' | { error: string }>('idle');
-  const go = async () => {
-    if (filled && state !== 'confirm') {
-      setState('confirm');
+  const [idea, setIdea] = useState(() => ideaOf(jobKey));
+  const [confirm, setConfirm] = useState(false);
+  const job = useJob(jobKey);
+  const state = job?.state ?? 'idle';
+  // A model that came while the editor was closed, or just now, goes onto the board once.
+  useEffect(() => {
+    if (job?.state !== 'done' || job.result === undefined) return;
+    const draft = takeResult(jobKey) as SectionDraft | undefined;
+    if (draft) onDraft(draft);
+  }, [job, jobKey, onDraft]);
+  const go = () => {
+    if (filled && !confirm) {
+      setConfirm(true);
       return;
     }
-    setState('busy');
-    try {
-      const draft = parseSectionDraft(await draftSectionWithAi({ discipline, lang, idea: idea.trim() }));
-      if (!draft) throw new Error('bad-draft');
-      onDraft(draft);
-      setState('done');
-    } catch (e) {
-      const code = errorCode(e);
-      setState({ error: code === 'resource-exhausted' ? t('ai.limit') : t('ai.failed', { code }) });
-    }
+    setConfirm(false);
+    runJob(
+      jobKey,
+      async () => {
+        const draft = parseSectionDraft(await draftSectionWithAi({ discipline, lang, idea: idea.trim() }));
+        if (!draft) throw new Error('bad-draft');
+        return draft;
+      },
+      errorCode,
+    );
   };
   return (
     <section className="form-group ai-box">
@@ -308,24 +375,38 @@ function AiModelHelper({ discipline, lang, filled, onDraft }: { discipline: stri
       <p className="muted small">{t('aiModel.lead')}</p>
       <p className="muted small">{t('aiModel.privacy')}</p>
       <Field label={t('aiModel.idea')} hint={`${count(idea)} / ${IDEA_MAX}`}>
-        <textarea lang={htmlLang(lang)} rows={2} value={idea} maxLength={IDEA_MAX} onChange={(e) => setIdea(e.target.value)} />
+        <textarea
+          lang={htmlLang(lang)}
+          rows={2}
+          value={idea}
+          maxLength={IDEA_MAX}
+          onChange={(e) => {
+            setIdea(e.target.value);
+            keepIdea(jobKey, e.target.value);
+          }}
+        />
       </Field>
-      <button type="button" className="secondary" disabled={state === 'busy' || count(idea) < 10} onClick={() => void go()}>
-        {state === 'busy' ? t('aiModel.busy') : state === 'confirm' ? t('aiModel.replace') : t('aiModel.go')}
+      <button type="button" className="secondary" disabled={state === 'busy' || count(idea) < 10} onClick={go}>
+        {state === 'busy' ? t('aiModel.busy') : confirm ? t('aiModel.replace') : t('aiModel.go')}
       </button>
-      {state === 'confirm' && (
+      {confirm && state !== 'busy' && (
         <p className="muted small" role="status">
           {t('aiModel.replaceAsk')}
         </p>
       )}
-      {state === 'done' && (
+      {state === 'busy' && (
+        <p className="muted small" role="status">
+          {t('ai.away')}
+        </p>
+      )}
+      {state === 'done' && !confirm && (
         <p className="check-ok" role="status">
           {t('aiModel.done')}
         </p>
       )}
       {typeof state === 'object' && (
         <p className="form-error" role="alert">
-          {state.error}
+          {state.error === 'resource-exhausted' ? t('ai.limit') : t('ai.failed', { code: state.error })}
         </p>
       )}
     </section>

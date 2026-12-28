@@ -11,8 +11,10 @@ rules_version = '2';
 //   A teacher        is signed in with Google. A teacher creates sections and tasks, edits and
 //                    deletes their own, and reads their own drafts. Tasks go into a built-in section
 //                    or into a section of the teacher's own.
-//   A learner        signed in with Google (the same sign-in as a teacher) keeps a profile: stars per
-//                    case, the latest runs and the last case. Only they read or write it.
+//   A learner        signed in with Google (the same sign-in as a teacher) keeps a profile: the role
+//                    they chose (student or teacher), their name for reports, stars per case, the
+//                    latest runs and the last case. Only they read or write it. The role shapes the
+//                    site's pages; it is not a permission, so the rules here do not depend on it.
 //   Nobody           reads other people's ratings or write counters, or touches aiLimits
 //                    (only the draftTask Cloud Function does, with the Admin SDK).
 //
@@ -100,8 +102,8 @@ service cloud.firestore {
             && get(sectionPath(packId)).data.ownerUid == request.auth.uid);
     }
 
-    // A task's materials: up to 6 titles without links, each with an https address or none.
-    // Tasks written before materials existed have neither list, and stay valid.
+    // A task's or a section's materials: up to 6 titles without links, each with an https address
+    // or none. Those written before materials existed have neither list, and stay valid.
     function materials(d) {
       return (!('matTitles' in d) && !('matUrls' in d))
         || d.matTitles is list && d.matTitles.size() <= 6
@@ -150,7 +152,7 @@ service cloud.firestore {
 
     function validSection(d) {
       return d.keys().hasOnly(['discipline', 'lang', 'status', 'ownerUid', 'ownerName', 'title', 'about',
-          'varIds', 'labels', 'descs', 'links', 'whys', 'createdAt', 'updatedAt'])
+          'varIds', 'labels', 'descs', 'links', 'whys', 'createdAt', 'updatedAt', 'matTitles', 'matUrls'])
         && d.keys().hasAll(['discipline', 'lang', 'status', 'ownerUid', 'ownerName', 'title', 'about',
           'varIds', 'labels', 'descs', 'links', 'whys', 'createdAt', 'updatedAt'])
         && d.discipline in DISCIPLINES()
@@ -160,6 +162,7 @@ service cloud.firestore {
         && text(d.title, 2, 240)
         && text(d.about, 10, 2100)
         && model(d)
+        && materials(d)
         && d.updatedAt == request.time;
     }
 
@@ -317,7 +320,9 @@ service cloud.firestore {
       allow get, delete: if teacher() && request.auth.uid == uid;
 
       allow create, update: if teacher() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['progress', 'runs', 'last', 'updated'])
+        && request.resource.data.keys().hasOnly(['progress', 'runs', 'last', 'role', 'name', 'updated'])
+        && (!('role' in request.resource.data) || request.resource.data.role in ['', 'student', 'teacher'])
+        && (!('name' in request.resource.data) || request.resource.data.name is string && request.resource.data.name.size() <= 80)
         && request.resource.data.progress is map && request.resource.data.progress.size() <= 600
         && request.resource.data.runs is list && request.resource.data.runs.size() <= 200
         && request.resource.data.last is string && request.resource.data.last.size() <= 80

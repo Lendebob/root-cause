@@ -1,6 +1,8 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { cloudEnabled, errorCode, signIn, useUser } from '../community/cloud';
-import { signOutAndSave } from './profileSync';
+import { cloudEnabled, errorCode, useUser } from '../community/cloud';
+import { profileRead, signInAs, signOutAndSave } from './profileSync';
+import { loadName, NAME_MAX, saveName, saveRole, useRole, type Role } from './me';
+import { download, TaskReportButton } from './TaskReport';
 import type { Pack } from '../engine/types';
 import { disciplinesOf } from '../packs/disciplines';
 import { Settings } from './Header';
@@ -15,9 +17,9 @@ import { PageHead } from './Shell';
 import { Meter, starsIn } from './SubjectsPage';
 
 /**
- * The profile: who is here (a guest, or someone signed in with Google, learner or teacher), what
- * they have solved, their report, their settings and what is stored. Signed in, the progress is
- * kept in their profile (profileSync.ts).
+ * The profile: who is here (a guest, or someone signed in with Google as a student or a teacher),
+ * the name for reports, what they have solved, the reports, their settings and what is stored.
+ * Signed in, all of it is kept in their profile (profileSync.ts).
  */
 export function ProfilePage({ packs }: { packs: Pack[] }) {
   const { t } = useSettings();
@@ -25,19 +27,22 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
   const version = useStoreVersion();
   const progress = useMemo<Progress>(loadProgress, [version]);
   const journal = useMemo<Run[]>(loadJournal, [version]);
+  const role = useRole();
   const [error, setError] = useState('');
   const [wiping, setWiping] = useState(false);
+  const [switching, setSwitching] = useState(false);
 
+  // Someone signed in with Google, student or teacher; an anonymous rater is still a guest here.
   const teacher = typeof user === 'object' && user !== null && user.teacher ? user : null;
   const cases = packs.reduce((n, p) => n + p.levels.length, 0);
   const solved = packs.reduce((n, p) => n + p.levels.filter((l) => (progress[l.id] ?? 0) > 0).length, 0);
   const teacherSolved = Object.entries(progress).filter(([k, v]) => k.startsWith('c-') && v > 0).length;
   const stars = Object.values(progress).reduce((n, s) => n + s, 0);
 
-  const go = async () => {
+  const go = async (as: Role) => {
     setError('');
     try {
-      await signIn();
+      await signInAs(as);
     } catch (e) {
       const code = errorCode(e);
       if (code !== 'popup-closed-by-user' && code !== 'cancelled-popup-request') setError(t('teach.signInFailed'));
@@ -48,6 +53,8 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
     clearJournal();
     setWiping(false);
   };
+  const other: Role = role === 'teacher' ? 'student' : 'teacher';
+  const lead = !teacher ? t('profile.guestLead') : role === 'teacher' ? t('role.teacherLead') : role === 'student' ? t('role.studentLead') : t('profile.teacherLead');
 
   return (
     <main className="page profile">
@@ -55,11 +62,14 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
 
       <section className="profile-card" aria-labelledby="profile-who">
         <span className="profile-avatar" aria-hidden="true">
-          <Icon name={teacher ? 'teach' : 'user'} size={28} />
+          <Icon name={teacher && role === 'teacher' ? 'teach' : 'user'} size={28} />
         </span>
         <div className="profile-who">
-          <h2 id="profile-who">{teacher ? teacher.name || t('profile.teacher') : t('profile.guest')}</h2>
-          <p className="muted">{teacher ? t('profile.teacherLead') : t('profile.guestLead')}</p>
+          <h2 id="profile-who">
+            {teacher ? teacher.name || t('profile.teacher') : t('profile.guest')}
+            {teacher && role && <span className="role-chip">{t(`role.${role}`)}</span>}
+          </h2>
+          <p className="muted">{lead}</p>
           {error && (
             <p className="form-error" role="alert">
               {error}
@@ -69,9 +79,11 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
         <div className="profile-actions">
           {teacher ? (
             <>
-              <a className="secondary" href={teachHref}>
-                {t('profile.myWork')}
-              </a>
+              {role !== 'student' && (
+                <a className="secondary" href={teachHref}>
+                  {t('profile.myWork')}
+                </a>
+              )}
               <button type="button" className="secondary" onClick={() => void signOutAndSave()}>
                 {t('teach.signOut')}
               </button>
@@ -79,13 +91,63 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
           ) : (
             cloudEnabled &&
             user !== 'loading' && (
-              <button type="button" className="primary" onClick={() => void go()}>
-                <Icon name="user" size={18} /> {t('profile.signIn')}
-              </button>
+              <>
+                <button type="button" className="primary" onClick={() => void go('student')}>
+                  <Icon name="user" size={18} /> {t('role.signInStudent')}
+                </button>
+                <button type="button" className="secondary" onClick={() => void go('teacher')}>
+                  <Icon name="teach" size={18} /> {t('role.signInTeacher')}
+                </button>
+              </>
             )
           )}
         </div>
+        {teacher && !role && profileRead() && (
+          // An account from before roles: its owner chooses once.
+          <div className="role-choose" role="group" aria-labelledby="role-choose">
+            <p id="role-choose">
+              <strong>{t('role.choose')}</strong> <span className="muted">{t('role.chooseLead')}</span>
+            </p>
+            <p className="row-actions">
+              <button type="button" className="primary" onClick={() => saveRole('student')}>
+                {t('role.iStudent')}
+              </button>
+              <button type="button" className="secondary" onClick={() => saveRole('teacher')}>
+                {t('role.iTeacher')}
+              </button>
+            </p>
+          </div>
+        )}
+        {teacher && role && (
+          <div className="role-switch">
+            {/* Two steps instead of a browser dialog: the first click asks, the second switches. */}
+            {switching ? (
+              <p className="row-actions" role="group" aria-label={t(other === 'teacher' ? 'role.askTeacher' : 'role.askStudent')}>
+                <span>{t(other === 'teacher' ? 'role.askTeacher' : 'role.askStudent')}</span>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    saveRole(other);
+                    setSwitching(false);
+                  }}
+                >
+                  {t('role.yes')}
+                </button>
+                <button type="button" className="secondary" onClick={() => setSwitching(false)}>
+                  {t('profile.cancel')}
+                </button>
+              </p>
+            ) : (
+              <button type="button" className="link-button" onClick={() => setSwitching(true)}>
+                {t(other === 'teacher' ? 'role.toTeacher' : 'role.toStudent')}
+              </button>
+            )}
+          </div>
+        )}
       </section>
+
+      <NameField />
 
       <section className="task-group" aria-labelledby="profile-progress">
         <h2 id="profile-progress">{t('profile.progress')}</h2>
@@ -119,6 +181,8 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
           })}
         </ul>
       </section>
+
+      <TaskReports journal={journal} />
 
       <Report journal={journal} />
 
@@ -155,14 +219,77 @@ export function ProfilePage({ packs }: { packs: Pack[] }) {
   );
 }
 
-/** Saves text as a file in the browser; nothing is uploaded. */
-function download(name: string, type: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+/** The learner's full name for reports: on this device, and in the profile when signed in. */
+function NameField() {
+  const { t } = useSettings();
+  // The stored name, read again when sign-in brings the profile's; a draft only while typing.
+  useStoreVersion();
+  const [draft, setDraft] = useState<string | null>(null);
+  const name = draft ?? loadName();
+  return (
+    <section className="task-group" aria-labelledby="profile-name">
+      <h2 id="profile-name">{t('rep.nameLabel')}</h2>
+      <p className="muted small" id="profile-name-hint">
+        {t('rep.nameHint')}
+      </p>
+      <div className="form-field name-input">
+        <input
+          aria-labelledby="profile-name"
+          aria-describedby="profile-name-hint"
+          value={name}
+          maxLength={NAME_MAX}
+          autoComplete="name"
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => {
+            saveName(name.trim());
+            setDraft(null);
+          }}
+        />
+      </div>
+    </section>
+  );
+}
+
+/** One Word report per task with runs: the learner hands the one their teacher asked for. */
+function TaskReports({ journal }: { journal: Run[] }) {
+  const { t } = useSettings();
+  const named = loadName().trim().length > 0;
+  const tasks = new Map<string, { task: string; taskTitle: string; sectionTitle: string; runs: number; author?: string; at: string }>();
+  for (const r of journal) {
+    const x = tasks.get(r.task) ?? { task: r.task, taskTitle: r.taskTitle, sectionTitle: r.sectionTitle, runs: 0, at: r.at };
+    x.runs += 1;
+    x.at = r.at;
+    if (r.author) x.author = r.author;
+    tasks.set(r.task, x);
+  }
+  // Teachers' tasks first, the latest first: those are the ones handed in.
+  const list = [...tasks.values()].sort((a, b) => Number(b.task.startsWith('c-')) - Number(a.task.startsWith('c-')) || b.at.localeCompare(a.at));
+  return (
+    <section className="task-group" aria-labelledby="profile-reports">
+      <h2 id="profile-reports">{t('rep.listTitle')}</h2>
+      <p className="muted">{t('rep.listLead')}</p>
+      {!named && list.length > 0 && <p className="hint-note">{t('rep.needName')}</p>}
+      {list.length === 0 ? (
+        <p className="muted">{t('rep.empty')}</p>
+      ) : (
+        <ul className="report-list">
+          {list.map((x) => (
+            <li key={x.task}>
+              <span className="report-task">
+                <span className="muted small">
+                  {x.sectionTitle}
+                  {x.task.startsWith('c-') && ` · ${t('task.by', { name: x.author || t('section.teacher') })}`}
+                </span>
+                <strong>{x.taskTitle}</strong>
+                <span className="muted small">{t('rep.runsShort', { n: x.runs })}</span>
+              </span>
+              <TaskReportButton task={x.task} taskTitle={x.taskTitle} sectionTitle={x.sectionTitle} author={x.author} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 /**

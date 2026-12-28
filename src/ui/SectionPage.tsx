@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { aiEnabled, aiProvider, caseTotals, cloudEnabled, listSection, useUser, type Totals } from '../community/cloud';
+import { useRole } from './me';
 import { average, checkTask, toFields, type CommunityTask } from '../community/task';
 import type { Pack } from '../engine/types';
 import { htmlLang, LANGS, oneDecimal } from '../i18n';
 import { isDiscipline } from '../packs/disciplines';
 import { Icon } from './Icon';
+import { MaterialList } from './Materials';
 import { loadProgress } from './progress';
 import { useStoreVersion } from './store';
 import { Stars } from './ResultsPanel';
@@ -47,6 +49,7 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
   const { t } = useSettings();
   const found = useSection(packs, packId);
   const user = useUser();
+  const role = useRole();
   const version = useStoreVersion();
   const progress = useMemo(loadProgress, [version]);
   const [loaded, setLoaded] = useState<Loaded>(cloudEnabled ? 'loading' : 'off');
@@ -89,7 +92,8 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
   const pack = found.pack;
   const cloud = found.kind === 'cloud' ? found.section : null;
   const own = !!cloud && typeof user === 'object' && user !== null && user.uid === cloud.ownerUid;
-  const canWrite = !cloud || own;
+  // A student's account writes nothing; a guest sees the buttons and tries the editor first.
+  const canWrite = (!cloud || own) && role !== 'student';
   const next = pack.levels.findIndex((l) => (progress[l.id] ?? 0) === 0);
   const tasks = Array.isArray(loaded) ? playable(pack, loaded) : [];
 
@@ -204,6 +208,15 @@ export function SectionPage({ packs, packId }: { packs: Pack[]; packId: string }
           </ul>
         )}
       </section>
+
+      {(pack.materials?.length ?? 0) > 0 && (
+        <section className="task-group" aria-labelledby="section-materials">
+          <h2 id="section-materials">{t('mat.title')}</h2>
+          <div className="materials-card">
+            <MaterialList items={pack.materials ?? []} ugc />
+          </div>
+        </section>
+      )}
     </main>
   );
 }

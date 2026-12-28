@@ -130,7 +130,7 @@ export async function loadProfile(): Promise<unknown> {
 export async function saveProfile(p: Profile): Promise<void> {
   const uid = await teacherUid();
   const { doc, serverTimestamp, setDoc } = await fs();
-  await setDoc(doc(await db(), 'profiles', uid), { progress: p.progress, runs: p.runs, last: p.last, updated: serverTimestamp() });
+  await setDoc(doc(await db(), 'profiles', uid), { progress: p.progress, runs: p.runs, last: p.last, role: p.role, name: p.name, updated: serverTimestamp() });
 }
 
 export async function signIn(): Promise<void> {
@@ -138,7 +138,9 @@ export async function signIn(): Promise<void> {
   const { GoogleAuthProvider, signInWithCredential, signInWithPopup } = await import('firebase/auth');
   if (emulator) {
     // The auth emulator accepts a made-up Google account, so local testing needs no real sign-in.
-    await signInWithCredential(au, GoogleAuthProvider.credential(JSON.stringify({ sub: 'local-teacher', email: 'teacher@example.test' })));
+    // A second made-up account, for trying the site as someone else: localStorage rootcause.emuUser.
+    const sub = localStorage.getItem('rootcause.emuUser') || 'local-teacher';
+    await signInWithCredential(au, GoogleAuthProvider.credential(JSON.stringify({ sub, email: `${sub}@example.test` })));
     return;
   }
   const provider = new GoogleAuthProvider();
